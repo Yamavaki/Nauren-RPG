@@ -1,5 +1,5 @@
 /* Versão deste arquivo: o sistema confere no "ready" e, se o navegador/Forge tiver guardado um CSS antigo, carrega o novo. */
-:root { --nauren-css-versao: "0.125.7"; }
+:root { --nauren-css-versao: "0.125.8"; }
 /* 
 ===================================================
 1. FUNDO E FONTES GERAIS
@@ -9414,8 +9414,10 @@ li.directory-item.nauren-org-tem-dono > .entry-name > .nauren-org-nome { overflo
 .nq-pino-fita { top: -1.3em; width: 9em; height: 2.8em; margin-left: -4.5em; border-radius: 0; background: rgba(255, 255, 255, .55); transform: rotate(-4deg); box-shadow: 0 .1em .2em rgba(0, 0, 0, .15); }
 .nq-pino-punhal { top: -4.5em; width: 1.2em; height: 6.5em; margin-left: -.6em; border-radius: 0; background: linear-gradient(90deg, #9a9a9a, #e8e8e8, #8a8a8a); clip-path: polygon(30% 0, 70% 0, 70% 70%, 50% 100%, 30% 70%); }
 .nq-pino-punhal::before { content: ""; position: absolute; top: 1.4em; left: -1em; width: 3.2em; height: .7em; background: #5a3a1e; }
-.nq-ferr { position: absolute; left: 50%; bottom: -3.4em; z-index: 5; transform: translateX(-50%) rotate(calc(var(--rot, 0deg) * -1)); display: none; gap: 2px; padding: 3px; background: rgba(18, 13, 27, .95); border: 1px solid #e0b257; border-radius: 4px; white-space: nowrap; font-size: 12px; }
-.nq-nota:hover .nq-ferr, .nq-nota:focus-within .nq-ferr { display: flex; }
+.nq-ferr { position: absolute; left: 50%; top: 100%; margin-top: 6px; z-index: 5; transform: translateX(-50%) rotate(calc(var(--rot, 0deg) * -1)); display: flex; visibility: hidden; opacity: 0; transition: opacity .15s ease, visibility 0s linear .6s; gap: 2px; padding: 3px; background: rgba(18, 13, 27, .95); border: 1px solid #e0b257; border-radius: 4px; white-space: nowrap; font-size: 12px; }
+/* 0.125.8: a barrinha não some ao levar o mouse da nota até ela — uma "ponte" invisível cobre o vão e ela espera 0,6 s antes de sumir */
+.nq-ferr::before { content: ""; position: absolute; left: -16px; right: -16px; bottom: 100%; height: 14px; }
+.nq-nota:hover .nq-ferr, .nq-nota:focus-within .nq-ferr, .nq-ferr:hover { visibility: visible; opacity: 1; transition-delay: 0s; }
 .nq-ferr button { all: unset; cursor: pointer; width: 24px; height: 24px; display: grid; place-items: center; color: #e8d6ae; border-radius: 3px; }
 .nq-ferr button:hover { background: rgba(224, 178, 87, .2); color: #fff3d6; }
 .nq-ferr select { height: 24px; max-width: 110px; font: 12px Signika, sans-serif; background: #1b1528; color: #ece6f5; border: 1px solid #3b3154; }
@@ -9475,7 +9477,7 @@ li.directory-item.nauren-org-tem-dono > .entry-name > .nauren-org-nome { overflo
 /* o tema do Foundry pinta dl/dt/dd (cor clara, sombra): o cartaz usa as cores dele */
 .ncz-cartaz, .ncz-cartaz * { text-shadow: none; }
 .ncz-cartaz :is(div, span, b, small, p) { color: inherit; }
-.ncz-det { display: grid !important; grid-template-columns: max-content minmax(0, 1fr); gap: .3em .7em; margin: 0; padding: 0; border: 0; background: none; }
+.ncz-det { display: grid !important; grid-template-columns: fit-content(60%) minmax(0, 1fr); gap: .3em .7em; margin: 0; padding: 0; border: 0; background: none; }
 .ncz-det > div { display: contents !important; }
 .ncz-det :is(dt, dd) { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; color: inherit !important; text-shadow: none !important; text-decoration: none !important;
   font: inherit; letter-spacing: normal; text-transform: none; line-height: 1.35; overflow-wrap: anywhere; }

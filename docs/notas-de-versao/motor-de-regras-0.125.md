@@ -67,3 +67,9 @@ Novo também: `tools/eslint.config.mjs`. O empacotamento barra o zip se houver v
 - O resto da função (alvos, área no mapa, card) fica para depois: depende de muito estado compartilhado e só vale mexer com teste no Foundry.
 
 **Testar no Foundry (importante nesta versão):** Conjuração Poderosa (armar um efeito, depois conjurar uma magia; e cancelar a janela de escolha); uma Magia de Sacerdote com Penitência (Aceitar, Evitar com sucesso, Evitar falhando — a magia não sai e não gasta nada; fechar a janela); uma Ação que custa Estamina com Preparação na 1ª rodada; dois ataques básicos com duas armas leves; Mísseis Arcanos (vários projéteis); uma Ação com Escudo; Nova Sagrada com penitência (cura aliados); agir numa Prioridade com Mímica de Libélula/Traço Celestial.
+
+## 0.125.8 — Quadro de avisos
+- Cartaz: o nome de cada detalhe (ex.: "Ferrões de Abelhas Gigantes") podia ter só 24 letras e era cortado; agora vai até 80 e quebra a linha no cartaz em vez de empurrar o valor.
+- Barrinha do Mestre em cima da nota (girar, alfinete, categoria, esconder, editar, lixeira): sumia no vão entre a nota e ela ao descer o mouse. Agora fica logo abaixo da nota, com uma "ponte" invisível cobrindo o vão, e espera 0,6 s antes de sumir.
+
+**Testar no Foundry:** num cartaz de Recompensa, escrever um detalhe com nome grande e ver no quadro; passar o mouse numa nota, descer até a lixeira e apagar.

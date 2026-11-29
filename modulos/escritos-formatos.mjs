@@ -270,7 +270,7 @@ export function naurenCartazNormalizar(c) {
     tipo,
     titulo: str(c.titulo, 40), subtitulo: str(c.subtitulo, 80), retrato: str(c.retrato, 500), nome: str(c.nome, 80),
     texto: str(c.texto, 600), recompensa: str(c.recompensa, 40), recRotulo: str(c.recRotulo, 24), contratante: str(c.contratante, 80), prazo: str(c.prazo, 60),
-    detalhes: (Array.isArray(c.detalhes) ? c.detalhes : []).slice(0, 6).map(d => ({ rot: str(d?.rot, 24), val: str(d?.val, 80) })).filter(d => d.rot || d.val),
+    detalhes: (Array.isArray(c.detalhes) ? c.detalhes : []).slice(0, 6).map(d => ({ rot: str(d?.rot, 80), val: str(d?.val, 80) })) /* 0.125.8: nome do detalhe até 80 (era 24 e cortava "Ferrões de Abelhas Gigantes") */.filter(d => d.rot || d.val),
     ameaca: Math.max(0, Math.min(100, Math.round(Number(c.ameaca) || 0))),
     codigo: str(c.codigo, 16), cor: corHex(c.cor, "")
   };
