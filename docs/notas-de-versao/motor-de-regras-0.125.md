@@ -50,3 +50,10 @@ Novo também: `tools/eslint.config.mjs`. O empacotamento barra o zip se houver v
 - Teste `39-regras-custos`: 3.000 operações de registro, 2.000 ajustes de Mana e 2.000 Prioridades de Ação comparados com o código antigo.
 
 **Testar no Foundry:** uma Magia com custo ajustado por Habilidade; uma Ação com redução de Estamina; Amedrontado (+1 Estamina); dar Prioridade a um aliado (P/A), receber P/I de um ataque, usar a Prioridade; o Ladino tomando uma Prioridade; o limite de Prioridades por turno.
+
+## 0.125.6 — Fase 7: dados fora do código (`data/`)
+- Os dados grandes que estavam escritos dentro de `modulos/compendios.mjs` foram para arquivos só de dados: `data/torre.mjs` (itens e Condições da Torre Infinita + itens retirados), `data/icones.mjs` (ícone de cada item semeado) e `data/diarios.mjs` (textos dos Diários; o "Regras do Livro" continua vindo de `data/livro-regras.mjs`). O `compendios.mjs` caiu de 1,15 MB para 0,86 MB e ficou só com a lógica.
+- Os seeds que têm lógica junto (classes, magias, monstros) ficaram onde estavam: separar daria trabalho sem ganho real e mudaria a ordem de criação.
+- Teste `40-dados-fora-do-codigo`: o conteúdo de cada objeto é idêntico ao de antes (hash), e os arquivos de `data/` não têm código.
+
+**Testar no Foundry:** abrir o mundo e conferir que não aparece aviso de ressemear a Torre (a versão não mudou); a loja da Torre Infinita mostra os mesmos itens; os Diários "Guia do Jogador"/"Guia do Mestre" abrem iguais.

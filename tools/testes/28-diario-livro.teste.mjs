@@ -14,5 +14,6 @@ export default async function (t) {
   const fs = await import("node:fs");
   const src = fs.readFileSync(new URL("../../modulos/compendios.mjs", import.meta.url), "utf8");
   t(/NAUREN_REGRAS_VERSAO = 5;/.test(src) && /paginas: NAUREN_LIVRO_PAGINAS/.test(src), "diário recriado com as páginas novas (versão 5)");
-  t(/Ctrl<\/b> e clique/.test(src) && /Disparada<\/td>/.test(src), "Guia do Jogador: movimento com tipos e ponto a ponto");
+  const diarios = fs.readFileSync(new URL("../../data/diarios.mjs", import.meta.url), "utf8"); // 0.125.6: os textos dos Diários moram em data/
+  t(/Ctrl<\/b> e clique/.test(diarios) && /Disparada<\/td>/.test(diarios), "Guia do Jogador: movimento com tipos e ponto a ponto");
 }
