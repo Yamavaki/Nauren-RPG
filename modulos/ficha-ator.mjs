@@ -2,6 +2,7 @@
 import { NAUREN_ATRIBUTOS_CLASSE_LIVRO, naurenPerfisSugestaoClasse, naurenMelhorDistribuicao, naurenFormatarNumero, naurenLerNumero, naurenItemValeAgora, ARMA_TIPOS, ATRIBUTOS_BONUS, CALCULO_DADOS_DESTINO_OPCOES, CALCULO_ESTAMINA_COMBATE_OPCOES, CALCULO_MANA_OPCOES, CALCULO_VIDA_OPCOES, MODOS_ROLAGEM, NAUREN_CAMPOS_ACIMA_AUTOMATICOS, NAUREN_CAMPOS_ACIMA_GERAIS, NAUREN_CAMPOS_ANALISE_CRIATIVA, NAUREN_CAMPOS_MODIFICADOR_OPCOES, NAUREN_FASE_MODIFICADOR, NAUREN_NOMES_ATRIBUTO_CURTO, NAUREN_PODEROSA_EFEITOS, NAUREN_QUERY_APLICAR_CONDICAO, NAUREN_QUERY_APLICAR_CONDICAO_ECO, NAUREN_QUERY_AREA_AO_CRIAR, NAUREN_QUERY_BESTA_INICIAL, NAUREN_QUERY_CRIAR_ITEM, NAUREN_QUERY_DANO_COLISAO, NAUREN_QUERY_DOMAR, NAUREN_QUERY_ITEM_MESTRE, NAUREN_QUERY_MANIPULAR, NAUREN_QUERY_REACAO_PRE_ATAQUE, NAUREN_REACAO_RESISTIR_OPCOES, NAUREN_REFERENCIA_FORMULAS, NAUREN_ROTULO_FASE_MODIFICADOR, NaurenBarrasEditor, NaurenConcessaoHelper, NaurenCriadorMonstro, NaurenGrupoHelper, NaurenHudCombate, NaurenHudRecursosEditor, NaurenProgressaoHelper, RECURSOS_ALVO, USOS_RESET_LABEL, USOS_RESET_POR_COMBATE, naurenAbrirBorda, naurenAbrirConstrucaoPorAcao, naurenAbrirEnquadramento, naurenAcaoEhCura, naurenAcaoEhGolpe, naurenAcaoSemCustoEstaminaMana, naurenAgindoForaDoTurno, naurenAjusteCriticoDoGrupo, naurenAjusteCustoManaMagia, naurenAlcanceEmMetros, naurenAliadosAte, naurenAlvoDaRecarga, naurenAlvosSaoVelhos, naurenAncoraDuracaoAtual, naurenAnotarModsRecebidosNoCard, naurenAnotarNoRegistro, naurenApagarItensSeExistirem, naurenAplicarAcalanto, naurenAplicarEfeitoSimples, naurenAplicarPalavraComEscolha, naurenArmarPoderosa, naurenAtacouNoTurnoAtual, naurenAtualizarCondicaoPresenca, naurenAtualizarItemViaMestre, naurenAvaliarExpressaoSimples, naurenAvisarEstrelaDoArcoIris, naurenAvisarSeLinkBloqueado, naurenBandoCfg, naurenBandoChave, naurenBandoMembros, naurenBandoNoAlcance, naurenBeneficiosDoEstado, naurenBonusAcimaContra, naurenBordaPreviaDataUrl, naurenBordaPreviaDoAtor, naurenBotoesDeFormula, naurenBotoesDirecaoGrimorio, naurenBreakdownSimples, naurenBuscarMascotesDe, naurenCalcularEmpurrao, naurenCategoriaDaArma, naurenCategoriaEquipamento, naurenCelulasNaArea, naurenChaveEscopoRelogio, naurenChaveFlagSegura, naurenChecarCondicaoAoAtingirMax, naurenClamparRecursosAoMaximo, naurenCombatenteEhDoAtor, naurenCompensacoesContraOrigem, naurenConcederPrioridadePeloCard, naurenConcederRecurso, naurenConcederRecursoAoAtacante, naurenCondicaoNegativa, naurenCondicoesAtivas, naurenCondicoesLigadasA, naurenCongelarNoNivel, naurenConsumirUsoDaHabilidade, naurenContarAliadosProximos, naurenContextoInvencoes, naurenCriarFrascoEspecial, naurenCriarInvocacoes, naurenCriarItemNoAtor, naurenCronometroNoDialog, naurenDescricaoParaChat, naurenDeslocarToken, naurenDiferencaDesfazer, naurenDispararEventoNoDono, naurenDisposicaoDoAtor, naurenEfeitoComSubst, naurenEhCondicaoModelo, naurenEhGolpeEspiritual, naurenEhItem, naurenEquipamentoGasta, NAUREN_CATEGORIAS_EQUIPAMENTO, naurenEmpurrarToken, naurenEquipamentoRecomendado, naurenEscalaPorCategoria, naurenEscolherCorDaPintura, naurenEscolherEfeitoPoderosa, naurenEscolherFrasco, naurenEscolherPeculiaridade, naurenEscolherPontoNoMapa, naurenEstiloEnquadramento, naurenEstresseDosAliados, naurenEstudoNoAlvo, naurenExecutarRecarga, naurenFaceD20, naurenFontesDeModificadores, naurenFormulaComTokensDoAtor, naurenFormulaParaTexto, naurenFotoCenaDesfazer, naurenFotografarModsRecebidos, naurenFrascoParaPacote, naurenGastarRecursoSimples, naurenGrimorio, naurenGuardarD20Roubado, naurenHandleQueryAreaAoCriar, naurenHandleQueryBestaInicial, naurenHandleQueryDanoColisao, naurenHandleQueryDomar, naurenHandleQueryItemMestre, naurenHandleQueryManipular, naurenHandleQueryReacaoPreAtaque, naurenHudAlvos, naurenIdentificadorTurnoAtual, naurenInterpretarModificador, naurenInterpretarModificadorComDado, naurenItemCorrespondeAoAlvo, naurenItemEhDoProjeto, naurenItensDoProjetoPorNome, naurenLimiteOfensivoBase, naurenLimiteVagaDefesa, naurenLimparMeusAlvos, naurenMaisDadosPoderosa, naurenMapearStrings, naurenMarcarAlvosAgora, naurenMedirDistanciaBordas, naurenMestreDaMesa, naurenMetrosEmpurrao, naurenModsAcima, naurenMontarDescricao, naurenMontarSelecaoPrioridade, naurenMoverGrimorio, naurenMoverTokenPara, naurenMoverTokenViaMestre, naurenMovimentoSaldo, naurenMunicoesCompativeis, naurenNivelDeOrigemNaClasse, naurenNomeDeToken, naurenNomeDoRecurso, naurenNomeNormalizado, naurenNomeParaUuid, naurenNomeRecurso, naurenNotificarGanhoPerda, naurenOferecerAcovardar, naurenOferecerDestino, naurenOperarEntidade, naurenOperarEstudo, naurenOperarRecursoViaMestre, naurenOperarRegistroPrioridade, naurenOrdemListaMagias, naurenPersonagensEmCena, naurenPesoOfensivo, naurenPesoOfensivoEquipado, naurenPontoDentroDaRegiao, naurenPostarCard, naurenPostarDescricaoNoChat, naurenPreparacaoUsadas, naurenPrepararModificador, naurenPresosPorArmadilha, naurenPrioridadesGeradas, naurenProcessarFrascoNoAlvo, naurenProcessarGatilhos, naurenRaizDaEvolucao, naurenReacoesPagasDano, naurenReacoesPagasDefesa, naurenReaplicarUpgradesDeSubclasse, naurenRecarregarUsos, naurenReconciliarTodosOsItens, naurenReconjurarPendente, naurenRecursoDoAtor, naurenRecursoEstaTravado, naurenRegistrarAtaqueNoTurno, naurenRegistrarUsoTorre, naurenRegistroParaExport, naurenRegistroParaFicha, naurenRegraVagasDefesa, naurenRegrasExtras, naurenReordenarGrimorio, naurenResolverPorNivel, naurenResolverPorRank, naurenResolverPrioridade, naurenResolverSelf, naurenResolverSelfEmObjeto, naurenResolverTokenFormula, naurenResumoDaAcao, naurenRolagemAuditada, naurenRollToBreakdownText, naurenRotuloToken, naurenSincronizarCriativasDoLadino, naurenSincronizarGrimorio, naurenSincronizarRecursosCustom, naurenSomarEfeitoPermanente, naurenSubstituirTokensDeContexto, naurenTemEstado, naurenTempoReacao, naurenTextoFrascoEspecial, naurenTextoHistoricoDestino, naurenTextoModificador, naurenTextoRolagem, naurenTimeoutReacaoMs, naurenTipoAlcanceAdivinhado, naurenTipoAlcanceDaAcao, naurenTiposEstudoDoAtor, naurenTokenElegivelPorDisposicao, naurenTransferirRecursoDoAlvo, naurenTravaDaAcao, naurenUltimoAtacante, naurenUmaVezMarcar, naurenUmaVezRecusa, naurenUsoDisponivel, naurenUsosExtrasPara, naurenUsosPassivaMax, naurenUuidEhEsteToken, naurenUuidPorSeed, naurenVagaDefesa, naurenValorEstudo, resumoCondicao, resumoCor, resumoEfeito } from "../nauren.mjs";
 import { naurenDistanciasDosTipos } from "./movimento-tipos.mjs";
 import { naurenSimplificarFormulaDeDados } from "../regras/formulas.mjs";
+import { naurenAcumulosAjustados, naurenAcumulosSomados, naurenAtingiuLimiarDeEvolucao, naurenCruzouLimiar, naurenDivisaoPorLimiar, naurenImunidadeBate, naurenReaplicacaoDeCondicao } from "../regras/condicoes.mjs";
 import { naurenBonusModoExtra, naurenContagemParaBonus, naurenCriticoMinimo, naurenDentroDaDeflexao, naurenDobrarDados, naurenEhCritico, naurenEhFalhaCritica, naurenFormulaComBonusModo, naurenFormulaD20, naurenIndiceDaRolagemUsada, naurenJuntarPartesAtaque, naurenLinhaModoExtra, naurenModoDaSoma, naurenNumeroModo, naurenSomaModo, naurenTipoNaturalExtremo } from "../regras/ataque.mjs";
 import { naurenAjustesDoDano, naurenCuraRecebida, naurenDanoAposPercentual, naurenDanoDireto, naurenDividirComEscudo } from "../regras/dano.mjs";
 import { naurenAspectosAntesDoAtaque, naurenOferecerMantis, naurenValorMarcaDoCacador } from "./cacador-espirito.mjs";
@@ -3536,7 +3537,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
       return;
     }
     if (delta < 0 && item.type === "condicao" && !naurenEhCondicaoModelo(item)) this._cardRemocaoCondicao(item, `−1 acúmulo (fica com ${atual - 1})`);
-    const novo = Math.max(1, Math.min(item.system.acumulosMax || 99, atual + delta));
+    const novo = naurenAcumulosAjustados(atual, delta, item.system.acumulosMax);
     if (novo !== atual) {
       await item.update({ "system.acumulos": novo });
       if (delta > 0 && item.type === "condicao") {
@@ -15865,14 +15866,7 @@ class NaurenAlvoHelper {
     if (!actor || !origem) return null;
     const alvoNome = naurenNomeNormalizado(origem.name ?? "");
     const alvoUuid = String(origem.uuid ?? "");
-    const bate = ref => {
-      const r = String(ref ?? "").trim();
-      if (!r) return false;
-      if (r === alvoUuid) return true;
-      if (r.startsWith("self:")) return naurenNomeNormalizado(r.slice(5)) === alvoNome;
-      if (/^(Compendium|Actor|Item)\./.test(r)) { try { const d = fromUuidSync(r); return !!d && naurenNomeNormalizado(d.name) === alvoNome; } catch (err) { return false; } }
-      return naurenNomeNormalizado(r) === alvoNome;
-    };
+    const bate = ref => naurenImunidadeBate(ref, { alvoNome, alvoUuid, normalizar: naurenNomeNormalizado, documentoDoUuid: u => fromUuidSync(u) });
     for (const it of actor.items ?? []) {
       if (!["habilidade", "efeito", "peculiaridade", "condicao", "magia"].includes(it.type)) continue;
       const ativo = it.type === "condicao" ? it.system.ativo !== false : it.type === "peculiaridade" ? it.system.ativo !== false : !!it.system.ativo;
@@ -16129,13 +16123,14 @@ class NaurenAlvoHelper {
       // SOMAR acúmulos primeiro (ramo abaixo) - senão a condição pularia
       // direto pro próximo estágio sem nunca acumular (ex: Sangramento
       // evoluiria no 2º golpe em vez de esperar atingir o limiar de acúmulos).
-      if (origem.system.evolutiva && !origem.system.acumulativel && origem.system.proximaEvolucaoUuid) {
+      const reaplicacao = naurenReaplicacaoDeCondicao(origem.system);
+      if (reaplicacao === "evoluir") {
         await existente.delete();
         return this.aplicarCondicao(actor, origem.system.proximaEvolucaoUuid, 1, naurenRaizDaEvolucao(actor, origem.system.proximaEvolucaoUuid, raiz), rankParaCondicao, duracaoExtra, custoParaRemoverRecurso, custoParaRemoverQuantidade, overrideFormulaEfeitoPeriodico, conjuradorUuid);
       }
-      if (origem.system.acumulativel) {
+      if (reaplicacao === "acumular") {
         const atual = existente.system.acumulos ?? 1;
-        const novo = Math.min(atual + acumulosParaSomar, existente.system.acumulosMax || 99);
+        const novo = naurenAcumulosSomados(atual, acumulosParaSomar, existente.system.acumulosMax);
         const atualizacao = {};
         if (novo !== atual) atualizacao["system.acumulos"] = novo;
         if (rankParaCondicao && rankParaCondicao !== existente.system.rankAtual) atualizacao["system.rankAtual"] = rankParaCondicao;
@@ -16186,14 +16181,12 @@ class NaurenAlvoHelper {
         // "Condição Atingiu Limiar" - dispara só na TRANSIÇÃO (não tinha
         // alcançado antes, agora alcançou), igual "Condição ao Atingir o
         // Máximo" dos Recursos Declarados, mas pra acúmulos de Condição.
-        const limiar = origem.system.limiarParaGatilho || 0;
-        if (limiar > 0 && atual < limiar && novo >= limiar) {
+        if (naurenCruzouLimiar(atual, novo, origem.system.limiarParaGatilho)) {
           naurenProcessarGatilhos("condicaoAtingiuLimiar", actor, { condicaoUuid: raiz, acumulos: novo }).catch(() => {});
           if (naurenEhItem(existente, "Ponto de Pintura")) naurenAvisarEstrelaDoArcoIris(actor, novo).catch(err => console.warn("Nauren RPG | Estrela do Arco Íris", err));
         }
         // Evolução automática por LIMIAR de acúmulos (ex: Sangramento -> Hemorragia)
-        if (origem.system.evolutiva && (origem.system.limiarAcumulos || 0) > 0 &&
-            novo >= origem.system.limiarAcumulos && origem.system.proximaEvolucaoUuid) {
+        if (naurenAtingiuLimiarDeEvolucao(origem.system, novo)) {
           return naurenEvoluirPorLimiar(existente, actor, origem, novo, { rankParaCondicao, duracaoExtra, custoParaRemoverRecurso, custoParaRemoverQuantidade, conjuradorUuid });
         }
         naurenProcessarGatilhos("euRecebiCondicao", actor, { condicaoUuid: raiz, condicaoNome: origem.name, condicaoItemId: existente.id, acumulosRecebidos: Math.max(1, acumulosParaSomar), alvoUuid: actor.uuid, atacanteTokenUuid: conjuradorUuid || "" }).catch(() => {});
@@ -16351,8 +16344,7 @@ class NaurenAlvoHelper {
       if ((origem.system.limiarParaGatilho || 0) > 0 || (origem.system.limiarRemoverAcumulos || 0) > 0) {
         await naurenChecarLimiarEfeitoDireto(criadoCond, actor, 0, acN);
       }
-      if (actor.items.get(criadoCond.id) && origem.system.evolutiva && (origem.system.limiarAcumulos || 0) > 0 &&
-          acN >= origem.system.limiarAcumulos && origem.system.proximaEvolucaoUuid) {
+      if (actor.items.get(criadoCond.id) && naurenAtingiuLimiarDeEvolucao(origem.system, acN)) {
         return naurenEvoluirPorLimiar(criadoCond, actor, origem, acN, { rankParaCondicao, duracaoExtra, custoParaRemoverRecurso, custoParaRemoverQuantidade, conjuradorUuid });
       }
       if (!actor.items.get(criadoCond.id)) return origem.name;
@@ -16372,11 +16364,7 @@ class NaurenAlvoHelper {
 async function naurenChecarLimiarEvolucao(item) {
   if (!item || item.type !== "condicao") return;
   const sys = item.system;
-  if (!sys.acumulativel || !sys.evolutiva) return;
-  const limiar = sys.limiarAcumulos || 0;
-  if (limiar <= 0) return;
-  if ((sys.acumulos || 1) < limiar) return;
-  if (!sys.proximaEvolucaoUuid) return;
+  if (!naurenAtingiuLimiarDeEvolucao(sys)) return;
   const actor = item.parent;
   if (!actor) return;
   await naurenEvoluirPorLimiar(item, actor, item, sys.acumulos || 1, {});
@@ -16388,8 +16376,7 @@ async function naurenChecarLimiarEvolucao(item) {
  * convivem, e a Hemorragia que já existia soma.
  */
 async function naurenEvoluirPorLimiar(item, actor, origem, total, opc = {}) {
-  const limiar = Math.max(1, Number(origem.system.limiarAcumulos) || 1);
-  const vezes = Math.floor(total / limiar), resto = total - vezes * limiar;
+  const { vezes, resto } = naurenDivisaoPorLimiar(total, origem.system.limiarAcumulos);
   if (resto > 0) await item.update({ "system.acumulos": resto });
   else await item.delete();
   const proxima = origem.system.proximaEvolucaoUuid;
@@ -16415,7 +16402,7 @@ async function naurenChecarLimiarEfeitoDireto(item, actor, atual, novo) {
   if (!item || item.type !== "condicao" || !actor) return;
   const sys = item.system;
   const limiarGatilho = sys.limiarParaGatilho || 0;
-  if (limiarGatilho > 0 && atual < limiarGatilho && novo >= limiarGatilho && (sys.limiarDanoFormula || sys.limiarCondicaoUuid || sys.limiarAviso || (sys.limiarEfeitos ?? []).length)) {
+  if (naurenCruzouLimiar(atual, novo, limiarGatilho) && (sys.limiarDanoFormula || sys.limiarCondicaoUuid || sys.limiarAviso || (sys.limiarEfeitos ?? []).length)) {
     let dano = 0, breakdown = "";
     if (sys.limiarDanoFormula) {
       try {
@@ -16461,8 +16448,7 @@ async function naurenChecarLimiarEfeitoDireto(item, actor, atual, novo) {
   // schema): checa por último, já que remover o item não deve impedir
   // o dano/Condição acima de disparar antes, se ambos os limiares
   // foram cruzados na mesma mudança.
-  const limiarRemover = sys.limiarRemoverAcumulos || 0;
-  if (limiarRemover > 0 && atual < limiarRemover && novo >= limiarRemover) {
+  if (naurenCruzouLimiar(atual, novo, sys.limiarRemoverAcumulos)) {
     await item.delete();
   }
 }

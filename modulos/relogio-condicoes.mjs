@@ -1,5 +1,6 @@
 /* Nauren RPG — Relógio de combate: tempo das Condições. Separado do nauren.mjs na 0.94.31. */
 import { naurenLimiaresNaturais } from "../regras/ataque.mjs";
+import { NAUREN_MODOS_DURACAO, NAUREN_MOMENTOS_PERIODICOS, naurenDuracaoAposDesconto, naurenDuracaoDesconta, naurenModoDuracaoCondicao, naurenMomentoDoEfeitoPeriodico } from "../regras/condicoes.mjs";
 import { naurenKitJanela } from "./janelas-kit.mjs";
 import { NAUREN_CAMPOS_MODIFICADOR_OPCOES, naurenDefinirCaminhoProfundo, naurenInterpretarModificador, naurenItemCorrespondeAoAlvo, naurenPostarCard, naurenResolverPorNivel, naurenUsosExtrasPara, naurenUsosPassivaMax } from "../nauren.mjs";
 import "./ficha-ator.mjs";
@@ -9,42 +10,13 @@ import { naurenReaplicarUpgradesDeSubclasse, naurenReconciliarItemComCompendio }
 import "./relogio-combate.mjs";
 import { naurenSistemaEfetivo } from "./aprimoramentos.mjs";
 import { naurenLog } from "./depuracao.mjs";
-/* =======================================
- * RELÓGIO DE COMBATE - tempo das Condições
- * -----------------------------------------------------------------------
- * Vocabulário único de momentos, usado por efeitos periódicos, durações,
- * usos, recursos declarados e gatilhos (ver naurenRelogioProcessarTransicao):
- *   inicioRodada / fimRodada           - exatamente na virada da rodada
- *   inicioTurnoQualquer / fimTurnoQualquer - em TODO turno, de qualquer um
- *   inicioTurnoPortador / fimTurnoPortador - só no turno de quem tem o efeito
- * ======================================= */
-const NAUREN_MOMENTOS_PERIODICOS = {
-  inicioRodada: "Início da rodada",
-  fimRodada: "Fim da rodada",
-  inicioTurnoQualquer: "Início de cada turno (de qualquer um)",
-  fimTurnoQualquer: "Fim de cada turno (de qualquer um)",
-  inicioTurnoPortador: "Início do turno de quem tem a Condição",
-  fimTurnoPortador: "Fim do turno de quem tem a Condição"
-};
-const NAUREN_MODOS_DURACAO = {
-  rodadas: "Rodadas (termina no mesmo ponto do turno em que foi aplicada)",
-  turnosPortador: "Turnos de quem tem a Condição",
-  turnosQualquer: "Turnos de qualquer um",
-  cena: "Até o fim do combate (cena)"
-};
+/* RELÓGIO DE COMBATE - tempo das Condições. Momentos, modos de duração e as decisões de desconto estão no
+ * motor de regras (regras/condicoes.mjs); aqui fica a parte do Foundry (combate, apagar/atualizar o item, card). */
 
 /** Momento de um efeito periódico, com compatibilidade para "porTurno". */
 function naurenMomentoEfeitoPeriodico(ef, cond = null) {
-  if (ef?.quando && NAUREN_MOMENTOS_PERIODICOS[ef.quando]) return ef.quando;
   // Esta Condição, neste alvo, age por turno (ex.: veneno de flecha/lança com Ingrediente Ofídico).
-  if (cond?.getFlag?.("nauren", "periodicoPorTurno")) return "inicioTurnoQualquer";
-  return ef?.porTurno ? "inicioTurnoQualquer" : "inicioRodada";
-}
-
-/** Modo de duração de uma Condição, com compatibilidade para "duracaoPorTurno". */
-function naurenModoDuracaoCondicao(sys) {
-  if (sys?.duracaoModo && NAUREN_MODOS_DURACAO[sys.duracaoModo]) return sys.duracaoModo;
-  return sys?.duracaoPorTurno ? "turnosQualquer" : "rodadas";
+  return naurenMomentoDoEfeitoPeriodico(ef, !!cond?.getFlag?.("nauren", "periodicoPorTurno"));
 }
 
 /**
@@ -85,45 +57,17 @@ async function naurenAvancarDuracoesCondicoes(actor, momento, ctx = {}) {
   const expiradas = [];
   for (const cond of condicoes) {
     const sys = cond.system;
-    const modo = naurenModoDuracaoCondicao(sys);
-    if (modo === "cena") continue; // só termina quando o combate acaba (deleteCombat)
-    let desconta = false;
-    if (modo === "turnosQualquer") {
-      desconta = momento === "inicioTurnoQualquer";
-    } else if (modo === "turnosPortador") {
-      desconta = momento === "inicioTurnoPortador";
-    } else {
-      // "rodadas": uma vez por rodada, ao passar pelo ponto da âncora.
-      const doMesmoCombate = !!sys.duracaoAncoraCombatenteId && !!combate && sys.duracaoAncoraCombateId === combate.id;
-      const ultima = sys.duracaoUltimaRodada ?? 0;
-      if (doMesmoCombate && combate.combatants.has(sys.duracaoAncoraCombatenteId)) {
-        // Âncora presente: desconta quando o turno dela começa.
-        // Aplicada (ou renovada) nesta mesma rodada antes do turno da âncora começar (ex.: renovação de área
-        // no início da rodada): ainda não deu a volta - não desconta agora.
-        desconta = momento === "inicioTurnoQualquer" && ctx.combatenteAtualId === sys.duracaoAncoraCombatenteId && (sys.duracaoUltimaRodada ?? 0) < rodada;
-      } else if (doMesmoCombate && Number.isFinite(sys.duracaoAncoraIniciativa)) {
-        // Âncora saiu do combate: desconta no primeiro turno que vem depois
-        // da posição dela na ordem; se ninguém vier depois naquela rodada,
-        // desconta na virada.
-        if (momento === "inicioTurnoQualquer") {
-          desconta = ultima < rodada && Number.isFinite(iniciativaAtual) && iniciativaAtual < sys.duracaoAncoraIniciativa;
-        } else if (momento === "inicioRodada") {
-          desconta = ultima < rodada - 1;
-        }
-      } else {
-        // Sem âncora (aplicada fora de combate): conta pela virada da rodada.
-        desconta = momento === "inicioRodada";
-      }
-    }
+    const desconta = naurenDuracaoDesconta(sys, momento, {
+      haCombate: !!combate, combateId: combate?.id, rodada, combatenteAtualId: ctx.combatenteAtualId, iniciativaAtual,
+      ancoraNoCombate: !!combate && !!sys.duracaoAncoraCombatenteId && !!combate.combatants?.has?.(sys.duracaoAncoraCombatenteId)
+    });
     if (!desconta) continue;
-    const restante = (sys.duracaoRestante || sys.duracaoRodadas) - 1;
-    if (restante <= 0) {
+    const r = naurenDuracaoAposDesconto(sys, momento, rodada);
+    if (r.expira) {
       expiradas.push(cond.name);
       await cond.delete();
     } else {
-      const upd = { "system.duracaoRestante": restante };
-      if (modo === "rodadas") upd["system.duracaoUltimaRodada"] = momento === "inicioRodada" ? rodada - 1 : rodada;
-      await cond.update(upd);
+      await cond.update(r.atualizacao);
     }
   }
   if (expiradas.length) {

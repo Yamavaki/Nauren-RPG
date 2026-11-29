@@ -1,4 +1,5 @@
 /* Nauren RPG — Relógio de combate (turnos e rodadas). Separado do nauren.mjs na 0.94.31. */
+import { naurenAcumulosSomados } from "../regras/condicoes.mjs";
 import { naurenCortarPercentual, naurenSomaPercentuais } from "../regras/dano.mjs";
 import * as NK from "./janelas-kit.mjs";
 import { NAUREN_MOMENTOS_PERIODICOS, naurenAncoraDuracaoAtual, naurenAplicarEfeitoSimples, naurenAtoresDoTurno, naurenAvancarDuracoesCondicoes, naurenBandoChave, naurenBandoMembros, naurenBonusDanoPeriodico, naurenEhCondicaoModelo, naurenEhItem, naurenEscolherCorDaPintura, naurenGrimorio, naurenMedirDistanciaBordas, naurenMomentoEfeitoPeriodico, naurenMovSemPrioridadeUsado, naurenMovimentoEmCombate, naurenMovimentoSaldo, naurenPostarCard, naurenRecarregarUsos, naurenRecursoDoAtor, naurenResolverPorRank, naurenResolverTokenFormula, naurenRollToBreakdownText, naurenUuidPorSeed } from "../nauren.mjs";
@@ -777,7 +778,7 @@ async function naurenAplicarEfeitosPeriodicos(actor, momento) {
         // manual +/- e pela reaplicação via Magia/Habilidade.
         const atualAcumulo = cond.system.acumulos ?? 1;
         const maxAcumulo = cond.system.acumulosMax || 99;
-        const novoAcumulo = Math.min(atualAcumulo + valor, maxAcumulo);
+        const novoAcumulo = naurenAcumulosSomados(atualAcumulo, valor, maxAcumulo);
         if (novoAcumulo !== atualAcumulo) await cond.update({ "system.acumulos": novoAcumulo });
         secondaryLines.push({ label: `${cond.name} (acúmulos)`, value: `${novoAcumulo}/${maxAcumulo}`, breakdown });
         await naurenChecarLimiarEfeitoDireto(cond, actor, atualAcumulo, novoAcumulo);

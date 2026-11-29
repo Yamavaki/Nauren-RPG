@@ -36,3 +36,10 @@ Novo também: `tools/eslint.config.mjs`. O empacotamento barra o zip se houver v
 - Teste `37-regras-ataque`: 4.000 casos comparados com as contas antigas + casos do livro.
 
 **Testar no Foundry:** ataque normal, com Facilidade, com Dificuldade e com Facilidade ×2 (+2 no card); um crítico (dano dobrado) e uma falha crítica; Bloquear com empate (Deflexão) e Contra-Atacar dentro do Limiar; um 1 natural e um 20 natural com Grupo de Jogadores (ponto de Perjúrio/Graça).
+
+## 0.125.4 — Fase 5: Condições (`regras/condicoes.mjs`)
+- Momentos do relógio e modos de duração; a decisão "desconta agora?" (rodadas com âncora, âncora que saiu do combate, turnos do portador, de qualquer um, cena) e o que gravar depois.
+- Acúmulos (somar na reaplicação e no efeito "acúmulo próprio", +/− da ficha), passagem de limiar (Efeito Direto, remoção, gatilho "Condição atingiu limiar"), evolução por limiar (12 Sangramento = 2 Hemorragia, sobram 2), o que fazer na reaplicação (evoluir / acumular / renovar) e a comparação de imunidade.
+- Teste `38-regras-condicoes`: 6.000 situações de combate com a mesma decisão de duração de antes + casos do livro.
+
+**Testar no Foundry:** uma Condição de 2 rodadas aplicada no meio da rodada (some no mesmo ponto 2 rodadas depois); uma de "turnos de quem tem"; uma "até o fim do combate"; Sangramento até virar Hemorragia; Amedrontado reaplicado (vira Pânico); +/− de acúmulos na ficha; Bomba Cronometrada chegando no limiar; um personagem imune a uma Condição.
