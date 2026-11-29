@@ -16,7 +16,17 @@ Novo também: `tools/eslint.config.mjs`. O empacotamento barra o zip se houver v
 - O valor de cada `@token` (atributos, recursos, Defesa, Categoria, `@danoCat`, `@armaduraCompleta`, `@recurso_…`, `@equipados_…`, `@maiorPoder`…) sai de uma função só, `naurenValorDoToken`, que recebe uma "visão" da ficha (`naurenVisaoDoAtor`) em vez do Ator do Foundry.
 - Modificadores ("+2", "=0", "-@acumulos", "@rank*2"): a troca dos tokens e a conta final estão no motor; a ficha só chama.
 - A limpeza da fórmula de dados antes de rolar (`(1+2)d10` → `3d10`, `max(…)` com números, `+0d8` e `+(0*4)` somem) saiu da ficha para `naurenSimplificarFormulaDeDados`.
-- Categoria do monstro, Valor Base por nível, escala por Categoria e normalização de nomes também moraram para lá.
+- Categoria do monstro, Valor Base por nível, escala por Categoria e normalização de nomes também foram para lá.
 - Teste `35-regras-formulas`: compara com uma cópia congelada do código da 0.125.0 (`tools/testes/antigo/`) — 6 fichas × todos os tokens, 792 combinações de modificador, 20 fórmulas de dados.
 
 **Testar no Foundry:** ficha de personagem e de monstro abrem com os mesmos números de antes (Defesa, Vida, Mana, Poder); um Efeito com `+@rank*2` e uma Condição com `-@acumulos`; Raízes Afiadas (`2*max(0,@rodadaCombate-1)`) em combate; uma habilidade de monstro com `@danoCat`; uma fórmula com `(…)d6`.
+
+## 0.125.2 — Fase 3: cálculo da ficha (`regras/ficha.mjs`)
+- O `prepareDerivedData` do Ator (734 linhas) ficou só com a **ordem das fontes** (Bônus Manual → Efeitos → Habilidades → Efeitos Vinculados → Armaduras → Pigmentos → Condições → Estresse). As contas foram para o motor:
+  - acumulador de bônus (somar, travar com "=", Condição por cima da trava, por acúmulo, Facilidade/Dificuldade, bônus "só com Magia/Arma/Habilidade");
+  - armas do mesmo projeto / itens mágicos que não acumulam; Pigmento Roxo no menor atributo; Provocado ("exceto contra quem aplicou");
+  - penalidade de Estresse; atributos e meta-atributos; Vida/Mana/Estamina/Destino base e por fórmula; Defesa, Movimento, crítico, reduções, limites; tooltips e extras de rolagem.
+- Tabelas "Por Rank"/"Por Nível" foram para `regras/formulas.mjs`.
+- Teste `36-regras-ficha`: 13 fichas de mentira (personagens, monstros, Bando, Condições, Pigmentos, Inventor, Estilo das Marés, Sem Mana...) dão **exatamente** o mesmo resultado de antes em todos os campos; mais casos do livro.
+
+**Testar no Foundry:** abrir 2–3 fichas de personagem e de monstro já prontas e conferir que os números não mudaram (Atributos, Espírito, Vitalidade, PdA/PdM, Vida/Mana/Estamina, Defesa, Movimento, crítico); passar o mouse nos tooltips de bônus; ligar/desligar um Efeito; uma Condição acumulável (Veneno/Fragmentado); Estresse 1+; equipar/desequipar armadura.

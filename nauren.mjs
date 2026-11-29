@@ -1,5 +1,6 @@
 import "./data/habilidades-monstros.mjs";
-import { naurenAvaliarExpressaoSimples, naurenAvaliarModificadorPreparado, naurenCategoriaPorDados, naurenEscalaPorCategoria, naurenPrepararTextoModificador, naurenSubstituirTokens, naurenValorBasePorNivel, naurenValorDoToken } from "./regras/formulas.mjs";
+import { naurenAvaliarExpressaoSimples, naurenAvaliarModificadorPreparado, naurenCategoriaPorDados, naurenEscalaPorCategoria, naurenPrepararTextoModificador, naurenResolverPorNivel, naurenResolverPorRank, naurenSubstituirTokens, naurenValorBasePorNivel, naurenValorDoToken } from "./regras/formulas.mjs";
+import { naurenAplicarBonusMenorAtributo, naurenAplicarPenalidadeEstresse, naurenAtributosTotais, naurenCamposQueAcumulam, naurenCompensacaoExcetoOrigem, naurenCriarAcumulador, naurenExtrasDeRolagem, naurenFatorAcumulos, naurenMaximoDoRecurso, naurenMetaAtributos, naurenPartesDaFicha, naurenRecursoBase, naurenSemPenalidades, naurenSomarCondicoesNasTravas, naurenTooltipsDaFicha, naurenTotaisDeCombate, naurenVidaBase } from "./regras/ficha.mjs";
 import { naurenMesmoAndar } from "./modulos/andares.mjs";
 import { naurenKitJanela, naurenKitSistema } from "./modulos/janelas-kit.mjs";
 import { naurenArteInit } from "./modulos/arte-hover.mjs";
@@ -4749,24 +4750,7 @@ async function naurenInterpretarModificadorComDado(texto, actor, item = null) {
   return { tipo: preparado.ehFixar ? "fixar" : "somar", valor: Math.round(valor), breakdown };
 }
 
-/**
- * Calcula a Vida máxima BASE (antes dos bônus manuais/efeitos de "vida
- * extra"), a partir da Vitalidade já finalizada (com bônus/efeitos) e do
- * Nível do personagem, respeitando a opção escolhida na aba Opções.
- */
-/**
- * Acha, numa lista de entradas {rank, [campo]}, a de MAIOR rank que ainda
- * seja <= rankAtual - usado tanto pelas Ações (Dano/Cura/Ataque "Por Rank")
- * quanto pela Defesa por Rank da Armadura. Função solta (não um método da
- * ficha) porque também precisa rodar dentro de NaurenActor#prepareDerivedData,
- * que opera no documento, não na ficha.
- */
-function naurenResolverPorRank(lista, rankAtual, campo = "formula") {
-  if (!lista?.length || !rankAtual) return null;
-  const validas = lista.filter(e => (e.rank ?? 0) <= rankAtual && (e[campo] || e[campo] === 0));
-  if (!validas.length) return null;
-  return validas.reduce((maior, atual) => (atual.rank > maior.rank ? atual : maior))[campo];
-}
+// naurenResolverPorRank / naurenResolverPorNivel (tabelas "Por Rank"/"Por Nível"): regras/formulas.mjs.
 
 /**
  * Compara um "itemAlvoUuid" configurado por um autor (o UUID do item no
@@ -4797,24 +4781,6 @@ function naurenItemCorrespondeAoAlvo(item, alvoUuid) {
     item.getFlag("nauren", "origemUuid") === alvoUuid ||
     item.getFlag("core", "sourceId") === alvoUuid ||
     item._stats?.compendiumSource === alvoUuid;
-}
-
-/**
- * Mesma lógica de naurenResolverPorRank (pega a entrada de maior "gatilho"
- * que ainda seja <= o valor atual), mas indexada por NÍVEL DE PERSONAGEM
- * (campo "nivel" de cada entrada) em vez de RANK DO ITEM - existe porque
- * nível é uma propriedade do ATOR (actor.system.nivel), não do item, então
- * não faz sentido reaproveitar a mesma chave "rank" (ficaria confuso editar
- * uma tabela "por rank" que na prática representa níveis de Classe). Usada
- * por "Usos Máximos por Nível" e "Custo por Nível" (ver campoAcao) - ex:
- * Comungar (Druida), cujos usos por dia e custo de Estamina mudam conforme
- * o nível do personagem, não um rank de Subclasse investido.
- */
-function naurenResolverPorNivel(lista, nivelAtual, campo = "valor") {
-  if (!lista?.length || !nivelAtual) return null;
-  const validas = lista.filter(e => (e.nivel ?? 0) <= nivelAtual && (e[campo] || e[campo] === 0));
-  if (!validas.length) return null;
-  return validas.reduce((maior, atual) => (atual.nivel > maior.nivel ? atual : maior))[campo];
 }
 
 /**
@@ -4902,51 +4868,12 @@ function naurenCategoriaDoAtor(actor) {
 }
 
 function calcularVidaBase(sys) {
-  // Some ANTES do switch, de propósito: como "vitalidadeNivel"/"categoria"
-  // já multiplicam por nível, ajustar a Vitalidade aqui vira "±N de Vida
-  // por nível" automaticamente (nível 3 = ±3 no total) sem duplicar a
-  // lógica em cada case - ex: Peculiaridade "Doente" (-1) faz uma
-  // criatura de Vitalidade 3 ganhar só +2 de Vida por nível, em vez de
-  // +3. Nunca deixa a Vitalidade efetiva ir a menos de 1 (min 1) - uma
-  // penalidade grande não deveria zerar ou inverter a Vida.
-  // "Number.isFinite" (defesa extra): se por qualquer motivo o total do
-  // bônus vier NaN/inválido, ignora-o completamente em vez de propagar
-  // NaN pra Vida (já causou "0/NaN" na ficha e travou a criação de Ator
-  // por completo - nunca deixar essa conta "vazar" de novo).
-  const bonusPorNivel = Number.isFinite(sys.vidaBonusPorNivelTotal) ? sys.vidaBonusPorNivelTotal : 0;
-  const vitalidadeBase = Number.isFinite(sys.vitalidade?.max) ? sys.vitalidade.max : 0;
-  const vitalidade = Math.max(1, vitalidadeBase + bonusPorNivel);
-  const nivel = sys.nivel || 1;
-  const categoria = sys.categoriaMonstro || 1;
-
-  switch (sys.calculoVida) {
-    case "vitalidade":
-      return vitalidade;
-
-    case "categoria":
-      return vitalidade * categoria * nivel;
-
-    case "customizado": {
-      let formula = (sys.vidaFormula || "@vitalidade * @nivel")
-        .replace(/@vitalidade\b/gi, vitalidade)
-        .replace(/@categoria\b/gi, categoria)
-        .replace(/@nivel\b/gi, nivel);
-      // Outros termos (@espirito, @forca...) também valem (0.93.3); antes viravam erro e a Vida caía em Vitalidade × Nível.
-      if (/@\w/.test(formula)) formula = formula.replace(/@(\w+)/g, (m, n) => { try { return String(naurenResolverTokenFormula(n, sys?.parent ?? null) ?? 0); } catch (err) { return "0"; } });
-      try {
-        let v;
-        try { v = naurenAvaliarExpressaoSimples(formula); } catch (e1) { v = Roll.safeEval(formula); }
-        return Math.max(0, Math.floor(v));
-      } catch (err) {
-        console.warn(`Nauren RPG | Fórmula de vida customizada inválida ("${formula}"), usando Vitalidade × Nível.`, err);
-        return vitalidade * nivel;
-      }
-    }
-
-    case "vitalidadeNivel":
-    default:
-      return vitalidade * nivel;
-  }
+  // Motor: regras/ficha.mjs. Aqui só entram o resolvedor de @tokens do Ator e o Roll.safeEval de reserva.
+  return naurenVidaBase(sys, {
+    resolverToken: n => naurenResolverTokenFormula(n, sys?.parent ?? null),
+    avaliar: f => { try { return naurenAvaliarExpressaoSimples(f); } catch (e1) { return Roll.safeEval(f); } },
+    aoFalhar: (formula, err) => console.warn(`Nauren RPG | Fórmula de vida customizada inválida ("${formula}"), usando Vitalidade × Nível.`, err)
+  });
 }
 
 /**
@@ -4960,25 +4887,10 @@ function calcularVidaBase(sys) {
  * customizada der erro.
  */
 function calcularRecursoBase(sys, modoCampo, formulaCampo, baseValor) {
-  const nivel = sys.nivel || 1;
-  const categoria = sys.categoriaMonstro || 1;
-  const modo = sys[modoCampo];
-  if (modo === "customizado") {
-    const formula = (sys[formulaCampo] || String(baseValor))
-      .replace(/@vitalidade/gi, sys.vitalidade.max)
-      .replace(/@espirito/gi, sys.espirito.max)
-      .replace(/@estamina/gi, sys.atributosTotais?.estamina ?? sys.atributos?.estamina?.value ?? 0)
-      .replace(/@destino/gi, sys.atributosTotais?.destino ?? sys.atributos?.destino?.value ?? 0)
-      .replace(/@categoria/gi, categoria)
-      .replace(/@nivel/gi, nivel);
-    try {
-      return Math.max(0, Math.floor(Roll.safeEval(formula)));
-    } catch (err) {
-      console.warn(`Nauren RPG | Fórmula customizada inválida ("${formula}") pra "${modoCampo}", usando o padrão.`, err);
-      return baseValor;
-    }
-  }
-  return baseValor;
+  return naurenRecursoBase(sys, modoCampo, formulaCampo, baseValor, {
+    avaliar: f => Roll.safeEval(f),
+    aoFalhar: (formula, err) => console.warn(`Nauren RPG | Fórmula customizada inválida ("${formula}") pra "${modoCampo}", usando o padrão.`, err)
+  });
 }
 
 // Rótulos dos 15 campos que tanto o "Bônus Manual" (aba Opções) quanto um
@@ -6388,237 +6300,22 @@ class NaurenActor extends Actor {
     }
     if (!sys?.bonus) return; // ex: NPCs futuros com outro shape de dados
 
-    // Soma, num único "pacote" por origem, os 18 campos que tanto o bônus
-    // manual quanto um item de Efeito/Condição/Pigmento podem preencher.
-    const total = {
-      ataque: 0, defesa: 0, bloqueio: 0, esquiva: 0, pontosSubclasse: 0, movimento: 0,
-      forca: 0, agilidade: 0, estamina: 0, inteligencia: 0, destino: 0,
-      espirito: 0, poderAtaque: 0, poderMagia: 0, vitalidade: 0,
-      vida: 0, mana: 0, estaminaCombate: 0, dadosDestino: 0, estresse: 0, critMin: 0, critFailMax: 0, limiarDeflexao: 0, reducaoDano: 0, reducaoDanoAtaque: 0, reducaoDanoPercentual: 0, alcanceBonus: 0,
-      perjurioLimiar: 0, gracaLimiar: 0, vidaBonusPorNivel: 0, danoRecebido: 0, curaRecebidaPercentual: 0, limiteOfensivo: 0, categoria: 0
-    };
-    // Acumulador SEPARADO só pra Pigmento - igual "total" na forma, mas
-    // NUNCA aparece como "+X = Y" na ficha (esse formato é pra bônus
-    // temporário de Efeito/Opções/Armadura). O Pigmento é permanente, então
-    // o valor dele já entra "dentro" do número principal mostrado - só o
-    // que sobrar de temporário (em "total") continua aparecendo com o "+".
-    const totalPigmento = {
-      ataque: 0, defesa: 0, bloqueio: 0, esquiva: 0, pontosSubclasse: 0, movimento: 0,
-      forca: 0, agilidade: 0, estamina: 0, inteligencia: 0, destino: 0,
-      espirito: 0, poderAtaque: 0, poderMagia: 0, vitalidade: 0,
-      vida: 0, mana: 0, estaminaCombate: 0, dadosDestino: 0, estresse: 0, critMin: 0, critFailMax: 0, limiarDeflexao: 0, reducaoDano: 0, reducaoDanoAtaque: 0, reducaoDanoPercentual: 0, alcanceBonus: 0,
-      perjurioLimiar: 0, gracaLimiar: 0, vidaBonusPorNivel: 0, danoRecebido: 0, curaRecebidaPercentual: 0, limiteOfensivo: 0, categoria: 0
-    };
-    // Campos que alguma fonte pediu pra FIXAR (ver naurenInterpretarModificador)
-    // em vez de somar - trava o campo exatamente naquele valor, ignorando a
-    // base e qualquer bônus aditivo de qualquer fonte pra esse mesmo campo.
-    // A ORDEM em que as fontes são processadas mais abaixo já favorece o que
-    // faz mais sentido "ganhar" quando duas coisas tentam fixar o mesmo
-    // campo ao mesmo tempo: o último processado vence, e Condição (mais
-    // dinâmica/temporária) processa depois de Pigmento (identidade
-    // permanente), que processa depois de Efeito/Bônus Manual.
-    const fixados = {};
-    // Nome de quem fixou cada campo (pro tooltip saber explicar "por quê").
-    const fixadosOrigem = {};
-    // Condições furam a trava "=": o que elas somam/subtraem vale POR CIMA do valor fixado
-    // (ex.: Estatísticas Originais trava a Defesa, Fragmentado ainda tira 1). Uma Condição que
-    // também fixa ("=0" do Preso, "=8" do Em Voo) vence a trava da ficha.
-    const somaCondicoes = {};
-    const fixadoPorCondicao = {};
-    // Detalhamento por fonte de CADA campo que teve algo somado (não
-    // fixado) - vira o texto do tooltip ao passar o mouse (ex: "Bônus
-    // Manual: +1", "Poção da Força (Efeito): +2"). Um só mapa pra
-    // temporário e Pigmento juntos, já que o tooltip só quer mostrar "o que
-    // está contribuindo", não distinguir os dois motivos de exibição.
-    const detalhes = {};
-    const registrarDetalhe = (campo, origem, valor) => {
-      if (!valor) return;
-      detalhes[campo] = detalhes[campo] ?? [];
-      detalhes[campo].push({ origem, valor });
-    };
-    // Bônus/dados extras de dano e cura de efeitos ativos (só itens de
-    // Efeito têm esses campos - o bônus manual da aba Opções não).
-    // Não entram em "total" porque não são um "stat" pra somar direto na
-    // ficha; só são usados na hora de rolar dano/cura (ver _useItem).
-    let danoBonusTotal = 0;
-    const danoDados = [];
-    let curaBonusTotal = 0;
-    // Contadores de Facilidade/Dificuldade por tipo de rolagem: cada
-    // "vantagem" soma 1, cada "desvantagem" subtrai 1. Positivo = rola com
-    // facilidade, negativo = dificuldade, zero = normal (é assim que as duas
-    // se anulam quando aparecem juntas).
-    const vantagens = {};
-    // De ONDE veio cada Facilidade/Dificuldade (nome do item) - para o popup de uso dizer a fonte.
-    const fontesVantagem = {};
-    const curaDados = [];
-    const ataqueDados = [];
-    // Restringir a um Tipo de Item (ver campoModificador > restringirTipoItem,
-    // ex: Terra Mágica - "+1 dado de dano/cura E Facilidade em ataques,
-    // só com MAGIAS") - buckets PARALELOS aos acumuladores "gerais" acima
-    // (que continuam representando "vale pra tudo", sem nenhuma mudança
-    // de comportamento) - só os modificadores com este campo preenchido
-    // vão pra aqui em vez do bucket geral. Consumido pela Ação real na
-    // hora de rolar (ver _getBonusDanoCuraDeEfeitos/_rollD20WithMode),
-    // quando o TIPO do item sendo usado (magia/arma/habilidade) já é
-    // conhecido - somando ao bucket geral, nunca no lugar dele.
-    const porTipoVazio = () => ({ danoBonus: 0, danoDados: [], curaBonus: 0, curaDados: [], vantagemAtaque: 0 });
-    const porTipoItem = { magia: porTipoVazio(), arma: porTipoVazio(), habilidade: porTipoVazio() };
-
-    // Interpreta e aplica UM campo (número puro, "+2"/"-3", "=0" pra fixar,
-    // ou fórmula com @atributo/@rank - ver naurenInterpretarModificador) no
-    // acumulador certo: soma em "alvoTotal" (com o multiplicador, usado
-    // pelo "por acúmulo" de Condição) e registra em "detalhes" pro tooltip,
-    // ou registra em "fixados"/"fixadosOrigem" se for pra travar o valor.
-    // "itemFonte" (opcional) é de onde "@rank" resolve, quando usado.
-    // "origem" é o nome exibido no tooltip (item, "Bônus Manual", etc.).
-    // "restringirTipo" (ver campoModificador acima) - vazio (padrão) =
-    // bucket geral, como sempre foi; "magia"/"arma"/"habilidade" desvia
-    // pro bucket específico daquele tipo em vez do geral.
-    const aplicarCampo = (alvoTotal, campo, valorBruto, multiplicador, itemFonte, origem, restringirTipo = "") => {
-      const bucketTipo = restringirTipo ? porTipoItem[restringirTipo] : null;
-      // Facilidade/Dificuldade: o VALOR aqui é texto ("vantagem"/
-      // "desvantagem"), não número - então sai antes de
-      // naurenInterpretarModificador (que só sabe interpretar números/
-      // fórmulas). Cada tipo de rolagem tem seu contador próprio; no fim,
-      // facilidade e dificuldade na MESMA rolagem se anulam (ver
-      // resolverVantagem, abaixo). Restrição a Tipo de Item só existe
-      // pra "vantagemAtaque" especificamente (as demais - esquiva,
-      // teste, recebido - não têm um "tipo de item sendo usado" no
-      // momento em que valem).
-      if (campo.startsWith("vantagem")) {
-        const v = String(valorBruto ?? "").trim().toLowerCase();
-        const delta = v === "vantagem" ? 1 : v === "desvantagem" ? -1 : 0;
-        if (!delta) return;
-        if (bucketTipo && campo === "vantagemAtaque") bucketTipo.vantagemAtaque += delta;
-        else vantagens[campo] = (vantagens[campo] ?? 0) + delta;
-        const chaveFonte = bucketTipo && campo === "vantagemAtaque" ? `vantagemAtaque:${restringirTipo}` : campo;
-        (fontesVantagem[chaveFonte] ??= []).push({ origem: origem || "?", delta });
-        return;
-      }
-      // "danoDado"/"ataqueDado" também não são um "stat" numérico pra
-      // interpretar/travar - é uma STRING de fórmula de dado (ex: "1d10")
-      // que se concatena na rolagem de Dano/Ataque, igual o campo
-      // homônimo já funciona pra Pigmento (grade fixa antiga) - aqui é
-      // a MESMA coisa, mas vinda de dentro de "modificadores[]" (Efeito/
-      // Condição/Habilidade). Sai ANTES de naurenInterpretarModificador
-      // de propósito - "1d10" não é um número pra arredondar.
-      if (campo === "danoDado") {
-        const texto = String(valorBruto ?? "").trim();
-        if (texto) (bucketTipo ? bucketTipo.danoDados : danoDados).push(texto);
-        return;
-      }
-      // Bug real corrigido: "curaDado" nunca tinha este tratamento
-      // especial (só danoDado/ataqueDado tinham) - um modificador de
-      // Condição/Efeito com campo "curaDado" caía direto em
-      // naurenInterpretarModificador, que espera um NÚMERO/fórmula
-      // numérica, não uma string de dado tipo "1d8" - nunca funcionava
-      // de verdade.
-      if (campo === "curaDado") {
-        const texto = String(valorBruto ?? "").trim();
-        if (texto) (bucketTipo ? bucketTipo.curaDados : curaDados).push(texto);
-        return;
-      }
-      // Rolado na hora do Contra-Ataque (ver _resolverBonusComDadoPopup), não é um stat da ficha.
-      if (campo === "contraAtaque") return;
-      if (campo === "ataqueDado") {
-        // Restrição a Tipo de Item não se aplica a Dado de Ataque (não
-        // há um bucket "ataqueDados" por tipo - ver comentário no
-        // catálogo de campos) - cai no geral de qualquer forma.
-        const texto = String(valorBruto ?? "").trim();
-        if (texto) ataqueDados.push(texto);
-        return;
-      }
-      const mod = naurenInterpretarModificador(valorBruto, this, itemFonte);
-      if (!mod) return;
-      // Bônus de Dano/Cura não são um "stat" pra travar/fixar - são sempre
-      // aditivos, e vão direto pro acumulador de dano/cura já existente
-      // (o mesmo que os campos "Bônus fixo de Dano/Cura" de um Efeito
-      // preenchem), não pro "total"/"fixados" dos outros 20 campos.
-      if (campo === "danoBonus") {
-        const valorFinal = mod.valor * multiplicador;
-        if (bucketTipo) bucketTipo.danoBonus += valorFinal;
-        else danoBonusTotal += valorFinal;
-        registrarDetalhe("danoBonus", origem, valorFinal);
-        return;
-      }
-      if (campo === "curaBonus") {
-        const valorFinal = mod.valor * multiplicador;
-        if (bucketTipo) bucketTipo.curaBonus += valorFinal;
-        else curaBonusTotal += valorFinal;
-        registrarDetalhe("curaBonus", origem, valorFinal);
-        return;
-      }
-      if (!(campo in alvoTotal)) return; // nome de campo desconhecido/inválido - ignora
-      const deCondicao = itemFonte?.type === "condicao";
-      if (mod.tipo === "fixar") {
-        if (fixadoPorCondicao[campo] && !deCondicao) return; // trava da ficha não sobrescreve a de uma Condição
-        fixados[campo] = mod.valor;
-        fixadosOrigem[campo] = origem;
-        if (deCondicao) fixadoPorCondicao[campo] = true;
-      } else {
-        const valorFinal = mod.valor * multiplicador;
-        alvoTotal[campo] += valorFinal;
-        registrarDetalhe(campo, origem, valorFinal);
-        if (deCondicao) somaCondicoes[campo] = (somaCondicoes[campo] ?? 0) + valorFinal;
-      }
-    };
-
-    // Aplica a lista dinâmica de modificadores de Efeito/Condição (ver
-    // campoModificador) - cada linha escolhe SEU campo e valor, e pode ter
-    // sua PRÓPRIA tabela "Por Rank" (que troca "valor" a partir do rank
-    // indicado, igual as tabelas Por Rank de Dano/Cura/Ataque das Ações).
-    const somarModificadores = (lista, alvoTotal, multiplicador, itemFonte, origem) => {
-      if (!lista) return;
-      for (const mod of lista) {
-        const valorPorRank = naurenResolverPorRank(mod.porRank, itemFonte?.system?.rankAtual, "valor");
-        const valorFinal = valorPorRank ?? mod.valor;
-        // Se o autor já usou "@acumulos" explicitamente na fórmula, o valor
-        // JÁ reflete o total de acúmulos sozinho - não multiplica de novo
-        // pelo "fator" de acúmulos da Condição (ver 3.65 acima), senão
-        // dobraria o efeito (2 acúmulos = "-2" pela fórmula, x2 de novo
-        // pelo fator = -4, em vez do -2 esperado). Sem "@acumulos" na
-        // fórmula, mantém o comportamento de sempre (fator quem multiplica,
-        // ex: escrever só "-1" já vira "-3" sozinho com 3 acúmulos).
-        const multiplicadorReal = /@acumulos\b/i.test(String(valorFinal ?? "")) ? 1 : multiplicador;
-        aplicarCampo(alvoTotal, mod.campo, valorFinal, multiplicadorReal, itemFonte, origem, mod.restringirTipoItem || "");
-      }
-    };
-
-    // "campos" pode vir em dois formatos: a lista dinâmica de Efeito/
-    // Condição (campos.modificadores existe) ou a grade fixa antiga de 18
-    // campos, ainda usada pelo Bônus Manual (Opções) e por Pigmento.
-    // "origem" é o texto que aparece no tooltip pra identificar esta fonte.
-    const somar = (campos, alvoTotal = total, multiplicador = 1, itemFonte = null, origem = "") => {
-      if (!campos) return;
-      if (campos.modificadores) {
-        somarModificadores(campos.modificadores, alvoTotal, multiplicador, itemFonte, origem);
-      } else {
-        for (const chave in alvoTotal) aplicarCampo(alvoTotal, chave, campos[chave], multiplicador, itemFonte, origem);
-      }
-      if (campos.danoBonus) danoBonusTotal += campos.danoBonus;
-      if (campos.danoDado) danoDados.push(campos.danoDado);
-      if (campos.curaBonus) curaBonusTotal += campos.curaBonus;
-      if (campos.curaDado) curaDados.push(campos.curaDado);
-      if (campos.ataqueDado) ataqueDados.push(campos.ataqueDado);
-    };
+    // As contas (somar, travar com "=", fechar os totais) estão em regras/ficha.mjs. Aqui fica a ORDEM das
+    // fontes, que decide quem vence quando duas travam o mesmo campo: Bônus Manual → Efeitos → Habilidades →
+    // itens com Efeito Vinculado → Armaduras → Pigmentos → Condições (a Condição, mais temporária, vence).
+    const interpretar = (valor, itemFonte) => naurenInterpretarModificador(valor, this, itemFonte);
+    const acc = naurenCriarAcumulador({ interpretar, resolverPorRank: naurenResolverPorRank });
+    const { total, totalPigmento, fixados } = acc;
 
     // 1) Bônus manual da aba Opções
-    somar(sys.bonus, total, 1, null, "Bônus Manual (Opções)");
+    acc.somar(sys.bonus, total, 1, null, "Bônus Manual (Opções)");
 
-    // 2) Itens de Efeito OU Peculiaridade soltos no inventário (ativo =
-    //    aplicado) - Peculiaridade nunca é "acumulável" (sempre fator 1),
-    //    diferente de Efeito.
+    // 2) Efeitos e Peculiaridades soltos no inventário (ativo = aplicado). Peculiaridade nunca acumula.
     const efeitosPorId = new Map();
     for (const item of this.items) {
       if (item.type === "efeito" || item.type === "peculiaridade") efeitosPorId.set(item.id, item);
     }
-
-    // IDs de efeitos que estão vinculados a QUALQUER item - esses NUNCA
-    // aplicam pelo "solto e ativo" sozinho, só através do vínculo (senão
-    // contariam em dobro: uma vez solto, outra vez pelo vínculo).
-    // IDs de efeitos vinculados a QUALQUER item OU a QUALQUER Ação de
-    // qualquer item - esses NUNCA aplicam pelo "solto e ativo" sozinho
-    // (senão contariam em dobro: uma vez ali, outra vez pelo vínculo).
+    // Efeitos vinculados a algum item (ou a alguma Ação) só valem pelo vínculo - senão contariam em dobro.
     const idsVinculadosAAlgumItem = new Set();
     for (const item of this.items) {
       for (const v of item.system?.efeitosVinculados ?? []) idsVinculadosAAlgumItem.add(v.id);
@@ -6626,63 +6323,37 @@ class NaurenActor extends Actor {
         for (const v of acao.efeitosVinculados ?? []) idsVinculadosAAlgumItem.add(v.id);
       }
     }
-
     for (const efeito of efeitosPorId.values()) {
       if (idsVinculadosAAlgumItem.has(efeito.id)) continue; // só aplica pelo vínculo, ver bloco 3
-      if (efeito.system.ativo) {
-        const fatorEfeito = efeito.system.acumulativel ? Math.max(1, efeito.system.acumulos || 1) : 1;
-        // "Escolha de Atributo" (só existe em Peculiaridade, ex:
-        // "Desafortunado": -1 no atributo que o jogador escolheu na
-        // própria ficha do item) - injeta um modificador SINTÉTICO na
-        // lista antes de somar, reaproveitando o mesmo caminho de
-        // "modificadores" normal em vez de um mecanismo separado.
-        let modificadoresEfetivos = efeito.system.modificadores;
-        if (efeito.system.usaEscolhaAtributo && efeito.system.atributoEscolhido) {
-          modificadoresEfetivos = [...(efeito.system.modificadores ?? []),
-            { campo: efeito.system.atributoEscolhido, valor: efeito.system.escolhaAtributoValor || "-1", porRank: [] }];
-        }
-        // Estilo das Marés (Guerreiro): as Guardas perdem as penalidades.
-        if (efeito.system.grupoExclusivo === "guarda" && modificadoresEfetivos?.length
-          && this.items.some(i => i.type === "habilidade" && i.system.ativo !== false && naurenEhItem(i, "Estilo das Marés"))) {
-          modificadoresEfetivos = modificadoresEfetivos.filter(m => !/^\s*-/.test(String(m.valor ?? "")));
-        }
-        if (modificadoresEfetivos?.length) {
-          somarModificadores(modificadoresEfetivos, total, fatorEfeito, efeito, `${efeito.name} (Efeito)`);
-        } else {
-          somar(efeito.system, total, fatorEfeito, efeito, `${efeito.name} (Efeito)`);
-        }
+      if (!efeito.system.ativo) continue;
+      const fatorEfeito = naurenFatorAcumulos(efeito.system);
+      // "Escolha de Atributo" (Peculiaridade "Desafortunado": -1 no atributo escolhido) vira mais um modificador.
+      let modificadoresEfetivos = efeito.system.modificadores;
+      if (efeito.system.usaEscolhaAtributo && efeito.system.atributoEscolhido) {
+        modificadoresEfetivos = [...(efeito.system.modificadores ?? []),
+          { campo: efeito.system.atributoEscolhido, valor: efeito.system.escolhaAtributoValor || "-1", porRank: [] }];
       }
+      // Estilo das Marés (Guerreiro): as Guardas perdem as penalidades.
+      if (efeito.system.grupoExclusivo === "guarda" && modificadoresEfetivos?.length
+        && this.items.some(i => i.type === "habilidade" && i.system.ativo !== false && naurenEhItem(i, "Estilo das Marés"))) {
+        modificadoresEfetivos = naurenSemPenalidades(modificadoresEfetivos);
+      }
+      if (modificadoresEfetivos?.length) acc.somarModificadores(modificadoresEfetivos, total, fatorEfeito, efeito, `${efeito.name} (Efeito)`);
+      else acc.somar(efeito.system, total, fatorEfeito, efeito, `${efeito.name} (Efeito)`);
     }
 
-    // 2.5) Modificadores DIRETOS de Habilidade/Magia (ex: Maestria
-    //      Interior, Místico - "+1 no Espírito", escalando por rank) -
-    //      bug real corrigido: Habilidades/Magias passivas simples
-    //      podiam ter "system.modificadores" no nível raiz igual Efeito/
-    //      Peculiaridade, mas nunca eram de fato somadas - só "efeito"/
-    //      "peculiaridade" (bloco 2 acima) tinham esse tratamento.
+    // 2.5) Modificadores diretos de Habilidade/Magia ativa (Maestria Interior: "+1 no Espírito", por rank).
     for (const item of this.items) {
       if ((item.type !== "habilidade" && item.type !== "magia") || !item.system.ativo) continue;
       if (!item.system.modificadores?.length) continue;
       if (item.system.modificadoresSoComEstado && !naurenTemEstado(this, item.system.modificadoresSoComEstado)) continue;
-      somarModificadores(naurenSistemaEfetivo(this, item)?.modificadores ?? item.system.modificadores, total, 1, item, `${item.name} (Habilidade)`); // 0.110: com itens equipados
+      acc.somarModificadores(naurenSistemaEfetivo(this, item)?.modificadores ?? item.system.modificadores, total, 1, item, `${item.name} (Habilidade)`); // 0.110: com itens equipados
     }
 
-    // 3) Itens de Efeito VINCULADOS de forma PASSIVA a uma Armadura, Arma,
-    //    Habilidade ou Consumível (aplicam sozinhos, sem precisar "usar"
-    //    nada). Armadura/Arma só aplicam se estiverem equipadas; Habilidade
-    //    só aplica se estiver ATIVA (checkbox "Habilidade Ativa"); Consumível
-    //    aplica sempre que existir no inventário. O gatilho é só o checkbox
-    //    "ativo" de CADA vínculo - não depende do "Efeito ativo" da ficha do
-    //    próprio Efeito. Arma/Armadura são pelo equipado; Habilidade/Magia
-    //    são pelo "ativo" próprio (Magia ganhou esse campo junto da
-    //    migração das magias do Druida de Habilidade pra Magia de verdade -
-    //    antes ela não tinha um estado "ligado/desligado" nesse nível).
-    //    Arma/Magia/Habilidade também têm Efeito Vinculado POR AÇÃO, dentro
-    //    de "acoes", que só vale enquanto aquela Ação específica é usada -
-    //    ver _executarAcao. Este bloco aqui é o PASSIVO, sempre ligado.)
-    // 0.94.2 (Metodologias do Progresso): itens do MESMO projeto (duas Armas de Inventor) não somam o
-    // mesmo efeito - por campo vale só o maior. "naoAcumulaPermitido" guarda "itemId|campo" que entra.
-    const naoAcumulaPermitido = new Map();
+    // 3) Efeitos VINCULADOS de forma passiva a Armadura/Arma (equipada), Habilidade/Magia (ativa) ou Consumível
+    //    (sempre). Vale o "ativo" de cada vínculo. Efeito Vinculado POR AÇÃO é outra coisa (ver _executarAcao).
+    //    Itens do mesmo projeto (duas Armas de Inventor) e Itens Pigmentados não somam a mesma passiva: vale a maior.
+    let naoAcumulaPermitido;
     {
       const grupos = new Map();
       for (const it of this.items) {
@@ -6691,33 +6362,9 @@ class NaurenActor extends Actor {
         if ((it.type === "arma" || it.type === "armadura") && !it.system.equipado) continue;
         (grupos.get(f) ?? grupos.set(f, []).get(f)).push(it);
       }
-      // 0.94.31: Itens Pigmentados (Torre, raridade "magico") equipados: a MESMA passiva em dois itens não soma,
-      // vale a maior (regra dos itens modulares). Atributos (Força, Agilidade...) continuam somando.
       const pigmentados = this.items.filter(it => it.getFlag?.("nauren", "torre")?.raridade === "magico" && it.system?.efeitosVinculados?.length
         && (!(it.type === "arma" || it.type === "armadura") || it.system.equipado));
-      if (pigmentados.length > 1) {
-        const ATRS_SOMAM = new Set(["forca", "agilidade", "estamina", "inteligencia", "destino"]);
-        const melhor = new Map();
-        for (const it of pigmentados) for (const v of it.system.efeitosVinculados) for (const mod of v.modificadores ?? []) {
-          if (ATRS_SOMAM.has(mod.campo)) continue;
-          const n = Number(String(mod.valor).replace(/^\+/, ""));
-          const atual = melhor.get(mod.campo);
-          // critMin: quanto MENOR, melhor (crítico mais cedo)
-          const melhorQue = (x, y) => mod.campo === "critMin" ? x < y : x > y;
-          if (!atual || (Number.isFinite(n) && melhorQue(n, atual.n))) melhor.set(mod.campo, { id: it.id, n: Number.isFinite(n) ? n : (mod.campo === "critMin" ? Infinity : -Infinity) });
-        }
-        for (const it of pigmentados) naoAcumulaPermitido.set(it.id, new Set([...ATRS_SOMAM, ...[...melhor].filter(([, m]) => m.id === it.id).map(([c]) => c)]));
-      }
-      for (const lista of grupos.values()) {
-        if (lista.length < 2) continue;
-        const melhor = new Map();
-        for (const it of lista) for (const v of it.system.efeitosVinculados) for (const mod of v.modificadores ?? []) {
-          const n = Number(String(mod.valor).replace(/^\+/, ""));
-          const atual = melhor.get(mod.campo);
-          if (!atual || (Number.isFinite(n) && n > atual.n)) melhor.set(mod.campo, { id: it.id, n: Number.isFinite(n) ? n : -Infinity });
-        }
-        for (const it of lista) naoAcumulaPermitido.set(it.id, new Set([...melhor].filter(([, m]) => m.id === it.id).map(([c]) => c)));
-      }
+      naoAcumulaPermitido = naurenCamposQueAcumulam([...grupos.values()], pigmentados);
     }
     for (const item of this.items) {
       const vinculados = item.system?.efeitosVinculados;
@@ -6727,41 +6374,22 @@ class NaurenActor extends Actor {
       if ((item.type === "habilidade" || item.type === "magia") && !item.system.ativo) continue;
       for (const v of vinculados) {
         if (!v.ativo) continue;
-        // Dois formatos válidos: (a) "id" aponta pra um item de Efeito
-        // EXTERNO (na ficha ou compêndio) - formato original, pensado pra
-        // Armadura/Consumível ligarem num Efeito compartilhado; (b)
-        // "modificadores" embutido DIRETO nesta entrada (sem id nenhum) -
-        // usado por muitas Habilidades passivas simples ("sempre ativa,
-        // sem depender de nenhum item externo"). Os dois convivem: se tem
-        // "modificadores" aqui, aplica direto; senão, tenta resolver por id.
+        // Dois formatos: "modificadores" embutido no vínculo (aplica direto) ou "id" de um Efeito da ficha.
         if (v.modificadores?.length) {
           for (const mod of v.modificadores) {
             if (naoAcumulaPermitido.has(item.id) && !naoAcumulaPermitido.get(item.id).has(mod.campo)) continue; // igual ao de outra Arma de Inventor: não soma
             const valorPorRank = naurenResolverPorRank(mod.porRank, item.system.rankAtual, "valor");
-            aplicarCampo(total, mod.campo, valorPorRank !== null ? valorPorRank : mod.valor, 1, item, `${item.name} (${{ arma: "Arma", armadura: "Equipamento", habilidade: "Habilidade" }[item.type] ?? "Item"})`);
+            acc.aplicarCampo(total, mod.campo, valorPorRank !== null ? valorPorRank : mod.valor, 1, item, `${item.name} (${{ arma: "Arma", armadura: "Equipamento", habilidade: "Habilidade" }[item.type] ?? "Item"})`);
           }
           continue;
         }
         const efeito = efeitosPorId.get(v.id);
-        if (efeito) {
-          const fatorEfeito = efeito.system.acumulativel ? Math.max(1, efeito.system.acumulos || 1) : 1;
-          somar(efeito.system, total, fatorEfeito, efeito, `${efeito.name} (Efeito)`);
-        }
+        if (efeito) acc.somar(efeito.system, total, naurenFatorAcumulos(efeito.system), efeito, `${efeito.name} (Efeito)`);
       }
     }
 
-    // 3.4) Bônus Condicional ao Alvo (ver campoBonusCondicionalAoAlvo):
-    //      junta todas as entradas ATIVAS de toda Habilidade/Efeito
-    //      ATIVO do Ator numa lista simples - a fórmula "valor" (aceita
-    //      @rank) já é resolvida AQUI (síncrono, com acesso ao rank de
-    //      cada item), mas a CONDIÇÃO em si só é checada contra o alvo
-    //      mirado (tecla T) no momento do ataque (ver
-    //      _resolverBonusCondicionalAoAlvo em _montarFormulaAtaque e no
-    //      cálculo de Alcance) - não dá pra saber quem está mirado
-    //      durante prepareDerivedData. Itens tipo "efeito" só contam
-    //      enquanto estiverem ativos (ex: Marca do Caçador, Caçador -
-    //      "Foco Mortal"/"Tiro Letal" são Efeitos escolhidos ao usar a
-    //      Ação "Marcar", ver "Escolher Efeito ao Usar" em campoAcao).
+    // 3.4) Bônus Condicional ao Alvo: o valor sai aqui (com o rank de cada item); a Condição do alvo só é
+    //      conferida na hora do ataque (_resolverBonusCondicionalAoAlvo).
     sys.bonusCondicionalAoAlvoTotal = [];
     for (const item of this.items) {
       const ativoAqui = item.type === "condicao" ? item.system.ativo !== false : ((item.type === "habilidade" || item.type === "efeito") && item.system.ativo);
@@ -6774,326 +6402,125 @@ class NaurenActor extends Actor {
       }
     }
 
-    // 3.5) Armaduras EQUIPADAS somam o próprio Bônus de Defesa embutido nelas
-    //      (não é um Efeito, é o valor "defesaBonus" que já vem na própria
-    //      armadura) - ou, se tiver alguma entrada válida na tabela "Defesa
-    //      por Rank" pro rank atual dela, usa esse valor no lugar do
-    //      "defesaBonus" simples (mesma lógica de Dano/Cura "Por Rank" das
-    //      Ações, ver naurenResolverPorRank). NUNCA mexe em sys.defesa (o
-    //      campo base editável) - só soma aqui em "total.defesa", que vira
-    //      defesaTotal mais abaixo.
+    // 3.5) Armaduras equipadas: o Bônus de Defesa delas (ou o da tabela "Defesa por Rank").
     for (const item of this.items) {
       if (item.type === "armadura" && item.system.equipado) {
         const porRank = naurenResolverPorRank(item.system.defesaBonusPorRank, item.system.rankAtual, "valor");
         const valorDefesa = porRank !== null ? porRank : (item.system.defesaBonus || 0);
         total.defesa += valorDefesa;
-        registrarDetalhe("defesa", `${item.name} (Armadura)`, valorDefesa);
+        acc.registrarDetalhe("defesa", `${item.name} (Armadura)`, valorDefesa);
       }
     }
 
-    // 3.6) Itens de Cor (Pigmento) ATIVOS: somam seus 18 campos de bônus,
-    //      mas num acumulador SEPARADO (totalPigmento) - NUNCA mexem em
-    //      sys.atributos.X.value nem em nenhum campo editável, e o valor
-    //      final continua 100% recalculado do zero a cada render (mesma
-    //      segurança de sempre). A diferença pro bônus de Efeito/Opções é
-    //      só na EXIBIÇÃO: por ser permanente, o Pigmento não aparece como
-    //      "+X = Y" (isso fica só pro que é realmente temporário) - ver uso
-    //      de totalPigmento nos campos "ComPigmento"/"Extra" mais abaixo.
-    //      O bônus especial "no menor atributo" (Pigmento Roxo) é somado à
-    //      parte, porque só dá pra saber QUAL atributo é o mais baixo
-    //      depois que os bônus diretos (e qualquer FIXAR) já foram somados.
+    // 3.6) Pigmentos ativos: acumulador separado (entram "dentro" do número da ficha). O Roxo ("menor atributo")
+    //      fica para o fim, quando já se sabe qual atributo é o menor.
+    // 3.61) 0.110: pigmentos APLICADOS em armas/armaduras equipadas (Códex Inventariun): +1/+2/+3 pela qualidade.
     let bonusMenorAtributoTotal = 0;
     for (const item of this.items) {
       if (item.type !== "cor" || !item.system.ativo) continue;
-      somar(item.system, totalPigmento, item.getFlag?.("nauren", "dobrada") ? 2 : 1, item, `${item.name} (Pigmento)${item.getFlag?.("nauren", "dobrada") ? " ×2" : ""}`);
-      if (item.system.bonusMenorAtributo) bonusMenorAtributoTotal += (item.system.bonusMenorAtributoValor || 0) * (item.getFlag?.("nauren", "dobrada") ? 2 : 1);
+      const dobrada = item.getFlag?.("nauren", "dobrada");
+      acc.somar(item.system, totalPigmento, dobrada ? 2 : 1, item, `${item.name} (Pigmento)${dobrada ? " ×2" : ""}`);
+      if (item.system.bonusMenorAtributo) bonusMenorAtributoTotal += (item.system.bonusMenorAtributoValor || 0) * (dobrada ? 2 : 1);
     }
-    // 3.61) 0.110: Pigmentos APLICADOS em armas/armaduras EQUIPADAS (Códex Inventariun): +1/+2/+3 pela qualidade.
     for (const item of this.items) {
       if (!["arma", "armadura"].includes(item.type) || !item.system.equipado || !(item.system.pigmentosAplicados ?? []).length) continue;
       for (const b of naurenBonusPigmentosDoItem(item)) {
         if (b.campo === "menorAtributo") { bonusMenorAtributoTotal += b.valor; continue; }
-        aplicarCampo(total, b.campo, String(b.valor), 1, item, b.origem);
+        acc.aplicarCampo(total, b.campo, String(b.valor), 1, item, b.origem);
       }
     }
-    if (bonusMenorAtributoTotal !== 0) {
-      // Ordem de desempate do manual: Força, Agilidade, Estamina, Inteligência, Destino
-      const candidatos = [
-        ["forca", fixados.forca ?? (sys.atributos.forca.value + total.forca + totalPigmento.forca)],
-        ["agilidade", fixados.agilidade ?? (sys.atributos.agilidade.value + total.agilidade + totalPigmento.agilidade)],
-        ["estamina", fixados.estamina ?? (sys.atributos.estamina.value + total.estamina + totalPigmento.estamina)],
-        ["inteligencia", fixados.inteligencia ?? (sys.atributos.inteligencia.value + total.inteligencia + totalPigmento.inteligencia)],
-        ["destino", fixados.destino ?? (sys.atributos.destino.value + total.destino + totalPigmento.destino)]
-      ];
-      let menor = candidatos[0];
-      for (const c of candidatos) if (c[1] < menor[1]) menor = c;
-      // Se o atributo sorteado como "menor" estiver FIXADO, o bônus roxo não
-      // tem o que somar em cima (um valor travado ignora qualquer aditivo) -
-      // soma normalmente só quando ele não está fixado.
-      if (fixados[menor[0]] === undefined) {
-        totalPigmento[menor[0]] += bonusMenorAtributoTotal;
-        registrarDetalhe(menor[0], "Pigmento Roxo (menor atributo)", bonusMenorAtributoTotal);
-      }
-    }
+    naurenAplicarBonusMenorAtributo(acc, sys.atributos, bonusMenorAtributoTotal);
 
-    // 3.65) Condições ATIVAS no ator: somam seus 18 campos no acumulador
-    //       TEMPORÁRIO (condição é temporária por natureza - o "+/-X = Y" na
-    //       ficha é exatamente o comportamento certo aqui). Se a condição é
-    //       acumulável, cada campo SOMADO vale por acúmulo (Fragmentado 3 =
-    //       -3 Def) - um campo que FIXA não multiplica pelos acúmulos (travar
-    //       "Força em 0" continua travando em 0, não em 0x3).
-    const modsExcetoOrigem = []; // Fase 4 (M05): modificadores que NÃO valem contra quem aplicou (ex.: Provocado)
+    // 3.65) Condições ativas: somam no temporário, por acúmulo (Fragmentado 3 = -3 Def); travar não multiplica.
+    //       "Não vale contra quem aplicou" (Provocado) guarda o que desfazer na rolagem contra o conjurador.
+    const modsExcetoOrigem = [];
     for (const item of this.items) {
       if (item.type !== "condicao" || !item.system.ativo) continue;
-      const fator = item.system.acumulativel ? Math.max(1, item.system.acumulos || 1) : 1;
-      somar(item.system, total, fator, item, `${item.name} (Condição)`);
+      const fator = naurenFatorAcumulos(item.system);
+      acc.somar(item.system, total, fator, item, `${item.name} (Condição)`);
       if (item.system.modificadoresExcetoOrigem && item.system.conjuradorUuid) {
-        const comp = { nome: item.name, conjuradorUuid: item.system.conjuradorUuid, vantagemAtaque: 0, ataque: 0, danoBonus: 0 };
-        for (const mod of item.system.modificadores ?? []) {
-          const v = naurenResolverPorRank(mod.porRank, item.system.rankAtual, "valor") ?? mod.valor;
-          if (mod.campo === "vantagemAtaque") {
-            const t = String(v ?? "").trim().toLowerCase();
-            comp.vantagemAtaque += t === "vantagem" ? 1 : t === "desvantagem" ? -1 : 0;
-          } else if (mod.campo === "ataque" || mod.campo === "danoBonus") {
-            const m = naurenInterpretarModificador(v, this, item);
-            if (m && m.tipo !== "fixar") comp[mod.campo] += m.valor * (/@acumulos\b/i.test(String(v ?? "")) ? 1 : fator);
-          }
-        }
-        if (comp.vantagemAtaque || comp.ataque || comp.danoBonus) modsExcetoOrigem.push(comp);
+        const comp = naurenCompensacaoExcetoOrigem(
+          { nome: item.name, conjuradorUuid: item.system.conjuradorUuid, modificadores: item.system.modificadores, rankAtual: item.system.rankAtual, fator },
+          { interpretar: v => interpretar(v, item), resolverPorRank: naurenResolverPorRank });
+        if (comp) modsExcetoOrigem.push(comp);
       }
     }
     sys.modsExcetoOrigem = modsExcetoOrigem;
 
-    // 3.7) Penalidade automática por Estresse: cada ponto de Estresse ATUAL
-    //      (não o limite, o quanto o personagem já tem agora) reduz em 1 o
-    //      Ataque, a Defesa, o Dano e o Movimento - EXCETO se alguma
-    //      Habilidade ativa tiver "ignoraPenalidadeEstresse" ligado (ex:
-    //      Berserker do Guerreiro).
+    // 3.7) Estresse atual: -1 em Ataque, Defesa, Dano e Movimento por ponto (Berserker ignora). Estresse permanente
+    //      é o mínimo do atual.
     const ignoraPenalidadeEstresse = this.items.some(i => (i.type === "habilidade" || i.type === "magia") && i.system.ativo && i.system.ignoraPenalidadeEstresse);
     if ((sys.estressePermanente ?? 0) > 0 && (sys.stress.value ?? 0) < sys.estressePermanente) sys.stress.value = sys.estressePermanente;
-    const estresseAtual = sys.stress.value || 0;
-    if (estresseAtual > 0 && !ignoraPenalidadeEstresse) {
-      total.ataque -= estresseAtual;
-      total.defesa -= estresseAtual;
-      total.movimento -= estresseAtual;
-      danoBonusTotal -= estresseAtual;
-      registrarDetalhe("danoBonus", "Penalidade de Estresse", -estresseAtual);
-      registrarDetalhe("ataque", "Penalidade de Estresse", -estresseAtual);
-      registrarDetalhe("defesa", "Penalidade de Estresse", -estresseAtual);
-      registrarDetalhe("movimento", "Penalidade de Estresse", -estresseAtual);
-      for (const c of ["ataque", "defesa", "movimento"]) somaCondicoes[c] = (somaCondicoes[c] ?? 0) - estresseAtual;
-    }
+    if (!ignoraPenalidadeEstresse) naurenAplicarPenalidadeEstresse(acc, sys.stress.value || 0);
+    naurenSomarCondicoesNasTravas(acc);
 
-    // 4) Atributos base TOTAIS (com bônus/efeitos/pigmentos já embutidos).
-    //    É isso que todo o resto do cálculo usa daqui pra frente - NUNCA o
-    //    valor bruto. Pigmento entra aqui igual qualquer outro bônus (o
-    //    número final é sempre correto) - a diferença é só na exibição
-    //    auditável mais abaixo ("Extra" vs "Pigmento"). Se alguma fonte
-    //    pediu pra FIXAR o atributo (ver naurenInterpretarModificador),
-    //    esse valor trava tudo - ignora base e qualquer bônus aditivo.
-    // Condições (e a penalidade de Estresse) por cima das travas "=" (ver somaCondicoes acima).
-    for (const campo of Object.keys(fixados)) {
-      const extra = somaCondicoes[campo] ?? 0;
-      if (extra) { fixados[campo] += extra; fixadosOrigem[campo] = `${fixadosOrigem[campo] || "?"} (com Condições ${extra > 0 ? "+" : ""}${extra})`; }
-    }
-
-    sys.atributosTotais = {
-      forca: fixados.forca ?? (sys.atributos.forca.value + total.forca + totalPigmento.forca),
-      agilidade: fixados.agilidade ?? (sys.atributos.agilidade.value + total.agilidade + totalPigmento.agilidade),
-      estamina: fixados.estamina ?? (sys.atributos.estamina.value + total.estamina + totalPigmento.estamina),
-      inteligencia: fixados.inteligencia ?? (sys.atributos.inteligencia.value + total.inteligencia + totalPigmento.inteligencia),
-      destino: fixados.destino ?? (sys.atributos.destino.value + total.destino + totalPigmento.destino)
-    };
+    // 4) Atributos TOTAIS - é isso que todo o resto usa daqui para frente.
+    sys.atributosTotais = naurenAtributosTotais(sys.atributos, acc);
     const t = sys.atributosTotais;
 
-    // 5) RECALCULA os meta-atributos a partir dos atributos TOTAIS (e só
-    //    depois soma o bônus/efeito/pigmento específico daquele meta-atributo,
-    //    ou aplica o FIXAR daquele meta-atributo, se houver).
-    sys.espirito.max = fixados.espirito ?? (t.inteligencia + t.destino + total.espirito + totalPigmento.espirito);
-    sys.vitalidade.max = fixados.vitalidade ?? (Math.floor((t.forca + t.estamina) / 2) + total.vitalidade + totalPigmento.vitalidade);
-    sys.poderMagia.value = fixados.poderMagia ?? (Math.floor((t.inteligencia + t.estamina) / 2) + total.poderMagia + totalPigmento.poderMagia);
-    sys.poderAtaque.value = fixados.poderAtaque ?? (Math.floor((Math.max(t.forca, t.agilidade) + t.estamina) / 2) + total.poderAtaque + totalPigmento.poderAtaque);
+    // 5) Meta-atributos a partir dos totais.
+    const meta = naurenMetaAtributos(t, acc);
+    sys.espirito.max = meta.espirito;
+    sys.vitalidade.max = meta.vitalidade;
+    sys.poderMagia.value = meta.poderMagia;
+    sys.poderAtaque.value = meta.poderAtaque;
 
-    // Precisa existir ANTES de calcularVidaBase (lê este total).
+    // 6) Recursos. "+N de Vida por nível" precisa existir ANTES de calcularVidaBase (lê este total).
     sys.vidaBonusPorNivelTotal = total.vidaBonusPorNivel + totalPigmento.vidaBonusPorNivel;
-    sys.vida.max = fixados.vida ?? (calcularVidaBase(sys) + total.vida + totalPigmento.vida);
-    sys.mana.max = fixados.mana ?? (calcularRecursoBase(sys, "calculoMana", "manaFormula", sys.espirito.max) + total.mana + totalPigmento.mana);
+    sys.vida.max = naurenMaximoDoRecurso(acc, "vida", calcularVidaBase(sys));
+    sys.mana.max = naurenMaximoDoRecurso(acc, "mana", calcularRecursoBase(sys, "calculoMana", "manaFormula", sys.espirito.max));
     // Capacidade "Sem Mana" (Inventor: o Espírito vira Pontos de Invenção).
     if (this.items?.some?.(i => (i.system?.capacidades ?? []).includes("semMana") && i.system?.ativo !== false)) { sys.mana.max = 0; sys.mana.value = 0; sys.semMana = true; }
-    sys.estaminaCombate.max = fixados.estaminaCombate ?? (calcularRecursoBase(sys, "calculoEstaminaCombate", "estaminaCombateFormula", t.estamina) + total.estaminaCombate + totalPigmento.estaminaCombate);
+    sys.estaminaCombate.max = naurenMaximoDoRecurso(acc, "estaminaCombate", calcularRecursoBase(sys, "calculoEstaminaCombate", "estaminaCombateFormula", t.estamina));
     // Bando (0.93): a Estamina do grupo é uma só, com o máximo calculado pelo Mestre (naurenBandoRecalcular).
     {
       const bm = this.isToken ? this.getFlag?.("nauren", "bandoEstaminaMax") : undefined;
       this._naurenEstaminaBase = sys.estaminaCombate.max;
       if (Number.isFinite(bm) && naurenBandoCfg(this)) sys.estaminaCombate.max = bm;
     }
-    sys.dadosDestino.max = fixados.dadosDestino ?? (calcularRecursoBase(sys, "calculoDadosDestino", "dadosDestinoFormula", t.destino) + total.dadosDestino + totalPigmento.dadosDestino);
+    sys.dadosDestino.max = naurenMaximoDoRecurso(acc, "dadosDestino", calcularRecursoBase(sys, "calculoDadosDestino", "dadosDestinoFormula", t.destino));
     // Máximos nunca negativos (ex.: Congelando ×4 numa criatura com 2 de Estamina dava "-2/-2").
     for (const k of ["vida", "mana", "estaminaCombate", "dadosDestino"]) if (sys[k] && sys[k].max < 0) sys[k].max = 0;
 
-    sys.defesaTotal = fixados.defesa ?? (sys.defesa + total.defesa + totalPigmento.defesa);
-    sys.movimentoTotal = Math.max(0, fixados.movimento ?? (sys.movimento + total.movimento + totalPigmento.movimento));
-    sys.stress.max = fixados.estresse ?? (2 + total.estresse + totalPigmento.estresse);
-    sys.bonusAtaqueTotal = fixados.ataque ?? (total.ataque + totalPigmento.ataque);
-    // Bônus de Alcance (metros): somado ao alcance de QUALQUER Ação de alvo
-    // selecionado na hora de validar a distância (ver _resolverAlvosDaAcao)
-    // - ex: "Fervor" (Empíreo) e "Olhar de Rapina" (Caçador), que aumentam
-    // o alcance de todos os ataques em N metros.
-    sys.alcanceBonusTotal = fixados.alcanceBonus ?? (total.alcanceBonus + totalPigmento.alcanceBonus);
-    // Facilidade/Dificuldade final por tipo de rolagem: converte o contador
-    // (positivo/negativo/zero) em "vantagem"/"desvantagem"/"normal", que é
-    // o que _rollD20WithMode entende. Facilidade e dificuldade na mesma
-    // rolagem se anulam pelo próprio contador ter somado +1 e -1.
-    const paraModo = (n) => (n > 0 ? "vantagem" : n < 0 ? "desvantagem" : "normal");
-    sys.vantagemAtaqueModo = paraModo(vantagens.vantagemAtaque ?? 0);
-    sys.vantagemAtaqueRecebidoModo = paraModo(vantagens.vantagemAtaqueRecebido ?? 0);
-    sys.vantagemAtaqueRecebidoPrioridadeModo = paraModo(vantagens.vantagemAtaqueRecebidoPrioridade ?? 0);
-    sys.vantagemEsquivaModo = paraModo(vantagens.vantagemEsquiva ?? 0);
-    sys.vantagemTesteModo = paraModo(vantagens.vantagemTeste ?? 0);
-    sys.fontesVantagem = fontesVantagem;
-    // 0.94.11 (livro, Cap. I): cada Facilidade além da primeira dá +2 no teste; cada Dificuldade além da primeira, −2.
-    // Guarda o CONTADOR (não só o modo) para a rolagem somar as extras.
-    sys.vantagemContagem = {
-      ataque: vantagens.vantagemAtaque ?? 0, ataqueRecebido: vantagens.vantagemAtaqueRecebido ?? 0,
-      ataqueRecebidoPrioridade: vantagens.vantagemAtaqueRecebidoPrioridade ?? 0, esquiva: vantagens.vantagemEsquiva ?? 0, teste: vantagens.vantagemTeste ?? 0,
-      porTipoItem: { magia: porTipoItem.magia.vantagemAtaque ?? 0, arma: porTipoItem.arma.vantagemAtaque ?? 0, habilidade: porTipoItem.habilidade.vantagemAtaque ?? 0 }
-    };
-    // Facilidade/Dificuldade em ataques restrita a um Tipo de Item (ver
-    // campoModificador > restringirTipoItem em "vantagemAtaque", ex:
-    // Terra Mágica - "Facilidade só em ataques com MAGIA") - consumido
-    // por _rollD20WithMode só quando o item sendo usado é daquele tipo.
-    sys.vantagemAtaqueModoPorTipoItem = {
-      magia: paraModo(porTipoItem.magia.vantagemAtaque),
-      arma: paraModo(porTipoItem.arma.vantagemAtaque),
-      habilidade: paraModo(porTipoItem.habilidade.vantagemAtaque)
-    };
-    // Bônus/penalidade DIRETO em Bloqueio (Defesa + Vitalidade) e Esquiva
-    // (1d20 + Agilidade), somado por cima do valor derivado normal - ver uso
-    // em NaurenAlvoHelper._popupReacao/_aplicarReacaoDano. Não sofre a
-    // penalidade automática de Estresse aqui embaixo porque Defesa e
-    // Agilidade (usadas na fórmula base de Bloqueio/Esquiva) já a recebem -
-    // somar de novo aqui penalizaria em dobro.
-    sys.bloqueioBonusTotal = fixados.bloqueio ?? (total.bloqueio + totalPigmento.bloqueio);
-    sys.esquivaBonusTotal = fixados.esquiva ?? (total.esquiva + totalPigmento.esquiva);
-
-    // Pontos de Subclasse: contam 1 por nível desde sempre (mesma taxa do
-    // manual), mas ficam TRANCADOS até o personagem atingir o nível 5 - ao
-    // bater o nível 5, destrava de uma vez com o total acumulado (ex: nível
-    // 5 = 5 pontos, não 1), e a partir daí sobe junto com o nível. Antes do
-    // nível 5 fica em 0 (não é possível ter Subclasse ainda).
-    sys.pontosSubclasse.max = (sys.nivel || 1) >= 5
-      ? (fixados.pontosSubclasse ?? ((sys.nivel || 1) + total.pontosSubclasse + totalPigmento.pontosSubclasse))
-      : 0;
-
-    // Crítico Mínimo/Falha Crítica FINAIS - a config em Opções (sys.critMin/
-    // critFailMax) continua sendo só a BASE editável; isto aqui é o valor
-    // que a rolagem realmente usa (ver _isCrit/_buildD20Boxes), já somando
-    // Efeito/Condição/Pigmento/Bônus Manual. Sempre clampado pro intervalo
-    // válido (2-20 pro mínimo de crítico, 1-19 pra falha crítica) mesmo
-    // quando fixado, pra nunca travar num valor sem sentido pro d20.
-    sys.critMinTotal = Math.max(2, Math.min(20,
-      fixados.critMin ?? ((sys.critMin ?? 20) + total.critMin + totalPigmento.critMin)
-    ));
-    sys.critFailMaxTotal = Math.max(1, Math.min(19,
-      fixados.critFailMax ?? ((sys.critFailMax ?? 1) + total.critFailMax + totalPigmento.critFailMax)
-    ));
-    // Limiar de Deflexão FINAL - nunca negativo (não faria sentido).
-    sys.limiarDeflexaoTotal = Math.max(0,
-      fixados.limiarDeflexao ?? ((sys.limiarDeflexao ?? 0) + total.limiarDeflexao + totalPigmento.limiarDeflexao)
-    );
-    // Perjúrio/Graça - nunca negativo (uma faixa "menor que 0" não faz
-    // sentido; 0 = comportamento padrão, só o 1/20 exato).
-    sys.perjurioLimiarTotal = Math.max(0, total.perjurioLimiar + totalPigmento.perjurioLimiar);
-    sys.gracaLimiarTotal = Math.max(0, total.gracaLimiar + totalPigmento.gracaLimiar);
-    // Redução de Dano Sofrido FINAL - nunca negativa (não faria sentido).
-    // Só de ataques (Resistir do Urso Marrom): entra na redução de ataques, mas não no dano de Condições.
-    sys.reducaoDanoAtaqueTotal = Math.max(0, fixados.reducaoDanoAtaque ?? (total.reducaoDanoAtaque + totalPigmento.reducaoDanoAtaque));
-    sys.reducaoDanoTotal = Math.max(0,
-      fixados.reducaoDano ?? ((sys.reducaoDano ?? 0) + total.reducaoDano + totalPigmento.reducaoDano)
-    ) + sys.reducaoDanoAtaqueTotal;
-    // Redução de Dano Sofrido PERCENTUAL FINAL (0-100) - soma todas as
-    // fontes (Condições/Efeitos com "reducaoDanoPercentual"), travando
-    // no teto de 100% (nunca "menos que zero dano restante").
-    sys.reducaoDanoPercentualTotal = Math.max(0, Math.min(100, total.reducaoDanoPercentual + totalPigmento.reducaoDanoPercentual));
-    // Limite de equipamentos ofensivos (0.94): base do mundo + bônus (ex.: Maleta do Inventor +3).
-    sys.limiteOfensivoTotal = naurenLimiteOfensivoBase() + (total.limiteOfensivo || 0) + (totalPigmento.limiteOfensivo || 0);
+    // 7) Defesa, Movimento, Estresse, Ataque, Facilidade/Dificuldade, crítico, reduções, limites.
+    const c = naurenTotaisDeCombate(sys, acc, { limiteOfensivoBase: naurenLimiteOfensivoBase() });
+    sys.defesaTotal = c.defesaTotal;
+    sys.movimentoTotal = c.movimentoTotal;
+    sys.stress.max = c.estresseMax;
+    sys.bonusAtaqueTotal = c.bonusAtaqueTotal;
+    sys.alcanceBonusTotal = c.alcanceBonusTotal;
+    sys.vantagemAtaqueModo = c.vantagemAtaqueModo;
+    sys.vantagemAtaqueRecebidoModo = c.vantagemAtaqueRecebidoModo;
+    sys.vantagemAtaqueRecebidoPrioridadeModo = c.vantagemAtaqueRecebidoPrioridadeModo;
+    sys.vantagemEsquivaModo = c.vantagemEsquivaModo;
+    sys.vantagemTesteModo = c.vantagemTesteModo;
+    sys.fontesVantagem = c.fontesVantagem;
+    sys.vantagemContagem = c.vantagemContagem;
+    sys.vantagemAtaqueModoPorTipoItem = c.vantagemAtaqueModoPorTipoItem;
+    sys.bloqueioBonusTotal = c.bloqueioBonusTotal;
+    sys.esquivaBonusTotal = c.esquivaBonusTotal;
+    sys.pontosSubclasse.max = c.pontosSubclasseMax;
+    sys.critMinTotal = c.critMinTotal;
+    sys.critFailMaxTotal = c.critFailMaxTotal;
+    sys.limiarDeflexaoTotal = c.limiarDeflexaoTotal;
+    sys.perjurioLimiarTotal = c.perjurioLimiarTotal;
+    sys.gracaLimiarTotal = c.gracaLimiarTotal;
+    sys.reducaoDanoAtaqueTotal = c.reducaoDanoAtaqueTotal;
+    sys.reducaoDanoTotal = c.reducaoDanoTotal;
+    sys.reducaoDanoPercentualTotal = c.reducaoDanoPercentualTotal;
+    sys.limiteOfensivoTotal = c.limiteOfensivoTotal;
     sys.pesoOfensivoEquipado = naurenPesoOfensivoEquipado(this);
-    // Dano Sofrido Extra (±N em todo dano recebido, ex.: Exposto) e Cura Recebida reduzida
-    // em % (100 = nenhuma cura, ex.: Putrefato). Ver NaurenAlvoHelper.aplicarDanoRecebidoExtra
-    // e ajustarCuraRecebida.
-    sys.danoRecebidoTotal = total.danoRecebido + totalPigmento.danoRecebido;
-    sys.curaRecebidaPercentualTotal = Math.max(0, Math.min(100, total.curaRecebidaPercentual + totalPigmento.curaRecebidaPercentual));
-    // ===== Escala de monstro (criador de monstros) =====
-    // Categoria FINAL: o campo da ficha; se ele ainda estiver no padrão (1) e a criatura
-    // tiver o item de referência "Categoria N" (fichas antigas do Bestiário/IA), vale o N
-    // do item. Só alimenta @categoria/@danoCat/@meioCat/@estCat, o cabeçalho da ficha e o
-    // HUD - o cálculo de Vida continua lendo "categoriaMonstro" como sempre.
-    // 0.94.8: Condições/Efeitos podem somar Categoria (ex.: Elixir de Crescimento, +1), de 1 a 4.
-    sys.categoriaBonus = (total.categoria ?? 0) + (totalPigmento.categoria ?? 0);
+    sys.danoRecebidoTotal = c.danoRecebidoTotal;
+    sys.curaRecebidaPercentualTotal = c.curaRecebidaPercentualTotal;
+    sys.categoriaBonus = c.categoriaBonus;
     sys.categoriaTotal = Math.max(1, Math.min(4, naurenCategoriaDoAtor(this) + sys.categoriaBonus));
     sys.valorBase = naurenValorBasePorNivel(sys.nivel || 1);
-    // 0.108: o dado da Categoria cresce com o nível (só NPC; Bando de lacaios fica no dado base, já estava equilibrado).
     sys.escalaMonstro = naurenEscalaPorCategoria(sys.categoriaTotal, this.type === "npc" && !this.flags?.nauren?.bando?.ativo ? sys.nivel : 0);
 
-    // Deltas para exibição auditável ("10 +2 = 12") - combina temporário
-    // (Opções/Efeitos/Armadura/Estresse) e Pigmento no mesmo "+X = Y",
-    // exatamente como antes. Quando o campo está FIXADO, zera o "Extra"/
-    // "Pigmento" de propósito - o valor final já mostra o número travado
-    // certo, e não faz sentido nenhum mostrar um "+X = Y" quando não existe
-    // essa soma de verdade (é só um valor fixo).
-    sys.defesaExtra = fixados.defesa !== undefined ? 0 : (total.defesa + totalPigmento.defesa);
-    sys.defesaPigmento = fixados.defesa !== undefined ? 0 : totalPigmento.defesa;
-    sys.movimentoExtra = fixados.movimento !== undefined ? 0 : (total.movimento + totalPigmento.movimento);
-    sys.movimentoPigmento = fixados.movimento !== undefined ? 0 : totalPigmento.movimento;
-    sys.stressExtra = fixados.estresse !== undefined ? 0 : (total.estresse + totalPigmento.estresse);
-    sys.stressPigmento = fixados.estresse !== undefined ? 0 : totalPigmento.estresse;
-    sys.atributosExtra = {
-      forca: fixados.forca !== undefined ? 0 : (total.forca + totalPigmento.forca),
-      agilidade: fixados.agilidade !== undefined ? 0 : (total.agilidade + totalPigmento.agilidade),
-      estamina: fixados.estamina !== undefined ? 0 : (total.estamina + totalPigmento.estamina),
-      inteligencia: fixados.inteligencia !== undefined ? 0 : (total.inteligencia + totalPigmento.inteligencia),
-      destino: fixados.destino !== undefined ? 0 : (total.destino + totalPigmento.destino)
-    };
-    sys.atributosPigmento = {
-      forca: fixados.forca !== undefined ? 0 : totalPigmento.forca,
-      agilidade: fixados.agilidade !== undefined ? 0 : totalPigmento.agilidade,
-      estamina: fixados.estamina !== undefined ? 0 : totalPigmento.estamina,
-      inteligencia: fixados.inteligencia !== undefined ? 0 : totalPigmento.inteligencia,
-      destino: fixados.destino !== undefined ? 0 : totalPigmento.destino
-    };
-
-    // Texto de tooltip por campo (passar o mouse mostra QUEM está
-    // contribuindo, tanto em Modo Jogo quanto em Modo Edição - ver
-    // sys.tooltips no template). Se o campo estiver FIXADO, mostra só quem
-    // fixou (não faz sentido listar aditivos que foram todos ignorados).
-    // Sem nada fixado nem somado, mostra um texto neutro pro tooltip não
-    // aparecer vazio.
-    const montarTooltip = campo => {
-      if (fixados[campo] !== undefined) {
-        return `Travado em ${fixados[campo]} por: ${fixadosOrigem[campo] || "?"}`;
-      }
-      const linhas = detalhes[campo] ?? [];
-      if (!linhas.length) return "Nenhum bônus ativo no momento.";
-      return linhas.map(d => `${d.origem}: ${d.valor > 0 ? "+" : ""}${d.valor}`).join("\n");
-    };
-    sys.tooltips = Object.fromEntries(Object.keys(total).map(campo => [campo, montarTooltip(campo)]));
-
-    // Guarda os bônus/dados de dano e cura de efeitos pra _useItem somar
-    // em qualquer rolagem de dano ou cura (arma, magia ou habilidade).
-    sys.efeitoDanoBonus = danoBonusTotal;
-    sys.efeitoDanoDados = danoDados;
-    sys.efeitoCuraBonus = curaBonusTotal;
-    sys.efeitoCuraDados = curaDados;
-    // Fontes do Bônus de Dano/Cura (ex.: "Debilitado (Condição) −2", "Penalidade de Estresse −1"):
-    // o card do ataque mostra de onde vem o número, à vista.
-    sys.efeitoDanoBonusFontes = (detalhes.danoBonus ?? []).map(d => `${d.origem} ${d.valor > 0 ? "+" : "−"}${Math.abs(d.valor)}`);
-    sys.efeitoCuraBonusFontes = (detalhes.curaBonus ?? []).map(d => `${d.origem} ${d.valor > 0 ? "+" : "−"}${Math.abs(d.valor)}`);
-    sys.bonusAtaqueDados = ataqueDados;
-    // Buckets por Tipo de Item (ver campoModificador > restringirTipoItem) -
-    // consumidos SÓ quando a Ação sendo rolada é do tipo certo (ver
-    // _getBonusDanoCuraDeEfeitos/_rollD20WithMode), somando por cima do
-    // bucket geral acima, nunca no lugar dele.
-    sys.efeitoPorTipoItem = porTipoItem;
+    // 8) Para a ficha mostrar "base +X" (temporário) separado do Pigmento, os tooltips e os extras de rolagem.
+    Object.assign(sys, naurenPartesDaFicha(acc));
+    sys.tooltips = naurenTooltipsDaFicha(acc);
+    Object.assign(sys, naurenExtrasDeRolagem(acc));
   }
 }
 

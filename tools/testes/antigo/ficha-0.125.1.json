@@ -1,0 +1,2920 @@
+{
+ "Vazio": {
+  "bonus": {
+   "modificadores": []
+  },
+  "atributos": {
+   "forca": {
+    "value": 2
+   },
+   "agilidade": {
+    "value": 3
+   },
+   "estamina": {
+    "value": 2
+   },
+   "inteligencia": {
+    "value": 1
+   },
+   "destino": {
+    "value": 2
+   }
+  },
+  "espirito": {
+   "max": 3
+  },
+  "vitalidade": {
+   "max": 2
+  },
+  "poderMagia": {
+   "value": 1
+  },
+  "poderAtaque": {
+   "value": 2
+  },
+  "vida": {
+   "value": 10,
+   "max": 6
+  },
+  "mana": {
+   "value": 3,
+   "max": 3
+  },
+  "estaminaCombate": {
+   "value": 2,
+   "max": 2
+  },
+  "dadosDestino": {
+   "value": 1,
+   "max": 2
+  },
+  "stress": {
+   "value": 0,
+   "max": 2
+  },
+  "pontosSubclasse": {
+   "value": 0,
+   "max": 0
+  },
+  "defesa": 10,
+  "movimento": 6,
+  "nivel": 3,
+  "critMin": 20,
+  "critFailMax": 1,
+  "limiarDeflexao": 0,
+  "reducaoDano": 0,
+  "calculoVida": "vitalidadeNivel",
+  "recursosCustom": [],
+  "recursos": {},
+  "bonusCondicionalAoAlvoTotal": [],
+  "modsExcetoOrigem": [],
+  "atributosTotais": {
+   "forca": 2,
+   "agilidade": 3,
+   "estamina": 2,
+   "inteligencia": 1,
+   "destino": 2
+  },
+  "vidaBonusPorNivelTotal": 0,
+  "defesaTotal": 10,
+  "movimentoTotal": 6,
+  "bonusAtaqueTotal": 0,
+  "alcanceBonusTotal": 0,
+  "vantagemAtaqueModo": "normal",
+  "vantagemAtaqueRecebidoModo": "normal",
+  "vantagemAtaqueRecebidoPrioridadeModo": "normal",
+  "vantagemEsquivaModo": "normal",
+  "vantagemTesteModo": "normal",
+  "fontesVantagem": {},
+  "vantagemContagem": {
+   "ataque": 0,
+   "ataqueRecebido": 0,
+   "ataqueRecebidoPrioridade": 0,
+   "esquiva": 0,
+   "teste": 0,
+   "porTipoItem": {
+    "magia": 0,
+    "arma": 0,
+    "habilidade": 0
+   }
+  },
+  "vantagemAtaqueModoPorTipoItem": {
+   "magia": "normal",
+   "arma": "normal",
+   "habilidade": "normal"
+  },
+  "bloqueioBonusTotal": 0,
+  "esquivaBonusTotal": 0,
+  "critMinTotal": 20,
+  "critFailMaxTotal": 1,
+  "limiarDeflexaoTotal": 0,
+  "perjurioLimiarTotal": 0,
+  "gracaLimiarTotal": 0,
+  "reducaoDanoAtaqueTotal": 0,
+  "reducaoDanoTotal": 0,
+  "reducaoDanoPercentualTotal": 0,
+  "limiteOfensivoTotal": 1,
+  "pesoOfensivoEquipado": 0,
+  "danoRecebidoTotal": 0,
+  "curaRecebidaPercentualTotal": 0,
+  "categoriaBonus": 0,
+  "categoriaTotal": 1,
+  "valorBase": 3,
+  "escalaMonstro": {
+   "categoria": 1,
+   "danoCat": "1d6",
+   "meioCat": "1d6",
+   "estCat": 0,
+   "dadosExtraNivel": 0
+  },
+  "defesaExtra": 0,
+  "defesaPigmento": 0,
+  "movimentoExtra": 0,
+  "movimentoPigmento": 0,
+  "stressExtra": 0,
+  "stressPigmento": 0,
+  "atributosExtra": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "atributosPigmento": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "tooltips": {
+   "ataque": "Nenhum bônus ativo no momento.",
+   "defesa": "Nenhum bônus ativo no momento.",
+   "bloqueio": "Nenhum bônus ativo no momento.",
+   "esquiva": "Nenhum bônus ativo no momento.",
+   "pontosSubclasse": "Nenhum bônus ativo no momento.",
+   "movimento": "Nenhum bônus ativo no momento.",
+   "forca": "Nenhum bônus ativo no momento.",
+   "agilidade": "Nenhum bônus ativo no momento.",
+   "estamina": "Nenhum bônus ativo no momento.",
+   "inteligencia": "Nenhum bônus ativo no momento.",
+   "destino": "Nenhum bônus ativo no momento.",
+   "espirito": "Nenhum bônus ativo no momento.",
+   "poderAtaque": "Nenhum bônus ativo no momento.",
+   "poderMagia": "Nenhum bônus ativo no momento.",
+   "vitalidade": "Nenhum bônus ativo no momento.",
+   "vida": "Nenhum bônus ativo no momento.",
+   "mana": "Nenhum bônus ativo no momento.",
+   "estaminaCombate": "Nenhum bônus ativo no momento.",
+   "dadosDestino": "Nenhum bônus ativo no momento.",
+   "estresse": "Nenhum bônus ativo no momento.",
+   "critMin": "Nenhum bônus ativo no momento.",
+   "critFailMax": "Nenhum bônus ativo no momento.",
+   "limiarDeflexao": "Nenhum bônus ativo no momento.",
+   "reducaoDano": "Nenhum bônus ativo no momento.",
+   "reducaoDanoAtaque": "Nenhum bônus ativo no momento.",
+   "reducaoDanoPercentual": "Nenhum bônus ativo no momento.",
+   "alcanceBonus": "Nenhum bônus ativo no momento.",
+   "perjurioLimiar": "Nenhum bônus ativo no momento.",
+   "gracaLimiar": "Nenhum bônus ativo no momento.",
+   "vidaBonusPorNivel": "Nenhum bônus ativo no momento.",
+   "danoRecebido": "Nenhum bônus ativo no momento.",
+   "curaRecebidaPercentual": "Nenhum bônus ativo no momento.",
+   "limiteOfensivo": "Nenhum bônus ativo no momento.",
+   "categoria": "Nenhum bônus ativo no momento."
+  },
+  "efeitoDanoBonus": 0,
+  "efeitoDanoDados": [],
+  "efeitoCuraBonus": 0,
+  "efeitoCuraDados": [],
+  "efeitoDanoBonusFontes": [],
+  "efeitoCuraBonusFontes": [],
+  "bonusAtaqueDados": [],
+  "efeitoPorTipoItem": {
+   "magia": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "arma": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "habilidade": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   }
+  }
+ },
+ "Bônus antigo e Efeitos": {
+  "bonus": {
+   "modificadores": [],
+   "ataque": "+2",
+   "defesa": "1",
+   "forca": "+1",
+   "vida": "@nivel",
+   "danoBonus": 2,
+   "danoDado": "1d4",
+   "curaBonus": 1,
+   "curaDado": "1d6",
+   "ataqueDado": "1d4"
+  },
+  "atributos": {
+   "forca": {
+    "value": 2
+   },
+   "agilidade": {
+    "value": 3
+   },
+   "estamina": {
+    "value": 2
+   },
+   "inteligencia": {
+    "value": 1
+   },
+   "destino": {
+    "value": 2
+   }
+  },
+  "espirito": {
+   "max": 3
+  },
+  "vitalidade": {
+   "max": 2
+  },
+  "poderMagia": {
+   "value": 1
+  },
+  "poderAtaque": {
+   "value": 3
+  },
+  "vida": {
+   "value": 10,
+   "max": 6
+  },
+  "mana": {
+   "value": 3,
+   "max": 3
+  },
+  "estaminaCombate": {
+   "value": 2,
+   "max": 2
+  },
+  "dadosDestino": {
+   "value": 1,
+   "max": 2
+  },
+  "stress": {
+   "value": 0,
+   "max": 2
+  },
+  "pontosSubclasse": {
+   "value": 0,
+   "max": 0
+  },
+  "defesa": 10,
+  "movimento": 6,
+  "nivel": 3,
+  "critMin": 20,
+  "critFailMax": 1,
+  "limiarDeflexao": 0,
+  "reducaoDano": 0,
+  "calculoVida": "vitalidadeNivel",
+  "recursosCustom": [],
+  "recursos": {},
+  "bonusCondicionalAoAlvoTotal": [],
+  "modsExcetoOrigem": [],
+  "atributosTotais": {
+   "forca": 2,
+   "agilidade": 5,
+   "estamina": 2,
+   "inteligencia": 1,
+   "destino": 2
+  },
+  "vidaBonusPorNivelTotal": 0,
+  "defesaTotal": 7,
+  "movimentoTotal": 6,
+  "bonusAtaqueTotal": 1,
+  "alcanceBonusTotal": 0,
+  "vantagemAtaqueModo": "vantagem",
+  "vantagemAtaqueRecebidoModo": "normal",
+  "vantagemAtaqueRecebidoPrioridadeModo": "normal",
+  "vantagemEsquivaModo": "normal",
+  "vantagemTesteModo": "normal",
+  "fontesVantagem": {
+   "vantagemAtaque": [
+    {
+     "origem": "Bênção (Efeito)",
+     "delta": 1
+    }
+   ]
+  },
+  "vantagemContagem": {
+   "ataque": 1,
+   "ataqueRecebido": 0,
+   "ataqueRecebidoPrioridade": 0,
+   "esquiva": 0,
+   "teste": 0,
+   "porTipoItem": {
+    "magia": 0,
+    "arma": 0,
+    "habilidade": 0
+   }
+  },
+  "vantagemAtaqueModoPorTipoItem": {
+   "magia": "normal",
+   "arma": "normal",
+   "habilidade": "normal"
+  },
+  "bloqueioBonusTotal": 0,
+  "esquivaBonusTotal": 0,
+  "critMinTotal": 20,
+  "critFailMaxTotal": 1,
+  "limiarDeflexaoTotal": 0,
+  "perjurioLimiarTotal": 0,
+  "gracaLimiarTotal": 0,
+  "reducaoDanoAtaqueTotal": 0,
+  "reducaoDanoTotal": 0,
+  "reducaoDanoPercentualTotal": 0,
+  "limiteOfensivoTotal": 1,
+  "pesoOfensivoEquipado": 0,
+  "danoRecebidoTotal": 0,
+  "curaRecebidaPercentualTotal": 0,
+  "categoriaBonus": 0,
+  "categoriaTotal": 1,
+  "valorBase": 3,
+  "escalaMonstro": {
+   "categoria": 1,
+   "danoCat": "1d6",
+   "meioCat": "1d6",
+   "estCat": 0,
+   "dadosExtraNivel": 0
+  },
+  "defesaExtra": -3,
+  "defesaPigmento": 0,
+  "movimentoExtra": 0,
+  "movimentoPigmento": 0,
+  "stressExtra": 0,
+  "stressPigmento": 0,
+  "atributosExtra": {
+   "forca": 0,
+   "agilidade": 2,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "atributosPigmento": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "tooltips": {
+   "ataque": "Bênção (Efeito): +1",
+   "defesa": "Fúria Acumulada (Efeito): -3",
+   "bloqueio": "Nenhum bônus ativo no momento.",
+   "esquiva": "Nenhum bônus ativo no momento.",
+   "pontosSubclasse": "Nenhum bônus ativo no momento.",
+   "movimento": "Nenhum bônus ativo no momento.",
+   "forca": "Nenhum bônus ativo no momento.",
+   "agilidade": "Escolha (Efeito): +2",
+   "estamina": "Nenhum bônus ativo no momento.",
+   "inteligencia": "Nenhum bônus ativo no momento.",
+   "destino": "Nenhum bônus ativo no momento.",
+   "espirito": "Nenhum bônus ativo no momento.",
+   "poderAtaque": "Nenhum bônus ativo no momento.",
+   "poderMagia": "Nenhum bônus ativo no momento.",
+   "vitalidade": "Nenhum bônus ativo no momento.",
+   "vida": "Nenhum bônus ativo no momento.",
+   "mana": "Nenhum bônus ativo no momento.",
+   "estaminaCombate": "Nenhum bônus ativo no momento.",
+   "dadosDestino": "Nenhum bônus ativo no momento.",
+   "estresse": "Nenhum bônus ativo no momento.",
+   "critMin": "Nenhum bônus ativo no momento.",
+   "critFailMax": "Nenhum bônus ativo no momento.",
+   "limiarDeflexao": "Nenhum bônus ativo no momento.",
+   "reducaoDano": "Nenhum bônus ativo no momento.",
+   "reducaoDanoAtaque": "Nenhum bônus ativo no momento.",
+   "reducaoDanoPercentual": "Nenhum bônus ativo no momento.",
+   "alcanceBonus": "Nenhum bônus ativo no momento.",
+   "perjurioLimiar": "Nenhum bônus ativo no momento.",
+   "gracaLimiar": "Nenhum bônus ativo no momento.",
+   "vidaBonusPorNivel": "Nenhum bônus ativo no momento.",
+   "danoRecebido": "Nenhum bônus ativo no momento.",
+   "curaRecebidaPercentual": "Nenhum bônus ativo no momento.",
+   "limiteOfensivo": "Nenhum bônus ativo no momento.",
+   "categoria": "Nenhum bônus ativo no momento."
+  },
+  "efeitoDanoBonus": 5,
+  "efeitoDanoDados": [
+   "1d4",
+   "1d6"
+  ],
+  "efeitoCuraBonus": 1,
+  "efeitoCuraDados": [
+   "1d6"
+  ],
+  "efeitoDanoBonusFontes": [
+   "Fúria Acumulada (Efeito) +3"
+  ],
+  "efeitoCuraBonusFontes": [],
+  "bonusAtaqueDados": [
+   "1d4"
+  ],
+  "efeitoPorTipoItem": {
+   "magia": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "arma": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "habilidade": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   }
+  }
+ },
+ "Guarda e Habilidades": {
+  "bonus": {
+   "modificadores": []
+  },
+  "atributos": {
+   "forca": {
+    "value": 4
+   },
+   "agilidade": {
+    "value": 3
+   },
+   "estamina": {
+    "value": 3
+   },
+   "inteligencia": {
+    "value": 1
+   },
+   "destino": {
+    "value": 2
+   }
+  },
+  "espirito": {
+   "max": 3
+  },
+  "vitalidade": {
+   "max": 3
+  },
+  "poderMagia": {
+   "value": 3
+  },
+  "poderAtaque": {
+   "value": 5
+  },
+  "vida": {
+   "value": 10,
+   "max": 24
+  },
+  "mana": {
+   "value": 3,
+   "max": 3
+  },
+  "estaminaCombate": {
+   "value": 2,
+   "max": 3
+  },
+  "dadosDestino": {
+   "value": 1,
+   "max": 2
+  },
+  "stress": {
+   "value": 0,
+   "max": 2
+  },
+  "pontosSubclasse": {
+   "value": 0,
+   "max": 8
+  },
+  "defesa": 10,
+  "movimento": 6,
+  "nivel": 8,
+  "critMin": 20,
+  "critFailMax": 1,
+  "limiarDeflexao": 0,
+  "reducaoDano": 0,
+  "calculoVida": "vitalidadeNivel",
+  "recursosCustom": [],
+  "recursos": {},
+  "bonusCondicionalAoAlvoTotal": [],
+  "modsExcetoOrigem": [],
+  "atributosTotais": {
+   "forca": 4,
+   "agilidade": 3,
+   "estamina": 3,
+   "inteligencia": 1,
+   "destino": 2
+  },
+  "vidaBonusPorNivelTotal": 0,
+  "defesaTotal": 13,
+  "movimentoTotal": 6,
+  "bonusAtaqueTotal": 0,
+  "alcanceBonusTotal": 0,
+  "vantagemAtaqueModo": "normal",
+  "vantagemAtaqueRecebidoModo": "normal",
+  "vantagemAtaqueRecebidoPrioridadeModo": "normal",
+  "vantagemEsquivaModo": "normal",
+  "vantagemTesteModo": "normal",
+  "fontesVantagem": {
+   "vantagemAtaque:arma": [
+    {
+     "origem": "Magia Passiva (Habilidade)",
+     "delta": -1
+    }
+   ]
+  },
+  "vantagemContagem": {
+   "ataque": 0,
+   "ataqueRecebido": 0,
+   "ataqueRecebidoPrioridade": 0,
+   "esquiva": 0,
+   "teste": 0,
+   "porTipoItem": {
+    "magia": 0,
+    "arma": -1,
+    "habilidade": 0
+   }
+  },
+  "vantagemAtaqueModoPorTipoItem": {
+   "magia": "normal",
+   "arma": "desvantagem",
+   "habilidade": "normal"
+  },
+  "bloqueioBonusTotal": 3,
+  "esquivaBonusTotal": 0,
+  "critMinTotal": 19,
+  "critFailMaxTotal": 1,
+  "limiarDeflexaoTotal": 0,
+  "perjurioLimiarTotal": 0,
+  "gracaLimiarTotal": 0,
+  "reducaoDanoAtaqueTotal": 0,
+  "reducaoDanoTotal": 0,
+  "reducaoDanoPercentualTotal": 0,
+  "limiteOfensivoTotal": 1,
+  "pesoOfensivoEquipado": 0,
+  "danoRecebidoTotal": 0,
+  "curaRecebidaPercentualTotal": 0,
+  "categoriaBonus": 0,
+  "categoriaTotal": 1,
+  "valorBase": 4,
+  "escalaMonstro": {
+   "categoria": 1,
+   "danoCat": "1d6",
+   "meioCat": "1d6",
+   "estCat": 0,
+   "dadosExtraNivel": 0
+  },
+  "defesaExtra": 3,
+  "defesaPigmento": 0,
+  "movimentoExtra": 0,
+  "movimentoPigmento": 0,
+  "stressExtra": 0,
+  "stressPigmento": 0,
+  "atributosExtra": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "atributosPigmento": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "tooltips": {
+   "ataque": "Nenhum bônus ativo no momento.",
+   "defesa": "Guarda Alta (Efeito): +3",
+   "bloqueio": "Treino (Habilidade): +3",
+   "esquiva": "Nenhum bônus ativo no momento.",
+   "pontosSubclasse": "Nenhum bônus ativo no momento.",
+   "movimento": "Nenhum bônus ativo no momento.",
+   "forca": "Nenhum bônus ativo no momento.",
+   "agilidade": "Nenhum bônus ativo no momento.",
+   "estamina": "Nenhum bônus ativo no momento.",
+   "inteligencia": "Nenhum bônus ativo no momento.",
+   "destino": "Nenhum bônus ativo no momento.",
+   "espirito": "Nenhum bônus ativo no momento.",
+   "poderAtaque": "Fúria Ativa (Habilidade): +2",
+   "poderMagia": "Magia Passiva (Habilidade): +1",
+   "vitalidade": "Nenhum bônus ativo no momento.",
+   "vida": "Nenhum bônus ativo no momento.",
+   "mana": "Nenhum bônus ativo no momento.",
+   "estaminaCombate": "Nenhum bônus ativo no momento.",
+   "dadosDestino": "Nenhum bônus ativo no momento.",
+   "estresse": "Nenhum bônus ativo no momento.",
+   "critMin": "Treino (Habilidade): -1",
+   "critFailMax": "Nenhum bônus ativo no momento.",
+   "limiarDeflexao": "Nenhum bônus ativo no momento.",
+   "reducaoDano": "Nenhum bônus ativo no momento.",
+   "reducaoDanoAtaque": "Nenhum bônus ativo no momento.",
+   "reducaoDanoPercentual": "Nenhum bônus ativo no momento.",
+   "alcanceBonus": "Nenhum bônus ativo no momento.",
+   "perjurioLimiar": "Nenhum bônus ativo no momento.",
+   "gracaLimiar": "Nenhum bônus ativo no momento.",
+   "vidaBonusPorNivel": "Nenhum bônus ativo no momento.",
+   "danoRecebido": "Nenhum bônus ativo no momento.",
+   "curaRecebidaPercentual": "Nenhum bônus ativo no momento.",
+   "limiteOfensivo": "Nenhum bônus ativo no momento.",
+   "categoria": "Nenhum bônus ativo no momento."
+  },
+  "efeitoDanoBonus": 0,
+  "efeitoDanoDados": [],
+  "efeitoCuraBonus": 0,
+  "efeitoCuraDados": [],
+  "efeitoDanoBonusFontes": [
+   "Magia Passiva (Habilidade) +2"
+  ],
+  "efeitoCuraBonusFontes": [],
+  "bonusAtaqueDados": [],
+  "efeitoPorTipoItem": {
+   "magia": {
+    "danoBonus": 2,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "arma": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": -1
+   },
+   "habilidade": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   }
+  }
+ },
+ "Equipamento": {
+  "bonus": {
+   "modificadores": []
+  },
+  "atributos": {
+   "forca": {
+    "value": 2
+   },
+   "agilidade": {
+    "value": 3
+   },
+   "estamina": {
+    "value": 2
+   },
+   "inteligencia": {
+    "value": 1
+   },
+   "destino": {
+    "value": 2
+   }
+  },
+  "espirito": {
+   "max": 6
+  },
+  "vitalidade": {
+   "max": 3
+  },
+  "poderMagia": {
+   "value": 3
+  },
+  "poderAtaque": {
+   "value": 5
+  },
+  "vida": {
+   "value": 10,
+   "max": 21
+  },
+  "mana": {
+   "value": 3,
+   "max": 10
+  },
+  "estaminaCombate": {
+   "value": 2,
+   "max": 2
+  },
+  "dadosDestino": {
+   "value": 1,
+   "max": 2
+  },
+  "stress": {
+   "value": 0,
+   "max": 2
+  },
+  "pontosSubclasse": {
+   "value": 0,
+   "max": 6
+  },
+  "defesa": 10,
+  "movimento": 6,
+  "nivel": 6,
+  "critMin": 20,
+  "critFailMax": 1,
+  "limiarDeflexao": 0,
+  "reducaoDano": 0,
+  "calculoVida": "vitalidadeNivel",
+  "recursosCustom": [],
+  "recursos": {},
+  "bonusCondicionalAoAlvoTotal": [],
+  "modsExcetoOrigem": [],
+  "atributosTotais": {
+   "forca": 4,
+   "agilidade": 3,
+   "estamina": 2,
+   "inteligencia": 4,
+   "destino": 2
+  },
+  "vidaBonusPorNivelTotal": 0,
+  "defesaTotal": 17,
+  "movimentoTotal": 8,
+  "bonusAtaqueTotal": 3,
+  "alcanceBonusTotal": 0,
+  "vantagemAtaqueModo": "normal",
+  "vantagemAtaqueRecebidoModo": "normal",
+  "vantagemAtaqueRecebidoPrioridadeModo": "normal",
+  "vantagemEsquivaModo": "normal",
+  "vantagemTesteModo": "normal",
+  "fontesVantagem": {},
+  "vantagemContagem": {
+   "ataque": 0,
+   "ataqueRecebido": 0,
+   "ataqueRecebidoPrioridade": 0,
+   "esquiva": 0,
+   "teste": 0,
+   "porTipoItem": {
+    "magia": 0,
+    "arma": 0,
+    "habilidade": 0
+   }
+  },
+  "vantagemAtaqueModoPorTipoItem": {
+   "magia": "normal",
+   "arma": "normal",
+   "habilidade": "normal"
+  },
+  "bloqueioBonusTotal": 0,
+  "esquivaBonusTotal": 0,
+  "critMinTotal": 18,
+  "critFailMaxTotal": 1,
+  "limiarDeflexaoTotal": 0,
+  "perjurioLimiarTotal": 0,
+  "gracaLimiarTotal": 0,
+  "reducaoDanoAtaqueTotal": 0,
+  "reducaoDanoTotal": 0,
+  "reducaoDanoPercentualTotal": 0,
+  "limiteOfensivoTotal": 1,
+  "pesoOfensivoEquipado": 4,
+  "danoRecebidoTotal": 0,
+  "curaRecebidaPercentualTotal": 0,
+  "categoriaBonus": 0,
+  "categoriaTotal": 1,
+  "valorBase": 4,
+  "escalaMonstro": {
+   "categoria": 1,
+   "danoCat": "1d6",
+   "meioCat": "1d6",
+   "estCat": 0,
+   "dadosExtraNivel": 0
+  },
+  "defesaExtra": 7,
+  "defesaPigmento": 0,
+  "movimentoExtra": 2,
+  "movimentoPigmento": 0,
+  "stressExtra": 0,
+  "stressPigmento": 0,
+  "atributosExtra": {
+   "forca": 2,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 3,
+   "destino": 0
+  },
+  "atributosPigmento": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 3,
+   "destino": 0
+  },
+  "tooltips": {
+   "ataque": "Espada B (Arma): +3",
+   "defesa": "Anel Mágico (Equipamento): +2\nPlaca (Armadura): +4\nCapa (Armadura): +1",
+   "bloqueio": "Nenhum bônus ativo no momento.",
+   "esquiva": "Nenhum bônus ativo no momento.",
+   "pontosSubclasse": "Nenhum bônus ativo no momento.",
+   "movimento": "Vinculado (Efeito): +2",
+   "forca": "Anel Mágico (Equipamento): +1\nColar Mágico (Equipamento): +1",
+   "agilidade": "Nenhum bônus ativo no momento.",
+   "estamina": "Nenhum bônus ativo no momento.",
+   "inteligencia": "Pigmento Roxo (menor atributo): +3",
+   "destino": "Nenhum bônus ativo no momento.",
+   "espirito": "Nenhum bônus ativo no momento.",
+   "poderAtaque": "Placa (Pigmento Vermelho 2): +2",
+   "poderMagia": "Nenhum bônus ativo no momento.",
+   "vitalidade": "Nenhum bônus ativo no momento.",
+   "vida": "Pigmento Verde (Pigmento): +3",
+   "mana": "Pigmento Azul (Pigmento) ×2: +4",
+   "estaminaCombate": "Nenhum bônus ativo no momento.",
+   "dadosDestino": "Nenhum bônus ativo no momento.",
+   "estresse": "Nenhum bônus ativo no momento.",
+   "critMin": "Colar Mágico (Equipamento): -2",
+   "critFailMax": "Nenhum bônus ativo no momento.",
+   "limiarDeflexao": "Nenhum bônus ativo no momento.",
+   "reducaoDano": "Nenhum bônus ativo no momento.",
+   "reducaoDanoAtaque": "Nenhum bônus ativo no momento.",
+   "reducaoDanoPercentual": "Nenhum bônus ativo no momento.",
+   "alcanceBonus": "Nenhum bônus ativo no momento.",
+   "perjurioLimiar": "Nenhum bônus ativo no momento.",
+   "gracaLimiar": "Nenhum bônus ativo no momento.",
+   "vidaBonusPorNivel": "Nenhum bônus ativo no momento.",
+   "danoRecebido": "Nenhum bônus ativo no momento.",
+   "curaRecebidaPercentual": "Nenhum bônus ativo no momento.",
+   "limiteOfensivo": "Nenhum bônus ativo no momento.",
+   "categoria": "Nenhum bônus ativo no momento."
+  },
+  "efeitoDanoBonus": 1,
+  "efeitoDanoDados": [],
+  "efeitoCuraBonus": 0,
+  "efeitoCuraDados": [],
+  "efeitoDanoBonusFontes": [
+   "Espada A (Arma) +1"
+  ],
+  "efeitoCuraBonusFontes": [],
+  "bonusAtaqueDados": [],
+  "efeitoPorTipoItem": {
+   "magia": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "arma": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "habilidade": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   }
+  }
+ },
+ "Condições": {
+  "bonus": {
+   "modificadores": []
+  },
+  "atributos": {
+   "forca": {
+    "value": 2
+   },
+   "agilidade": {
+    "value": 3
+   },
+   "estamina": {
+    "value": 2
+   },
+   "inteligencia": {
+    "value": 1
+   },
+   "destino": {
+    "value": 2
+   }
+  },
+  "espirito": {
+   "max": 3
+  },
+  "vitalidade": {
+   "max": 2
+  },
+  "poderMagia": {
+   "value": 1
+  },
+  "poderAtaque": {
+   "value": 2
+  },
+  "vida": {
+   "value": 10,
+   "max": 6
+  },
+  "mana": {
+   "value": 3,
+   "max": 3
+  },
+  "estaminaCombate": {
+   "value": 2,
+   "max": 2
+  },
+  "dadosDestino": {
+   "value": 1,
+   "max": 2
+  },
+  "stress": {
+   "value": 1,
+   "max": 2
+  },
+  "pontosSubclasse": {
+   "value": 0,
+   "max": 0
+  },
+  "defesa": 10,
+  "movimento": 6,
+  "nivel": 3,
+  "critMin": 20,
+  "critFailMax": 1,
+  "limiarDeflexao": 0,
+  "reducaoDano": 0,
+  "calculoVida": "vitalidadeNivel",
+  "recursosCustom": [],
+  "recursos": {},
+  "bonusCondicionalAoAlvoTotal": [
+   {
+    "condicaoUuid": "Item.marca",
+    "campo": "dano",
+    "valor": 2,
+    "porAcumulo": true,
+    "origemNome": "Caçador",
+    "filtroAtaque": ""
+   }
+  ],
+  "modsExcetoOrigem": [
+   {
+    "nome": "Provocado",
+    "conjuradorUuid": "Actor.x",
+    "vantagemAtaque": -1,
+    "ataque": -2,
+    "danoBonus": -2
+   }
+  ],
+  "atributosTotais": {
+   "forca": 2,
+   "agilidade": 3,
+   "estamina": 2,
+   "inteligencia": 1,
+   "destino": 2
+  },
+  "vidaBonusPorNivelTotal": 0,
+  "defesaTotal": 7,
+  "movimentoTotal": 0,
+  "bonusAtaqueTotal": -3,
+  "alcanceBonusTotal": 0,
+  "vantagemAtaqueModo": "desvantagem",
+  "vantagemAtaqueRecebidoModo": "normal",
+  "vantagemAtaqueRecebidoPrioridadeModo": "normal",
+  "vantagemEsquivaModo": "normal",
+  "vantagemTesteModo": "normal",
+  "fontesVantagem": {
+   "vantagemAtaque": [
+    {
+     "origem": "Provocado (Condição)",
+     "delta": -1
+    }
+   ]
+  },
+  "vantagemContagem": {
+   "ataque": -1,
+   "ataqueRecebido": 0,
+   "ataqueRecebidoPrioridade": 0,
+   "esquiva": 0,
+   "teste": 0,
+   "porTipoItem": {
+    "magia": 0,
+    "arma": 0,
+    "habilidade": 0
+   }
+  },
+  "vantagemAtaqueModoPorTipoItem": {
+   "magia": "normal",
+   "arma": "normal",
+   "habilidade": "normal"
+  },
+  "bloqueioBonusTotal": 0,
+  "esquivaBonusTotal": 4,
+  "critMinTotal": 20,
+  "critFailMaxTotal": 1,
+  "limiarDeflexaoTotal": 0,
+  "perjurioLimiarTotal": 0,
+  "gracaLimiarTotal": 0,
+  "reducaoDanoAtaqueTotal": 0,
+  "reducaoDanoTotal": 0,
+  "reducaoDanoPercentualTotal": 0,
+  "limiteOfensivoTotal": 1,
+  "pesoOfensivoEquipado": 0,
+  "danoRecebidoTotal": 0,
+  "curaRecebidaPercentualTotal": 0,
+  "categoriaBonus": 0,
+  "categoriaTotal": 1,
+  "valorBase": 3,
+  "escalaMonstro": {
+   "categoria": 1,
+   "danoCat": "1d6",
+   "meioCat": "1d6",
+   "estCat": 0,
+   "dadosExtraNivel": 0
+  },
+  "defesaExtra": -3,
+  "defesaPigmento": 0,
+  "movimentoExtra": 0,
+  "movimentoPigmento": 0,
+  "stressExtra": 0,
+  "stressPigmento": 0,
+  "atributosExtra": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "atributosPigmento": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "tooltips": {
+   "ataque": "Provocado (Condição): -2\nPenalidade de Estresse: -1",
+   "defesa": "Veneno (Condição): -2\nPenalidade de Estresse: -1",
+   "bloqueio": "Nenhum bônus ativo no momento.",
+   "esquiva": "Travado em 4 por: Pé Firme (Efeito)",
+   "pontosSubclasse": "Nenhum bônus ativo no momento.",
+   "movimento": "Travado em -3 por: Paralisado (Condição) (com Condições -3)",
+   "forca": "Nenhum bônus ativo no momento.",
+   "agilidade": "Nenhum bônus ativo no momento.",
+   "estamina": "Nenhum bônus ativo no momento.",
+   "inteligencia": "Nenhum bônus ativo no momento.",
+   "destino": "Nenhum bônus ativo no momento.",
+   "espirito": "Nenhum bônus ativo no momento.",
+   "poderAtaque": "Nenhum bônus ativo no momento.",
+   "poderMagia": "Nenhum bônus ativo no momento.",
+   "vitalidade": "Nenhum bônus ativo no momento.",
+   "vida": "Nenhum bônus ativo no momento.",
+   "mana": "Nenhum bônus ativo no momento.",
+   "estaminaCombate": "Nenhum bônus ativo no momento.",
+   "dadosDestino": "Nenhum bônus ativo no momento.",
+   "estresse": "Nenhum bônus ativo no momento.",
+   "critMin": "Nenhum bônus ativo no momento.",
+   "critFailMax": "Nenhum bônus ativo no momento.",
+   "limiarDeflexao": "Nenhum bônus ativo no momento.",
+   "reducaoDano": "Nenhum bônus ativo no momento.",
+   "reducaoDanoAtaque": "Nenhum bônus ativo no momento.",
+   "reducaoDanoPercentual": "Nenhum bônus ativo no momento.",
+   "alcanceBonus": "Nenhum bônus ativo no momento.",
+   "perjurioLimiar": "Nenhum bônus ativo no momento.",
+   "gracaLimiar": "Nenhum bônus ativo no momento.",
+   "vidaBonusPorNivel": "Nenhum bônus ativo no momento.",
+   "danoRecebido": "Nenhum bônus ativo no momento.",
+   "curaRecebidaPercentual": "Nenhum bônus ativo no momento.",
+   "limiteOfensivo": "Nenhum bônus ativo no momento.",
+   "categoria": "Nenhum bônus ativo no momento."
+  },
+  "efeitoDanoBonus": -3,
+  "efeitoDanoDados": [],
+  "efeitoCuraBonus": 0,
+  "efeitoCuraDados": [],
+  "efeitoDanoBonusFontes": [
+   "Provocado (Condição) −2",
+   "Penalidade de Estresse −1"
+  ],
+  "efeitoCuraBonusFontes": [],
+  "bonusAtaqueDados": [],
+  "efeitoPorTipoItem": {
+   "magia": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "arma": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "habilidade": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   }
+  }
+ },
+ "Estresse": {
+  "bonus": {
+   "modificadores": []
+  },
+  "atributos": {
+   "forca": {
+    "value": 2
+   },
+   "agilidade": {
+    "value": 3
+   },
+   "estamina": {
+    "value": 2
+   },
+   "inteligencia": {
+    "value": 1
+   },
+   "destino": {
+    "value": 2
+   }
+  },
+  "espirito": {
+   "max": 3
+  },
+  "vitalidade": {
+   "max": 2
+  },
+  "poderMagia": {
+   "value": 1
+  },
+  "poderAtaque": {
+   "value": 2
+  },
+  "vida": {
+   "value": 10,
+   "max": 6
+  },
+  "mana": {
+   "value": 3,
+   "max": 3
+  },
+  "estaminaCombate": {
+   "value": 2,
+   "max": 2
+  },
+  "dadosDestino": {
+   "value": 1,
+   "max": 2
+  },
+  "stress": {
+   "value": 2,
+   "max": 2
+  },
+  "pontosSubclasse": {
+   "value": 0,
+   "max": 0
+  },
+  "defesa": 10,
+  "movimento": 6,
+  "nivel": 3,
+  "critMin": 20,
+  "critFailMax": 1,
+  "limiarDeflexao": 0,
+  "reducaoDano": 0,
+  "calculoVida": "vitalidadeNivel",
+  "recursosCustom": [],
+  "estressePermanente": 2,
+  "recursos": {},
+  "bonusCondicionalAoAlvoTotal": [],
+  "modsExcetoOrigem": [],
+  "atributosTotais": {
+   "forca": 2,
+   "agilidade": 3,
+   "estamina": 2,
+   "inteligencia": 1,
+   "destino": 2
+  },
+  "vidaBonusPorNivelTotal": 0,
+  "defesaTotal": 8,
+  "movimentoTotal": 4,
+  "bonusAtaqueTotal": -2,
+  "alcanceBonusTotal": 0,
+  "vantagemAtaqueModo": "normal",
+  "vantagemAtaqueRecebidoModo": "normal",
+  "vantagemAtaqueRecebidoPrioridadeModo": "normal",
+  "vantagemEsquivaModo": "normal",
+  "vantagemTesteModo": "normal",
+  "fontesVantagem": {},
+  "vantagemContagem": {
+   "ataque": 0,
+   "ataqueRecebido": 0,
+   "ataqueRecebidoPrioridade": 0,
+   "esquiva": 0,
+   "teste": 0,
+   "porTipoItem": {
+    "magia": 0,
+    "arma": 0,
+    "habilidade": 0
+   }
+  },
+  "vantagemAtaqueModoPorTipoItem": {
+   "magia": "normal",
+   "arma": "normal",
+   "habilidade": "normal"
+  },
+  "bloqueioBonusTotal": 0,
+  "esquivaBonusTotal": 0,
+  "critMinTotal": 20,
+  "critFailMaxTotal": 1,
+  "limiarDeflexaoTotal": 0,
+  "perjurioLimiarTotal": 0,
+  "gracaLimiarTotal": 0,
+  "reducaoDanoAtaqueTotal": 0,
+  "reducaoDanoTotal": 0,
+  "reducaoDanoPercentualTotal": 0,
+  "limiteOfensivoTotal": 1,
+  "pesoOfensivoEquipado": 0,
+  "danoRecebidoTotal": 0,
+  "curaRecebidaPercentualTotal": 0,
+  "categoriaBonus": 0,
+  "categoriaTotal": 1,
+  "valorBase": 3,
+  "escalaMonstro": {
+   "categoria": 1,
+   "danoCat": "1d6",
+   "meioCat": "1d6",
+   "estCat": 0,
+   "dadosExtraNivel": 0
+  },
+  "defesaExtra": -2,
+  "defesaPigmento": 0,
+  "movimentoExtra": -2,
+  "movimentoPigmento": 0,
+  "stressExtra": 0,
+  "stressPigmento": 0,
+  "atributosExtra": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "atributosPigmento": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "tooltips": {
+   "ataque": "Penalidade de Estresse: -2",
+   "defesa": "Penalidade de Estresse: -2",
+   "bloqueio": "Nenhum bônus ativo no momento.",
+   "esquiva": "Nenhum bônus ativo no momento.",
+   "pontosSubclasse": "Nenhum bônus ativo no momento.",
+   "movimento": "Penalidade de Estresse: -2",
+   "forca": "Nenhum bônus ativo no momento.",
+   "agilidade": "Nenhum bônus ativo no momento.",
+   "estamina": "Nenhum bônus ativo no momento.",
+   "inteligencia": "Nenhum bônus ativo no momento.",
+   "destino": "Nenhum bônus ativo no momento.",
+   "espirito": "Nenhum bônus ativo no momento.",
+   "poderAtaque": "Nenhum bônus ativo no momento.",
+   "poderMagia": "Nenhum bônus ativo no momento.",
+   "vitalidade": "Nenhum bônus ativo no momento.",
+   "vida": "Nenhum bônus ativo no momento.",
+   "mana": "Nenhum bônus ativo no momento.",
+   "estaminaCombate": "Nenhum bônus ativo no momento.",
+   "dadosDestino": "Nenhum bônus ativo no momento.",
+   "estresse": "Nenhum bônus ativo no momento.",
+   "critMin": "Nenhum bônus ativo no momento.",
+   "critFailMax": "Nenhum bônus ativo no momento.",
+   "limiarDeflexao": "Nenhum bônus ativo no momento.",
+   "reducaoDano": "Nenhum bônus ativo no momento.",
+   "reducaoDanoAtaque": "Nenhum bônus ativo no momento.",
+   "reducaoDanoPercentual": "Nenhum bônus ativo no momento.",
+   "alcanceBonus": "Nenhum bônus ativo no momento.",
+   "perjurioLimiar": "Nenhum bônus ativo no momento.",
+   "gracaLimiar": "Nenhum bônus ativo no momento.",
+   "vidaBonusPorNivel": "Nenhum bônus ativo no momento.",
+   "danoRecebido": "Nenhum bônus ativo no momento.",
+   "curaRecebidaPercentual": "Nenhum bônus ativo no momento.",
+   "limiteOfensivo": "Nenhum bônus ativo no momento.",
+   "categoria": "Nenhum bônus ativo no momento."
+  },
+  "efeitoDanoBonus": -2,
+  "efeitoDanoDados": [],
+  "efeitoCuraBonus": 0,
+  "efeitoCuraDados": [],
+  "efeitoDanoBonusFontes": [
+   "Penalidade de Estresse −2"
+  ],
+  "efeitoCuraBonusFontes": [],
+  "bonusAtaqueDados": [],
+  "efeitoPorTipoItem": {
+   "magia": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "arma": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "habilidade": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   }
+  }
+ },
+ "Estresse ignorado": {
+  "bonus": {
+   "modificadores": []
+  },
+  "atributos": {
+   "forca": {
+    "value": 2
+   },
+   "agilidade": {
+    "value": 3
+   },
+   "estamina": {
+    "value": 2
+   },
+   "inteligencia": {
+    "value": 1
+   },
+   "destino": {
+    "value": 2
+   }
+  },
+  "espirito": {
+   "max": 3
+  },
+  "vitalidade": {
+   "max": 2
+  },
+  "poderMagia": {
+   "value": 1
+  },
+  "poderAtaque": {
+   "value": 2
+  },
+  "vida": {
+   "value": 10,
+   "max": 6
+  },
+  "mana": {
+   "value": 3,
+   "max": 3
+  },
+  "estaminaCombate": {
+   "value": 2,
+   "max": 2
+  },
+  "dadosDestino": {
+   "value": 1,
+   "max": 2
+  },
+  "stress": {
+   "value": 2,
+   "max": 2
+  },
+  "pontosSubclasse": {
+   "value": 0,
+   "max": 0
+  },
+  "defesa": 10,
+  "movimento": 6,
+  "nivel": 3,
+  "critMin": 20,
+  "critFailMax": 1,
+  "limiarDeflexao": 0,
+  "reducaoDano": 0,
+  "calculoVida": "vitalidadeNivel",
+  "recursosCustom": [],
+  "recursos": {},
+  "bonusCondicionalAoAlvoTotal": [],
+  "modsExcetoOrigem": [],
+  "atributosTotais": {
+   "forca": 2,
+   "agilidade": 3,
+   "estamina": 2,
+   "inteligencia": 1,
+   "destino": 2
+  },
+  "vidaBonusPorNivelTotal": 0,
+  "defesaTotal": 10,
+  "movimentoTotal": 6,
+  "bonusAtaqueTotal": 0,
+  "alcanceBonusTotal": 0,
+  "vantagemAtaqueModo": "normal",
+  "vantagemAtaqueRecebidoModo": "normal",
+  "vantagemAtaqueRecebidoPrioridadeModo": "normal",
+  "vantagemEsquivaModo": "normal",
+  "vantagemTesteModo": "normal",
+  "fontesVantagem": {},
+  "vantagemContagem": {
+   "ataque": 0,
+   "ataqueRecebido": 0,
+   "ataqueRecebidoPrioridade": 0,
+   "esquiva": 0,
+   "teste": 0,
+   "porTipoItem": {
+    "magia": 0,
+    "arma": 0,
+    "habilidade": 0
+   }
+  },
+  "vantagemAtaqueModoPorTipoItem": {
+   "magia": "normal",
+   "arma": "normal",
+   "habilidade": "normal"
+  },
+  "bloqueioBonusTotal": 0,
+  "esquivaBonusTotal": 0,
+  "critMinTotal": 20,
+  "critFailMaxTotal": 1,
+  "limiarDeflexaoTotal": 0,
+  "perjurioLimiarTotal": 0,
+  "gracaLimiarTotal": 0,
+  "reducaoDanoAtaqueTotal": 0,
+  "reducaoDanoTotal": 0,
+  "reducaoDanoPercentualTotal": 0,
+  "limiteOfensivoTotal": 1,
+  "pesoOfensivoEquipado": 0,
+  "danoRecebidoTotal": 0,
+  "curaRecebidaPercentualTotal": 0,
+  "categoriaBonus": 0,
+  "categoriaTotal": 1,
+  "valorBase": 3,
+  "escalaMonstro": {
+   "categoria": 1,
+   "danoCat": "1d6",
+   "meioCat": "1d6",
+   "estCat": 0,
+   "dadosExtraNivel": 0
+  },
+  "defesaExtra": 0,
+  "defesaPigmento": 0,
+  "movimentoExtra": 0,
+  "movimentoPigmento": 0,
+  "stressExtra": 0,
+  "stressPigmento": 0,
+  "atributosExtra": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "atributosPigmento": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "tooltips": {
+   "ataque": "Nenhum bônus ativo no momento.",
+   "defesa": "Nenhum bônus ativo no momento.",
+   "bloqueio": "Nenhum bônus ativo no momento.",
+   "esquiva": "Nenhum bônus ativo no momento.",
+   "pontosSubclasse": "Nenhum bônus ativo no momento.",
+   "movimento": "Nenhum bônus ativo no momento.",
+   "forca": "Nenhum bônus ativo no momento.",
+   "agilidade": "Nenhum bônus ativo no momento.",
+   "estamina": "Nenhum bônus ativo no momento.",
+   "inteligencia": "Nenhum bônus ativo no momento.",
+   "destino": "Nenhum bônus ativo no momento.",
+   "espirito": "Nenhum bônus ativo no momento.",
+   "poderAtaque": "Nenhum bônus ativo no momento.",
+   "poderMagia": "Nenhum bônus ativo no momento.",
+   "vitalidade": "Nenhum bônus ativo no momento.",
+   "vida": "Nenhum bônus ativo no momento.",
+   "mana": "Nenhum bônus ativo no momento.",
+   "estaminaCombate": "Nenhum bônus ativo no momento.",
+   "dadosDestino": "Nenhum bônus ativo no momento.",
+   "estresse": "Nenhum bônus ativo no momento.",
+   "critMin": "Nenhum bônus ativo no momento.",
+   "critFailMax": "Nenhum bônus ativo no momento.",
+   "limiarDeflexao": "Nenhum bônus ativo no momento.",
+   "reducaoDano": "Nenhum bônus ativo no momento.",
+   "reducaoDanoAtaque": "Nenhum bônus ativo no momento.",
+   "reducaoDanoPercentual": "Nenhum bônus ativo no momento.",
+   "alcanceBonus": "Nenhum bônus ativo no momento.",
+   "perjurioLimiar": "Nenhum bônus ativo no momento.",
+   "gracaLimiar": "Nenhum bônus ativo no momento.",
+   "vidaBonusPorNivel": "Nenhum bônus ativo no momento.",
+   "danoRecebido": "Nenhum bônus ativo no momento.",
+   "curaRecebidaPercentual": "Nenhum bônus ativo no momento.",
+   "limiteOfensivo": "Nenhum bônus ativo no momento.",
+   "categoria": "Nenhum bônus ativo no momento."
+  },
+  "efeitoDanoBonus": 0,
+  "efeitoDanoDados": [],
+  "efeitoCuraBonus": 0,
+  "efeitoCuraDados": [],
+  "efeitoDanoBonusFontes": [],
+  "efeitoCuraBonusFontes": [],
+  "bonusAtaqueDados": [],
+  "efeitoPorTipoItem": {
+   "magia": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "arma": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "habilidade": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   }
+  }
+ },
+ "Sem Mana": {
+  "bonus": {
+   "modificadores": []
+  },
+  "atributos": {
+   "forca": {
+    "value": 2
+   },
+   "agilidade": {
+    "value": 3
+   },
+   "estamina": {
+    "value": 2
+   },
+   "inteligencia": {
+    "value": 1
+   },
+   "destino": {
+    "value": 2
+   }
+  },
+  "espirito": {
+   "max": 4
+  },
+  "vitalidade": {
+   "max": 3
+  },
+  "poderMagia": {
+   "value": 1
+  },
+  "poderAtaque": {
+   "value": 2
+  },
+  "vida": {
+   "value": 10,
+   "max": 20
+  },
+  "mana": {
+   "value": 0,
+   "max": 0
+  },
+  "estaminaCombate": {
+   "value": 2,
+   "max": 3
+  },
+  "dadosDestino": {
+   "value": 1,
+   "max": 3
+  },
+  "stress": {
+   "value": 0,
+   "max": 3
+  },
+  "pontosSubclasse": {
+   "value": 0,
+   "max": 6
+  },
+  "defesa": 10,
+  "movimento": 6,
+  "nivel": 5,
+  "critMin": 3,
+  "critFailMax": 1,
+  "limiarDeflexao": 0,
+  "reducaoDano": 1,
+  "calculoVida": "vitalidadeNivel",
+  "recursosCustom": [],
+  "recursos": {},
+  "bonusCondicionalAoAlvoTotal": [],
+  "modsExcetoOrigem": [],
+  "atributosTotais": {
+   "forca": 2,
+   "agilidade": 3,
+   "estamina": 2,
+   "inteligencia": 1,
+   "destino": 2
+  },
+  "vidaBonusPorNivelTotal": 1,
+  "semMana": true,
+  "defesaTotal": 10,
+  "movimentoTotal": 6,
+  "bonusAtaqueTotal": 0,
+  "alcanceBonusTotal": 2,
+  "vantagemAtaqueModo": "normal",
+  "vantagemAtaqueRecebidoModo": "vantagem",
+  "vantagemAtaqueRecebidoPrioridadeModo": "vantagem",
+  "vantagemEsquivaModo": "vantagem",
+  "vantagemTesteModo": "desvantagem",
+  "fontesVantagem": {
+   "vantagemEsquiva": [
+    {
+     "origem": "Tudo (Efeito)",
+     "delta": 1
+    }
+   ],
+   "vantagemTeste": [
+    {
+     "origem": "Tudo (Efeito)",
+     "delta": -1
+    }
+   ],
+   "vantagemAtaqueRecebido": [
+    {
+     "origem": "Tudo (Efeito)",
+     "delta": 1
+    }
+   ],
+   "vantagemAtaqueRecebidoPrioridade": [
+    {
+     "origem": "Tudo (Efeito)",
+     "delta": 1
+    }
+   ]
+  },
+  "vantagemContagem": {
+   "ataque": 0,
+   "ataqueRecebido": 1,
+   "ataqueRecebidoPrioridade": 1,
+   "esquiva": 1,
+   "teste": -1,
+   "porTipoItem": {
+    "magia": 0,
+    "arma": 0,
+    "habilidade": 0
+   }
+  },
+  "vantagemAtaqueModoPorTipoItem": {
+   "magia": "normal",
+   "arma": "normal",
+   "habilidade": "normal"
+  },
+  "bloqueioBonusTotal": 0,
+  "esquivaBonusTotal": 0,
+  "critMinTotal": 2,
+  "critFailMaxTotal": 19,
+  "limiarDeflexaoTotal": 2,
+  "perjurioLimiarTotal": 1,
+  "gracaLimiarTotal": 0,
+  "reducaoDanoAtaqueTotal": 1,
+  "reducaoDanoTotal": 4,
+  "reducaoDanoPercentualTotal": 100,
+  "limiteOfensivoTotal": 2,
+  "pesoOfensivoEquipado": 0,
+  "danoRecebidoTotal": 1,
+  "curaRecebidaPercentualTotal": 0,
+  "categoriaBonus": 0,
+  "categoriaTotal": 1,
+  "valorBase": 3,
+  "escalaMonstro": {
+   "categoria": 1,
+   "danoCat": "1d6",
+   "meioCat": "1d6",
+   "estCat": 0,
+   "dadosExtraNivel": 0
+  },
+  "defesaExtra": 0,
+  "defesaPigmento": 0,
+  "movimentoExtra": 0,
+  "movimentoPigmento": 0,
+  "stressExtra": 1,
+  "stressPigmento": 0,
+  "atributosExtra": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "atributosPigmento": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "tooltips": {
+   "ataque": "Nenhum bônus ativo no momento.",
+   "defesa": "Nenhum bônus ativo no momento.",
+   "bloqueio": "Nenhum bônus ativo no momento.",
+   "esquiva": "Nenhum bônus ativo no momento.",
+   "pontosSubclasse": "Tudo (Efeito): +1",
+   "movimento": "Nenhum bônus ativo no momento.",
+   "forca": "Nenhum bônus ativo no momento.",
+   "agilidade": "Nenhum bônus ativo no momento.",
+   "estamina": "Nenhum bônus ativo no momento.",
+   "inteligencia": "Nenhum bônus ativo no momento.",
+   "destino": "Nenhum bônus ativo no momento.",
+   "espirito": "Tudo (Efeito): +1",
+   "poderAtaque": "Nenhum bônus ativo no momento.",
+   "poderMagia": "Nenhum bônus ativo no momento.",
+   "vitalidade": "Tudo (Efeito): +1",
+   "vida": "Nenhum bônus ativo no momento.",
+   "mana": "Nenhum bônus ativo no momento.",
+   "estaminaCombate": "Tudo (Efeito): +1",
+   "dadosDestino": "Tudo (Efeito): +1",
+   "estresse": "Tudo (Efeito): +1",
+   "critMin": "Tudo (Efeito): -5",
+   "critFailMax": "Tudo (Efeito): +30",
+   "limiarDeflexao": "Tudo (Efeito): +2",
+   "reducaoDano": "Tudo (Efeito): +2",
+   "reducaoDanoAtaque": "Tudo (Efeito): +1",
+   "reducaoDanoPercentual": "Tudo (Efeito): +150",
+   "alcanceBonus": "Tudo (Efeito): +2",
+   "perjurioLimiar": "Tudo (Efeito): +1",
+   "gracaLimiar": "Tudo (Efeito): -3",
+   "vidaBonusPorNivel": "Tudo (Efeito): +1",
+   "danoRecebido": "Tudo (Efeito): +1",
+   "curaRecebidaPercentual": "Tudo (Efeito): -30",
+   "limiteOfensivo": "Tudo (Efeito): +1",
+   "categoria": "Nenhum bônus ativo no momento."
+  },
+  "efeitoDanoBonus": 0,
+  "efeitoDanoDados": [],
+  "efeitoCuraBonus": 0,
+  "efeitoCuraDados": [
+   "1d4"
+  ],
+  "efeitoDanoBonusFontes": [],
+  "efeitoCuraBonusFontes": [],
+  "bonusAtaqueDados": [],
+  "efeitoPorTipoItem": {
+   "magia": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "arma": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "habilidade": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   }
+  }
+ },
+ "Monstro Categoria item": {
+  "bonus": {
+   "modificadores": []
+  },
+  "atributos": {
+   "forca": {
+    "value": 2
+   },
+   "agilidade": {
+    "value": 3
+   },
+   "estamina": {
+    "value": 2
+   },
+   "inteligencia": {
+    "value": 1
+   },
+   "destino": {
+    "value": 2
+   }
+  },
+  "espirito": {
+   "max": 3
+  },
+  "vitalidade": {
+   "max": 2
+  },
+  "poderMagia": {
+   "value": 1
+  },
+  "poderAtaque": {
+   "value": 2
+  },
+  "vida": {
+   "value": 10,
+   "max": 24
+  },
+  "mana": {
+   "value": 3,
+   "max": 3
+  },
+  "estaminaCombate": {
+   "value": 2,
+   "max": 2
+  },
+  "dadosDestino": {
+   "value": 1,
+   "max": 2
+  },
+  "stress": {
+   "value": 0,
+   "max": 2
+  },
+  "pontosSubclasse": {
+   "value": 0,
+   "max": 12
+  },
+  "defesa": 10,
+  "movimento": 6,
+  "nivel": 12,
+  "critMin": 20,
+  "critFailMax": 1,
+  "limiarDeflexao": 0,
+  "reducaoDano": 0,
+  "calculoVida": "categoria",
+  "recursosCustom": [],
+  "categoriaMonstro": 1,
+  "recursos": {},
+  "bonusCondicionalAoAlvoTotal": [],
+  "modsExcetoOrigem": [],
+  "atributosTotais": {
+   "forca": 2,
+   "agilidade": 3,
+   "estamina": 2,
+   "inteligencia": 1,
+   "destino": 2
+  },
+  "vidaBonusPorNivelTotal": 0,
+  "defesaTotal": 10,
+  "movimentoTotal": 6,
+  "bonusAtaqueTotal": 0,
+  "alcanceBonusTotal": 0,
+  "vantagemAtaqueModo": "normal",
+  "vantagemAtaqueRecebidoModo": "normal",
+  "vantagemAtaqueRecebidoPrioridadeModo": "normal",
+  "vantagemEsquivaModo": "normal",
+  "vantagemTesteModo": "normal",
+  "fontesVantagem": {},
+  "vantagemContagem": {
+   "ataque": 0,
+   "ataqueRecebido": 0,
+   "ataqueRecebidoPrioridade": 0,
+   "esquiva": 0,
+   "teste": 0,
+   "porTipoItem": {
+    "magia": 0,
+    "arma": 0,
+    "habilidade": 0
+   }
+  },
+  "vantagemAtaqueModoPorTipoItem": {
+   "magia": "normal",
+   "arma": "normal",
+   "habilidade": "normal"
+  },
+  "bloqueioBonusTotal": 0,
+  "esquivaBonusTotal": 0,
+  "critMinTotal": 20,
+  "critFailMaxTotal": 1,
+  "limiarDeflexaoTotal": 0,
+  "perjurioLimiarTotal": 0,
+  "gracaLimiarTotal": 0,
+  "reducaoDanoAtaqueTotal": 0,
+  "reducaoDanoTotal": 0,
+  "reducaoDanoPercentualTotal": 0,
+  "limiteOfensivoTotal": 1,
+  "pesoOfensivoEquipado": 0,
+  "danoRecebidoTotal": 0,
+  "curaRecebidaPercentualTotal": 0,
+  "categoriaBonus": 0,
+  "categoriaTotal": 3,
+  "valorBase": 5,
+  "escalaMonstro": {
+   "categoria": 3,
+   "danoCat": "5d10",
+   "meioCat": "3d10",
+   "estCat": 2,
+   "dadosExtraNivel": 2
+  },
+  "defesaExtra": 0,
+  "defesaPigmento": 0,
+  "movimentoExtra": 0,
+  "movimentoPigmento": 0,
+  "stressExtra": 0,
+  "stressPigmento": 0,
+  "atributosExtra": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "atributosPigmento": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "tooltips": {
+   "ataque": "Nenhum bônus ativo no momento.",
+   "defesa": "Nenhum bônus ativo no momento.",
+   "bloqueio": "Nenhum bônus ativo no momento.",
+   "esquiva": "Nenhum bônus ativo no momento.",
+   "pontosSubclasse": "Nenhum bônus ativo no momento.",
+   "movimento": "Nenhum bônus ativo no momento.",
+   "forca": "Nenhum bônus ativo no momento.",
+   "agilidade": "Nenhum bônus ativo no momento.",
+   "estamina": "Nenhum bônus ativo no momento.",
+   "inteligencia": "Nenhum bônus ativo no momento.",
+   "destino": "Nenhum bônus ativo no momento.",
+   "espirito": "Nenhum bônus ativo no momento.",
+   "poderAtaque": "Nenhum bônus ativo no momento.",
+   "poderMagia": "Nenhum bônus ativo no momento.",
+   "vitalidade": "Nenhum bônus ativo no momento.",
+   "vida": "Nenhum bônus ativo no momento.",
+   "mana": "Nenhum bônus ativo no momento.",
+   "estaminaCombate": "Nenhum bônus ativo no momento.",
+   "dadosDestino": "Nenhum bônus ativo no momento.",
+   "estresse": "Nenhum bônus ativo no momento.",
+   "critMin": "Nenhum bônus ativo no momento.",
+   "critFailMax": "Nenhum bônus ativo no momento.",
+   "limiarDeflexao": "Nenhum bônus ativo no momento.",
+   "reducaoDano": "Nenhum bônus ativo no momento.",
+   "reducaoDanoAtaque": "Nenhum bônus ativo no momento.",
+   "reducaoDanoPercentual": "Nenhum bônus ativo no momento.",
+   "alcanceBonus": "Nenhum bônus ativo no momento.",
+   "perjurioLimiar": "Nenhum bônus ativo no momento.",
+   "gracaLimiar": "Nenhum bônus ativo no momento.",
+   "vidaBonusPorNivel": "Nenhum bônus ativo no momento.",
+   "danoRecebido": "Nenhum bônus ativo no momento.",
+   "curaRecebidaPercentual": "Nenhum bônus ativo no momento.",
+   "limiteOfensivo": "Nenhum bônus ativo no momento.",
+   "categoria": "Nenhum bônus ativo no momento."
+  },
+  "efeitoDanoBonus": 0,
+  "efeitoDanoDados": [],
+  "efeitoCuraBonus": 0,
+  "efeitoCuraDados": [],
+  "efeitoDanoBonusFontes": [],
+  "efeitoCuraBonusFontes": [],
+  "bonusAtaqueDados": [],
+  "efeitoPorTipoItem": {
+   "magia": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "arma": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "habilidade": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   }
+  }
+ },
+ "Monstro fórmula": {
+  "bonus": {
+   "modificadores": []
+  },
+  "atributos": {
+   "forca": {
+    "value": 2
+   },
+   "agilidade": {
+    "value": 3
+   },
+   "estamina": {
+    "value": 2
+   },
+   "inteligencia": {
+    "value": 1
+   },
+   "destino": {
+    "value": 2
+   }
+  },
+  "espirito": {
+   "max": 3
+  },
+  "vitalidade": {
+   "max": 2
+  },
+  "poderMagia": {
+   "value": 1
+  },
+  "poderAtaque": {
+   "value": 2
+  },
+  "vida": {
+   "value": 10,
+   "max": 55
+  },
+  "mana": {
+   "value": 3,
+   "max": 3
+  },
+  "estaminaCombate": {
+   "value": 2,
+   "max": 2
+  },
+  "dadosDestino": {
+   "value": 1,
+   "max": 2
+  },
+  "stress": {
+   "value": 0,
+   "max": 2
+  },
+  "pontosSubclasse": {
+   "value": 0,
+   "max": 22
+  },
+  "defesa": 10,
+  "movimento": 6,
+  "nivel": 22,
+  "critMin": 20,
+  "critFailMax": 1,
+  "limiarDeflexao": 0,
+  "reducaoDano": 0,
+  "calculoVida": "customizado",
+  "recursosCustom": [],
+  "vidaFormula": "@vitalidade * @nivel + @categoria * 2 + @forca",
+  "categoriaMonstro": 2,
+  "recursos": {},
+  "bonusCondicionalAoAlvoTotal": [],
+  "modsExcetoOrigem": [],
+  "atributosTotais": {
+   "forca": 2,
+   "agilidade": 3,
+   "estamina": 2,
+   "inteligencia": 1,
+   "destino": 2
+  },
+  "vidaBonusPorNivelTotal": 0,
+  "defesaTotal": 10,
+  "movimentoTotal": 6,
+  "bonusAtaqueTotal": 0,
+  "alcanceBonusTotal": 0,
+  "vantagemAtaqueModo": "normal",
+  "vantagemAtaqueRecebidoModo": "normal",
+  "vantagemAtaqueRecebidoPrioridadeModo": "normal",
+  "vantagemEsquivaModo": "normal",
+  "vantagemTesteModo": "normal",
+  "fontesVantagem": {},
+  "vantagemContagem": {
+   "ataque": 0,
+   "ataqueRecebido": 0,
+   "ataqueRecebidoPrioridade": 0,
+   "esquiva": 0,
+   "teste": 0,
+   "porTipoItem": {
+    "magia": 0,
+    "arma": 0,
+    "habilidade": 0
+   }
+  },
+  "vantagemAtaqueModoPorTipoItem": {
+   "magia": "normal",
+   "arma": "normal",
+   "habilidade": "normal"
+  },
+  "bloqueioBonusTotal": 0,
+  "esquivaBonusTotal": 0,
+  "critMinTotal": 20,
+  "critFailMaxTotal": 1,
+  "limiarDeflexaoTotal": 0,
+  "perjurioLimiarTotal": 0,
+  "gracaLimiarTotal": 0,
+  "reducaoDanoAtaqueTotal": 0,
+  "reducaoDanoTotal": 0,
+  "reducaoDanoPercentualTotal": 0,
+  "limiteOfensivoTotal": 1,
+  "pesoOfensivoEquipado": 0,
+  "danoRecebidoTotal": 0,
+  "curaRecebidaPercentualTotal": 0,
+  "categoriaBonus": 1,
+  "categoriaTotal": 3,
+  "valorBase": 11,
+  "escalaMonstro": {
+   "categoria": 3,
+   "danoCat": "7d10",
+   "meioCat": "4d10",
+   "estCat": 2,
+   "dadosExtraNivel": 4
+  },
+  "defesaExtra": 0,
+  "defesaPigmento": 0,
+  "movimentoExtra": 0,
+  "movimentoPigmento": 0,
+  "stressExtra": 0,
+  "stressPigmento": 0,
+  "atributosExtra": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "atributosPigmento": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "tooltips": {
+   "ataque": "Nenhum bônus ativo no momento.",
+   "defesa": "Nenhum bônus ativo no momento.",
+   "bloqueio": "Nenhum bônus ativo no momento.",
+   "esquiva": "Nenhum bônus ativo no momento.",
+   "pontosSubclasse": "Nenhum bônus ativo no momento.",
+   "movimento": "Nenhum bônus ativo no momento.",
+   "forca": "Nenhum bônus ativo no momento.",
+   "agilidade": "Nenhum bônus ativo no momento.",
+   "estamina": "Nenhum bônus ativo no momento.",
+   "inteligencia": "Nenhum bônus ativo no momento.",
+   "destino": "Nenhum bônus ativo no momento.",
+   "espirito": "Nenhum bônus ativo no momento.",
+   "poderAtaque": "Nenhum bônus ativo no momento.",
+   "poderMagia": "Nenhum bônus ativo no momento.",
+   "vitalidade": "Nenhum bônus ativo no momento.",
+   "vida": "Maior (Efeito): +5",
+   "mana": "Nenhum bônus ativo no momento.",
+   "estaminaCombate": "Nenhum bônus ativo no momento.",
+   "dadosDestino": "Nenhum bônus ativo no momento.",
+   "estresse": "Nenhum bônus ativo no momento.",
+   "critMin": "Nenhum bônus ativo no momento.",
+   "critFailMax": "Nenhum bônus ativo no momento.",
+   "limiarDeflexao": "Nenhum bônus ativo no momento.",
+   "reducaoDano": "Nenhum bônus ativo no momento.",
+   "reducaoDanoAtaque": "Nenhum bônus ativo no momento.",
+   "reducaoDanoPercentual": "Nenhum bônus ativo no momento.",
+   "alcanceBonus": "Nenhum bônus ativo no momento.",
+   "perjurioLimiar": "Nenhum bônus ativo no momento.",
+   "gracaLimiar": "Nenhum bônus ativo no momento.",
+   "vidaBonusPorNivel": "Nenhum bônus ativo no momento.",
+   "danoRecebido": "Nenhum bônus ativo no momento.",
+   "curaRecebidaPercentual": "Nenhum bônus ativo no momento.",
+   "limiteOfensivo": "Nenhum bônus ativo no momento.",
+   "categoria": "Maior (Efeito): +1"
+  },
+  "efeitoDanoBonus": 0,
+  "efeitoDanoDados": [],
+  "efeitoCuraBonus": 0,
+  "efeitoCuraDados": [],
+  "efeitoDanoBonusFontes": [],
+  "efeitoCuraBonusFontes": [],
+  "bonusAtaqueDados": [],
+  "efeitoPorTipoItem": {
+   "magia": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "arma": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "habilidade": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   }
+  }
+ },
+ "Monstro em Bando": {
+  "bonus": {
+   "modificadores": []
+  },
+  "atributos": {
+   "forca": {
+    "value": 2
+   },
+   "agilidade": {
+    "value": 3
+   },
+   "estamina": {
+    "value": 2
+   },
+   "inteligencia": {
+    "value": 1
+   },
+   "destino": {
+    "value": 2
+   }
+  },
+  "espirito": {
+   "max": 3
+  },
+  "vitalidade": {
+   "max": 2
+  },
+  "poderMagia": {
+   "value": 1
+  },
+  "poderAtaque": {
+   "value": 2
+  },
+  "vida": {
+   "value": 10,
+   "max": 2
+  },
+  "mana": {
+   "value": 3,
+   "max": 3
+  },
+  "estaminaCombate": {
+   "value": 2,
+   "max": 2
+  },
+  "dadosDestino": {
+   "value": 1,
+   "max": 2
+  },
+  "stress": {
+   "value": 0,
+   "max": 2
+  },
+  "pontosSubclasse": {
+   "value": 0,
+   "max": 9
+  },
+  "defesa": 10,
+  "movimento": 6,
+  "nivel": 9,
+  "critMin": 20,
+  "critFailMax": 1,
+  "limiarDeflexao": 0,
+  "reducaoDano": 0,
+  "calculoVida": "vitalidade",
+  "recursosCustom": [],
+  "categoriaMonstro": 4,
+  "recursos": {},
+  "bonusCondicionalAoAlvoTotal": [],
+  "modsExcetoOrigem": [],
+  "atributosTotais": {
+   "forca": 2,
+   "agilidade": 3,
+   "estamina": 2,
+   "inteligencia": 1,
+   "destino": 2
+  },
+  "vidaBonusPorNivelTotal": 0,
+  "defesaTotal": 10,
+  "movimentoTotal": 6,
+  "bonusAtaqueTotal": 0,
+  "alcanceBonusTotal": 0,
+  "vantagemAtaqueModo": "normal",
+  "vantagemAtaqueRecebidoModo": "normal",
+  "vantagemAtaqueRecebidoPrioridadeModo": "normal",
+  "vantagemEsquivaModo": "normal",
+  "vantagemTesteModo": "normal",
+  "fontesVantagem": {},
+  "vantagemContagem": {
+   "ataque": 0,
+   "ataqueRecebido": 0,
+   "ataqueRecebidoPrioridade": 0,
+   "esquiva": 0,
+   "teste": 0,
+   "porTipoItem": {
+    "magia": 0,
+    "arma": 0,
+    "habilidade": 0
+   }
+  },
+  "vantagemAtaqueModoPorTipoItem": {
+   "magia": "normal",
+   "arma": "normal",
+   "habilidade": "normal"
+  },
+  "bloqueioBonusTotal": 0,
+  "esquivaBonusTotal": 0,
+  "critMinTotal": 20,
+  "critFailMaxTotal": 1,
+  "limiarDeflexaoTotal": 0,
+  "perjurioLimiarTotal": 0,
+  "gracaLimiarTotal": 0,
+  "reducaoDanoAtaqueTotal": 0,
+  "reducaoDanoTotal": 0,
+  "reducaoDanoPercentualTotal": 0,
+  "limiteOfensivoTotal": 1,
+  "pesoOfensivoEquipado": 0,
+  "danoRecebidoTotal": 0,
+  "curaRecebidaPercentualTotal": 0,
+  "categoriaBonus": 0,
+  "categoriaTotal": 4,
+  "valorBase": 4,
+  "escalaMonstro": {
+   "categoria": 4,
+   "danoCat": "4d12",
+   "meioCat": "2d12",
+   "estCat": 3,
+   "dadosExtraNivel": 0
+  },
+  "defesaExtra": 0,
+  "defesaPigmento": 0,
+  "movimentoExtra": 0,
+  "movimentoPigmento": 0,
+  "stressExtra": 0,
+  "stressPigmento": 0,
+  "atributosExtra": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "atributosPigmento": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "tooltips": {
+   "ataque": "Nenhum bônus ativo no momento.",
+   "defesa": "Nenhum bônus ativo no momento.",
+   "bloqueio": "Nenhum bônus ativo no momento.",
+   "esquiva": "Nenhum bônus ativo no momento.",
+   "pontosSubclasse": "Nenhum bônus ativo no momento.",
+   "movimento": "Nenhum bônus ativo no momento.",
+   "forca": "Nenhum bônus ativo no momento.",
+   "agilidade": "Nenhum bônus ativo no momento.",
+   "estamina": "Nenhum bônus ativo no momento.",
+   "inteligencia": "Nenhum bônus ativo no momento.",
+   "destino": "Nenhum bônus ativo no momento.",
+   "espirito": "Nenhum bônus ativo no momento.",
+   "poderAtaque": "Nenhum bônus ativo no momento.",
+   "poderMagia": "Nenhum bônus ativo no momento.",
+   "vitalidade": "Nenhum bônus ativo no momento.",
+   "vida": "Nenhum bônus ativo no momento.",
+   "mana": "Nenhum bônus ativo no momento.",
+   "estaminaCombate": "Nenhum bônus ativo no momento.",
+   "dadosDestino": "Nenhum bônus ativo no momento.",
+   "estresse": "Nenhum bônus ativo no momento.",
+   "critMin": "Nenhum bônus ativo no momento.",
+   "critFailMax": "Nenhum bônus ativo no momento.",
+   "limiarDeflexao": "Nenhum bônus ativo no momento.",
+   "reducaoDano": "Nenhum bônus ativo no momento.",
+   "reducaoDanoAtaque": "Nenhum bônus ativo no momento.",
+   "reducaoDanoPercentual": "Nenhum bônus ativo no momento.",
+   "alcanceBonus": "Nenhum bônus ativo no momento.",
+   "perjurioLimiar": "Nenhum bônus ativo no momento.",
+   "gracaLimiar": "Nenhum bônus ativo no momento.",
+   "vidaBonusPorNivel": "Nenhum bônus ativo no momento.",
+   "danoRecebido": "Nenhum bônus ativo no momento.",
+   "curaRecebidaPercentual": "Nenhum bônus ativo no momento.",
+   "limiteOfensivo": "Nenhum bônus ativo no momento.",
+   "categoria": "Nenhum bônus ativo no momento."
+  },
+  "efeitoDanoBonus": 0,
+  "efeitoDanoDados": [],
+  "efeitoCuraBonus": 0,
+  "efeitoCuraDados": [],
+  "efeitoDanoBonusFontes": [],
+  "efeitoCuraBonusFontes": [],
+  "bonusAtaqueDados": [],
+  "efeitoPorTipoItem": {
+   "magia": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "arma": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "habilidade": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   }
+  }
+ },
+ "Vida só Vitalidade fixada": {
+  "bonus": {
+   "modificadores": []
+  },
+  "atributos": {
+   "forca": {
+    "value": 2
+   },
+   "agilidade": {
+    "value": 3
+   },
+   "estamina": {
+    "value": 2
+   },
+   "inteligencia": {
+    "value": 1
+   },
+   "destino": {
+    "value": 2
+   }
+  },
+  "espirito": {
+   "max": 3
+  },
+  "vitalidade": {
+   "max": 7
+  },
+  "poderMagia": {
+   "value": 1
+  },
+  "poderAtaque": {
+   "value": 2
+  },
+  "vida": {
+   "value": 10,
+   "max": 0
+  },
+  "mana": {
+   "value": 3,
+   "max": 3
+  },
+  "estaminaCombate": {
+   "value": 2,
+   "max": 2
+  },
+  "dadosDestino": {
+   "value": 1,
+   "max": 2
+  },
+  "stress": {
+   "value": 0,
+   "max": 2
+  },
+  "pontosSubclasse": {
+   "value": 0,
+   "max": 0
+  },
+  "defesa": 10,
+  "movimento": 6,
+  "nivel": 3,
+  "critMin": 20,
+  "critFailMax": 1,
+  "limiarDeflexao": 0,
+  "reducaoDano": 0,
+  "calculoVida": "vitalidade",
+  "recursosCustom": [],
+  "recursos": {},
+  "bonusCondicionalAoAlvoTotal": [],
+  "modsExcetoOrigem": [],
+  "atributosTotais": {
+   "forca": 1,
+   "agilidade": 3,
+   "estamina": 2,
+   "inteligencia": 1,
+   "destino": 2
+  },
+  "vidaBonusPorNivelTotal": 0,
+  "defesaTotal": 10,
+  "movimentoTotal": 6,
+  "bonusAtaqueTotal": 0,
+  "alcanceBonusTotal": 0,
+  "vantagemAtaqueModo": "normal",
+  "vantagemAtaqueRecebidoModo": "normal",
+  "vantagemAtaqueRecebidoPrioridadeModo": "normal",
+  "vantagemEsquivaModo": "normal",
+  "vantagemTesteModo": "normal",
+  "fontesVantagem": {},
+  "vantagemContagem": {
+   "ataque": 0,
+   "ataqueRecebido": 0,
+   "ataqueRecebidoPrioridade": 0,
+   "esquiva": 0,
+   "teste": 0,
+   "porTipoItem": {
+    "magia": 0,
+    "arma": 0,
+    "habilidade": 0
+   }
+  },
+  "vantagemAtaqueModoPorTipoItem": {
+   "magia": "normal",
+   "arma": "normal",
+   "habilidade": "normal"
+  },
+  "bloqueioBonusTotal": 0,
+  "esquivaBonusTotal": 0,
+  "critMinTotal": 20,
+  "critFailMaxTotal": 1,
+  "limiarDeflexaoTotal": 0,
+  "perjurioLimiarTotal": 0,
+  "gracaLimiarTotal": 0,
+  "reducaoDanoAtaqueTotal": 0,
+  "reducaoDanoTotal": 0,
+  "reducaoDanoPercentualTotal": 0,
+  "limiteOfensivoTotal": 1,
+  "pesoOfensivoEquipado": 0,
+  "danoRecebidoTotal": 0,
+  "curaRecebidaPercentualTotal": 0,
+  "categoriaBonus": 0,
+  "categoriaTotal": 1,
+  "valorBase": 3,
+  "escalaMonstro": {
+   "categoria": 1,
+   "danoCat": "1d6",
+   "meioCat": "1d6",
+   "estCat": 0,
+   "dadosExtraNivel": 0
+  },
+  "defesaExtra": 0,
+  "defesaPigmento": 0,
+  "movimentoExtra": 0,
+  "movimentoPigmento": 0,
+  "stressExtra": 0,
+  "stressPigmento": 0,
+  "atributosExtra": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "atributosPigmento": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "tooltips": {
+   "ataque": "Nenhum bônus ativo no momento.",
+   "defesa": "Nenhum bônus ativo no momento.",
+   "bloqueio": "Nenhum bônus ativo no momento.",
+   "esquiva": "Nenhum bônus ativo no momento.",
+   "pontosSubclasse": "Nenhum bônus ativo no momento.",
+   "movimento": "Nenhum bônus ativo no momento.",
+   "forca": "Travado em 1 por: Trava (Efeito)",
+   "agilidade": "Nenhum bônus ativo no momento.",
+   "estamina": "Nenhum bônus ativo no momento.",
+   "inteligencia": "Nenhum bônus ativo no momento.",
+   "destino": "Nenhum bônus ativo no momento.",
+   "espirito": "Nenhum bônus ativo no momento.",
+   "poderAtaque": "Nenhum bônus ativo no momento.",
+   "poderMagia": "Nenhum bônus ativo no momento.",
+   "vitalidade": "Travado em 7 por: Trava (Efeito)",
+   "vida": "Trava (Efeito): -99",
+   "mana": "Nenhum bônus ativo no momento.",
+   "estaminaCombate": "Nenhum bônus ativo no momento.",
+   "dadosDestino": "Nenhum bônus ativo no momento.",
+   "estresse": "Nenhum bônus ativo no momento.",
+   "critMin": "Nenhum bônus ativo no momento.",
+   "critFailMax": "Nenhum bônus ativo no momento.",
+   "limiarDeflexao": "Nenhum bônus ativo no momento.",
+   "reducaoDano": "Nenhum bônus ativo no momento.",
+   "reducaoDanoAtaque": "Nenhum bônus ativo no momento.",
+   "reducaoDanoPercentual": "Nenhum bônus ativo no momento.",
+   "alcanceBonus": "Nenhum bônus ativo no momento.",
+   "perjurioLimiar": "Nenhum bônus ativo no momento.",
+   "gracaLimiar": "Nenhum bônus ativo no momento.",
+   "vidaBonusPorNivel": "Nenhum bônus ativo no momento.",
+   "danoRecebido": "Nenhum bônus ativo no momento.",
+   "curaRecebidaPercentual": "Nenhum bônus ativo no momento.",
+   "limiteOfensivo": "Nenhum bônus ativo no momento.",
+   "categoria": "Nenhum bônus ativo no momento."
+  },
+  "efeitoDanoBonus": 0,
+  "efeitoDanoDados": [],
+  "efeitoCuraBonus": 0,
+  "efeitoCuraDados": [],
+  "efeitoDanoBonusFontes": [],
+  "efeitoCuraBonusFontes": [],
+  "bonusAtaqueDados": [],
+  "efeitoPorTipoItem": {
+   "magia": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "arma": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "habilidade": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   }
+  }
+ },
+ "Recursos": {
+  "bonus": {
+   "modificadores": []
+  },
+  "atributos": {
+   "forca": {
+    "value": 2
+   },
+   "agilidade": {
+    "value": 3
+   },
+   "estamina": {
+    "value": 2
+   },
+   "inteligencia": {
+    "value": 1
+   },
+   "destino": {
+    "value": 2
+   }
+  },
+  "espirito": {
+   "max": 3
+  },
+  "vitalidade": {
+   "max": 2
+  },
+  "poderMagia": {
+   "value": 1
+  },
+  "poderAtaque": {
+   "value": 2
+  },
+  "vida": {
+   "value": 10,
+   "max": 6
+  },
+  "mana": {
+   "value": 3,
+   "max": 3
+  },
+  "estaminaCombate": {
+   "value": 2,
+   "max": 2
+  },
+  "dadosDestino": {
+   "value": 1,
+   "max": 2
+  },
+  "stress": {
+   "value": 0,
+   "max": 2
+  },
+  "pontosSubclasse": {
+   "value": 0,
+   "max": 0
+  },
+  "defesa": 10,
+  "movimento": 6,
+  "nivel": 3,
+  "critMin": 20,
+  "critFailMax": 1,
+  "limiarDeflexao": 0,
+  "reducaoDano": 0,
+  "calculoVida": "vitalidadeNivel",
+  "recursosCustom": [
+   {
+    "id": "furia",
+    "nome": "Fúria",
+    "valor": 2,
+    "max": 5
+   },
+   {
+    "id": "foco",
+    "valor": 3
+   },
+   {
+    "nome": "sem id"
+   }
+  ],
+  "recursos": {
+   "furia": {
+    "value": 2,
+    "max": 5,
+    "nome": "Fúria"
+   },
+   "foco": {
+    "value": 3,
+    "max": 3,
+    "nome": "foco"
+   }
+  },
+  "bonusCondicionalAoAlvoTotal": [],
+  "modsExcetoOrigem": [],
+  "atributosTotais": {
+   "forca": 2,
+   "agilidade": 3,
+   "estamina": 2,
+   "inteligencia": 1,
+   "destino": 2
+  },
+  "vidaBonusPorNivelTotal": 0,
+  "defesaTotal": 10,
+  "movimentoTotal": 6,
+  "bonusAtaqueTotal": 0,
+  "alcanceBonusTotal": 0,
+  "vantagemAtaqueModo": "normal",
+  "vantagemAtaqueRecebidoModo": "normal",
+  "vantagemAtaqueRecebidoPrioridadeModo": "normal",
+  "vantagemEsquivaModo": "normal",
+  "vantagemTesteModo": "normal",
+  "fontesVantagem": {},
+  "vantagemContagem": {
+   "ataque": 0,
+   "ataqueRecebido": 0,
+   "ataqueRecebidoPrioridade": 0,
+   "esquiva": 0,
+   "teste": 0,
+   "porTipoItem": {
+    "magia": 0,
+    "arma": 0,
+    "habilidade": 0
+   }
+  },
+  "vantagemAtaqueModoPorTipoItem": {
+   "magia": "normal",
+   "arma": "normal",
+   "habilidade": "normal"
+  },
+  "bloqueioBonusTotal": 0,
+  "esquivaBonusTotal": 0,
+  "critMinTotal": 20,
+  "critFailMaxTotal": 1,
+  "limiarDeflexaoTotal": 0,
+  "perjurioLimiarTotal": 0,
+  "gracaLimiarTotal": 0,
+  "reducaoDanoAtaqueTotal": 0,
+  "reducaoDanoTotal": 0,
+  "reducaoDanoPercentualTotal": 0,
+  "limiteOfensivoTotal": 1,
+  "pesoOfensivoEquipado": 0,
+  "danoRecebidoTotal": 0,
+  "curaRecebidaPercentualTotal": 0,
+  "categoriaBonus": 0,
+  "categoriaTotal": 1,
+  "valorBase": 3,
+  "escalaMonstro": {
+   "categoria": 1,
+   "danoCat": "1d6",
+   "meioCat": "1d6",
+   "estCat": 0,
+   "dadosExtraNivel": 0
+  },
+  "defesaExtra": 0,
+  "defesaPigmento": 0,
+  "movimentoExtra": 0,
+  "movimentoPigmento": 0,
+  "stressExtra": 0,
+  "stressPigmento": 0,
+  "atributosExtra": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "atributosPigmento": {
+   "forca": 0,
+   "agilidade": 0,
+   "estamina": 0,
+   "inteligencia": 0,
+   "destino": 0
+  },
+  "tooltips": {
+   "ataque": "Nenhum bônus ativo no momento.",
+   "defesa": "Nenhum bônus ativo no momento.",
+   "bloqueio": "Nenhum bônus ativo no momento.",
+   "esquiva": "Nenhum bônus ativo no momento.",
+   "pontosSubclasse": "Nenhum bônus ativo no momento.",
+   "movimento": "Nenhum bônus ativo no momento.",
+   "forca": "Nenhum bônus ativo no momento.",
+   "agilidade": "Nenhum bônus ativo no momento.",
+   "estamina": "Nenhum bônus ativo no momento.",
+   "inteligencia": "Nenhum bônus ativo no momento.",
+   "destino": "Nenhum bônus ativo no momento.",
+   "espirito": "Nenhum bônus ativo no momento.",
+   "poderAtaque": "Nenhum bônus ativo no momento.",
+   "poderMagia": "Nenhum bônus ativo no momento.",
+   "vitalidade": "Nenhum bônus ativo no momento.",
+   "vida": "Nenhum bônus ativo no momento.",
+   "mana": "Nenhum bônus ativo no momento.",
+   "estaminaCombate": "Nenhum bônus ativo no momento.",
+   "dadosDestino": "Nenhum bônus ativo no momento.",
+   "estresse": "Nenhum bônus ativo no momento.",
+   "critMin": "Nenhum bônus ativo no momento.",
+   "critFailMax": "Nenhum bônus ativo no momento.",
+   "limiarDeflexao": "Nenhum bônus ativo no momento.",
+   "reducaoDano": "Nenhum bônus ativo no momento.",
+   "reducaoDanoAtaque": "Nenhum bônus ativo no momento.",
+   "reducaoDanoPercentual": "Nenhum bônus ativo no momento.",
+   "alcanceBonus": "Nenhum bônus ativo no momento.",
+   "perjurioLimiar": "Nenhum bônus ativo no momento.",
+   "gracaLimiar": "Nenhum bônus ativo no momento.",
+   "vidaBonusPorNivel": "Nenhum bônus ativo no momento.",
+   "danoRecebido": "Nenhum bônus ativo no momento.",
+   "curaRecebidaPercentual": "Nenhum bônus ativo no momento.",
+   "limiteOfensivo": "Nenhum bônus ativo no momento.",
+   "categoria": "Nenhum bônus ativo no momento."
+  },
+  "efeitoDanoBonus": 0,
+  "efeitoDanoDados": [],
+  "efeitoCuraBonus": 0,
+  "efeitoCuraDados": [],
+  "efeitoDanoBonusFontes": [],
+  "efeitoCuraBonusFontes": [],
+  "bonusAtaqueDados": [],
+  "efeitoPorTipoItem": {
+   "magia": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "arma": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   },
+   "habilidade": {
+    "danoBonus": 0,
+    "danoDados": [],
+    "curaBonus": 0,
+    "curaDados": [],
+    "vantagemAtaque": 0
+   }
+  }
+ }
+}

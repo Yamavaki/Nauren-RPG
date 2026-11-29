@@ -321,3 +321,19 @@ export function naurenSimplificarFormulaDeDados(formula) {
   });
   return resolvida;
 }
+
+/** Tabela "Por Rank": o valor da maior entrada com rank ≤ rank atual (null se nenhuma vale). */
+export function naurenResolverPorRank(lista, rankAtual, campo = "formula") {
+  if (!lista?.length || !rankAtual) return null;
+  const validas = lista.filter(e => (e.rank ?? 0) <= rankAtual && (e[campo] || e[campo] === 0));
+  if (!validas.length) return null;
+  return validas.reduce((maior, atual) => (atual.rank > maior.rank ? atual : maior))[campo];
+}
+
+/** Tabela "Por Nível" (nível do PERSONAGEM, não rank do item - Usos/Custo por Nível, ex.: Comungar): o valor da maior entrada com nível ≤ nível atual (null se nenhuma vale). */
+export function naurenResolverPorNivel(lista, nivelAtual, campo = "valor") {
+  if (!lista?.length || !nivelAtual) return null;
+  const validas = lista.filter(e => (e.nivel ?? 0) <= nivelAtual && (e[campo] || e[campo] === 0));
+  if (!validas.length) return null;
+  return validas.reduce((maior, atual) => (atual.nivel > maior.nivel ? atual : maior))[campo];
+}
