@@ -1,5 +1,6 @@
 /* Nauren RPG — Entidades de campo. Separado do nauren.mjs na 0.94.31. */
 import * as NK from "./janelas-kit.mjs";
+import { naurenNormalizarNome } from "../regras/formulas.mjs";
 import { naurenAndarParaToken, naurenColideParede, naurenMesmoAndar, naurenTokensDoAndar } from "./andares.mjs";
 import { ARMA_TIPOS, ATRIBUTOS_BONUS, NAUREN_CAMPOS_MODIFICADOR_OPCOES, NAUREN_REFERENCIA_FORMULAS, NAUREN_TOKENS_CONTEXTO, naurenAvaliarExpressaoSimples, naurenCasasLivresEmVolta, naurenCondicoesAtivas, naurenConsumirUsoDaHabilidade, naurenCriarInvocacoes, naurenCriarObraPrima, naurenDisposicaoDoAtor, naurenFormulaParaTexto, naurenMedirDistanciaBordas, naurenMontarDescricao, naurenPostarCard, naurenPrioridadesNoTurno, naurenResolverPorNivel, naurenResolverTokenFormula, naurenTextoRolagem, naurenTravaPrioridade, naurenUsoDisponivel } from "../nauren.mjs";
 import { NAUREN_MASCOTES_INICIAIS, NAUREN_PACKS_DEFINICAO, naurenAliadosDoGrupo } from "./compendios.mjs";
@@ -979,7 +980,7 @@ async function naurenArmarPoderosa(actor, efeito) {
 /** Condição do sistema (compêndio "Nauren - Condições e Venenos") pelo nome exato. */
 /** Normaliza um nome para comparar: minúsculas, sem acentos, espaços simples. */
 function naurenNomeNormalizado(t) {
-  return String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  return naurenNormalizarNome(t); // regra única no motor (regras/formulas.mjs)
 }
 /** O nome bate com o alvo? Exato, ou uma das partes de um nome com "/" ou parênteses (ex.: "Preso" acha "Preso/Agarrado"). */
 function naurenNomeBate(nomeItem, alvo) {

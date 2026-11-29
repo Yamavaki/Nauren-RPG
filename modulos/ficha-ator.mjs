@@ -1,6 +1,7 @@
 /* Nauren RPG — Ficha do Ator (NaurenActorSheet). Separado do nauren.mjs na 0.94.22. */
 import { NAUREN_ATRIBUTOS_CLASSE_LIVRO, naurenPerfisSugestaoClasse, naurenMelhorDistribuicao, naurenFormatarNumero, naurenLerNumero, naurenItemValeAgora, ARMA_TIPOS, ATRIBUTOS_BONUS, CALCULO_DADOS_DESTINO_OPCOES, CALCULO_ESTAMINA_COMBATE_OPCOES, CALCULO_MANA_OPCOES, CALCULO_VIDA_OPCOES, MODOS_ROLAGEM, NAUREN_CAMPOS_ACIMA_AUTOMATICOS, NAUREN_CAMPOS_ACIMA_GERAIS, NAUREN_CAMPOS_ANALISE_CRIATIVA, NAUREN_CAMPOS_MODIFICADOR_OPCOES, NAUREN_FASE_MODIFICADOR, NAUREN_NOMES_ATRIBUTO_CURTO, NAUREN_PODEROSA_EFEITOS, NAUREN_QUERY_APLICAR_CONDICAO, NAUREN_QUERY_APLICAR_CONDICAO_ECO, NAUREN_QUERY_AREA_AO_CRIAR, NAUREN_QUERY_BESTA_INICIAL, NAUREN_QUERY_CRIAR_ITEM, NAUREN_QUERY_DANO_COLISAO, NAUREN_QUERY_DOMAR, NAUREN_QUERY_ITEM_MESTRE, NAUREN_QUERY_MANIPULAR, NAUREN_QUERY_REACAO_PRE_ATAQUE, NAUREN_REACAO_RESISTIR_OPCOES, NAUREN_REFERENCIA_FORMULAS, NAUREN_ROTULO_FASE_MODIFICADOR, NaurenBarrasEditor, NaurenConcessaoHelper, NaurenCriadorMonstro, NaurenGrupoHelper, NaurenHudCombate, NaurenHudRecursosEditor, NaurenProgressaoHelper, RECURSOS_ALVO, USOS_RESET_LABEL, USOS_RESET_POR_COMBATE, naurenAbrirBorda, naurenAbrirConstrucaoPorAcao, naurenAbrirEnquadramento, naurenAcaoEhCura, naurenAcaoEhGolpe, naurenAcaoSemCustoEstaminaMana, naurenAgindoForaDoTurno, naurenAjusteCriticoDoGrupo, naurenAjusteCustoManaMagia, naurenAlcanceEmMetros, naurenAliadosAte, naurenAlvoDaRecarga, naurenAlvosSaoVelhos, naurenAncoraDuracaoAtual, naurenAnotarModsRecebidosNoCard, naurenAnotarNoRegistro, naurenApagarItensSeExistirem, naurenAplicarAcalanto, naurenAplicarEfeitoSimples, naurenAplicarPalavraComEscolha, naurenArmarPoderosa, naurenAtacouNoTurnoAtual, naurenAtualizarCondicaoPresenca, naurenAtualizarItemViaMestre, naurenAvaliarExpressaoSimples, naurenAvisarEstrelaDoArcoIris, naurenAvisarSeLinkBloqueado, naurenBandoCfg, naurenBandoChave, naurenBandoMembros, naurenBandoNoAlcance, naurenBeneficiosDoEstado, naurenBonusAcimaContra, naurenBordaPreviaDataUrl, naurenBordaPreviaDoAtor, naurenBotoesDeFormula, naurenBotoesDirecaoGrimorio, naurenBreakdownSimples, naurenBuscarMascotesDe, naurenCalcularEmpurrao, naurenCategoriaDaArma, naurenCategoriaEquipamento, naurenCelulasNaArea, naurenChaveEscopoRelogio, naurenChaveFlagSegura, naurenChecarCondicaoAoAtingirMax, naurenClamparRecursosAoMaximo, naurenCombatenteEhDoAtor, naurenCompensacoesContraOrigem, naurenConcederPrioridadePeloCard, naurenConcederRecurso, naurenConcederRecursoAoAtacante, naurenCondicaoNegativa, naurenCondicoesAtivas, naurenCondicoesLigadasA, naurenCongelarNoNivel, naurenConsumirUsoDaHabilidade, naurenContarAliadosProximos, naurenContextoInvencoes, naurenCriarFrascoEspecial, naurenCriarInvocacoes, naurenCriarItemNoAtor, naurenCronometroNoDialog, naurenDescricaoParaChat, naurenDeslocarToken, naurenDiferencaDesfazer, naurenDispararEventoNoDono, naurenDisposicaoDoAtor, naurenEfeitoComSubst, naurenEhCondicaoModelo, naurenEhGolpeEspiritual, naurenEhItem, naurenEquipamentoGasta, NAUREN_CATEGORIAS_EQUIPAMENTO, naurenEmpurrarToken, naurenEquipamentoRecomendado, naurenEscalaPorCategoria, naurenEscolherCorDaPintura, naurenEscolherEfeitoPoderosa, naurenEscolherFrasco, naurenEscolherPeculiaridade, naurenEscolherPontoNoMapa, naurenEstiloEnquadramento, naurenEstresseDosAliados, naurenEstudoNoAlvo, naurenExecutarRecarga, naurenFaceD20, naurenFontesDeModificadores, naurenFormulaComTokensDoAtor, naurenFormulaParaTexto, naurenFotoCenaDesfazer, naurenFotografarModsRecebidos, naurenFrascoParaPacote, naurenGastarRecursoSimples, naurenGrimorio, naurenGuardarD20Roubado, naurenHandleQueryAreaAoCriar, naurenHandleQueryBestaInicial, naurenHandleQueryDanoColisao, naurenHandleQueryDomar, naurenHandleQueryItemMestre, naurenHandleQueryManipular, naurenHandleQueryReacaoPreAtaque, naurenHudAlvos, naurenIdentificadorTurnoAtual, naurenInterpretarModificador, naurenInterpretarModificadorComDado, naurenItemCorrespondeAoAlvo, naurenItemEhDoProjeto, naurenItensDoProjetoPorNome, naurenLimiteOfensivoBase, naurenLimiteVagaDefesa, naurenLimparMeusAlvos, naurenMaisDadosPoderosa, naurenMapearStrings, naurenMarcarAlvosAgora, naurenMedirDistanciaBordas, naurenMestreDaMesa, naurenMetrosEmpurrao, naurenModsAcima, naurenMontarDescricao, naurenMontarSelecaoPrioridade, naurenMoverGrimorio, naurenMoverTokenPara, naurenMoverTokenViaMestre, naurenMovimentoSaldo, naurenMunicoesCompativeis, naurenNivelDeOrigemNaClasse, naurenNomeDeToken, naurenNomeDoRecurso, naurenNomeNormalizado, naurenNomeParaUuid, naurenNomeRecurso, naurenNotificarGanhoPerda, naurenOferecerAcovardar, naurenOferecerDestino, naurenOperarEntidade, naurenOperarEstudo, naurenOperarRecursoViaMestre, naurenOperarRegistroPrioridade, naurenOrdemListaMagias, naurenPersonagensEmCena, naurenPesoOfensivo, naurenPesoOfensivoEquipado, naurenPontoDentroDaRegiao, naurenPostarCard, naurenPostarDescricaoNoChat, naurenPreparacaoUsadas, naurenPrepararModificador, naurenPresosPorArmadilha, naurenPrioridadesGeradas, naurenProcessarFrascoNoAlvo, naurenProcessarGatilhos, naurenRaizDaEvolucao, naurenReacoesPagasDano, naurenReacoesPagasDefesa, naurenReaplicarUpgradesDeSubclasse, naurenRecarregarUsos, naurenReconciliarTodosOsItens, naurenReconjurarPendente, naurenRecursoDoAtor, naurenRecursoEstaTravado, naurenRegistrarAtaqueNoTurno, naurenRegistrarUsoTorre, naurenRegistroParaExport, naurenRegistroParaFicha, naurenRegraVagasDefesa, naurenRegrasExtras, naurenReordenarGrimorio, naurenResolverPorNivel, naurenResolverPorRank, naurenResolverPrioridade, naurenResolverSelf, naurenResolverSelfEmObjeto, naurenResolverTokenFormula, naurenResumoDaAcao, naurenRolagemAuditada, naurenRollToBreakdownText, naurenRotuloToken, naurenSincronizarCriativasDoLadino, naurenSincronizarGrimorio, naurenSincronizarRecursosCustom, naurenSomarEfeitoPermanente, naurenSubstituirTokensDeContexto, naurenTemEstado, naurenTempoReacao, naurenTextoFrascoEspecial, naurenTextoHistoricoDestino, naurenTextoModificador, naurenTextoRolagem, naurenTimeoutReacaoMs, naurenTipoAlcanceAdivinhado, naurenTipoAlcanceDaAcao, naurenTiposEstudoDoAtor, naurenTokenElegivelPorDisposicao, naurenTransferirRecursoDoAlvo, naurenTravaDaAcao, naurenUltimoAtacante, naurenUmaVezMarcar, naurenUmaVezRecusa, naurenUsoDisponivel, naurenUsosExtrasPara, naurenUsosPassivaMax, naurenUuidEhEsteToken, naurenUuidPorSeed, naurenVagaDefesa, naurenValorEstudo, resumoCondicao, resumoCor, resumoEfeito } from "../nauren.mjs";
 import { naurenDistanciasDosTipos } from "./movimento-tipos.mjs";
+import { naurenSimplificarFormulaDeDados } from "../regras/formulas.mjs";
 import { naurenAjustesDoDano, naurenCuraRecebida, naurenDanoAposPercentual, naurenDanoDireto, naurenDividirComEscudo } from "../regras/dano.mjs";
 import { naurenAspectosAntesDoAtaque, naurenOferecerMantis, naurenValorMarcaDoCacador } from "./cacador-espirito.mjs";
 import { naurenTirarDadosDaFormula } from "./poesia-ghurua.mjs";
@@ -4125,8 +4126,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
    */
   _getAtributoValue(key) {
     // 0.94.24: "1d20 + PdA ou PdM" do livro (itens sem arma, ex.: ataque de Condição de um amuleto) - usa o maior.
-    if (key === "maiorPoder") return Math.max(Number(naurenResolverTokenFormula("poderAtaque", this.actor)) || 0, Number(naurenResolverTokenFormula("poderMagia", this.actor)) || 0);
-    return naurenResolverTokenFormula(key, this.actor);
+    return naurenResolverTokenFormula(key, this.actor); // inclui "maiorPoder" (regras/formulas.mjs)
   }
 
   _labelAtributo(key) {
@@ -4675,41 +4675,8 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
       resolvida = resolvida.replace(/@aliados_(\d+(?:\.\d+)?)m\b/g, (match, raio) => String(this._contarAliadosProximos(parseFloat(raio))));
     }
     resolvida = resolvida.replace(/@(\w+)/g, (match, nome) => String(this._getAtributoValue(nome) ?? 0));
-    // Resolve qualquer "(expressão)dX" pra um número de dados JÁ PRONTO
-    // (ex: "(1+2)d10" -> "3d10") antes de rolar - garante certeza absoluta
-    // de que o número de dados sai certo, sem depender de interpretação
-    // de matemática dentro do "N" de "NdX" pelo motor de dados do Foundry.
-    resolvida = resolvida.replace(/\(([^()]+)\)\s*d(\d+)/gi, (match, expressao, faces) => {
-      try {
-        const n = Math.max(0, Math.round(naurenAvaliarExpressaoSimples(expressao)));
-        return `${n}d${faces}`;
-      } catch (err) {
-        return match; // não consegui entender essa parte - deixa como estava
-      }
-    });
-    // Funções só com números (ex.: Raízes Afiadas "2*max(0,@rodadaCombate-1)") viram o resultado - o card mostrava "2 * 0 3 - 1".
-    const soNumeros = /^[\d\s.+\-*/()]+$/;
-    for (let volta = 0; volta < 5; volta++) {
-      const antes = resolvida;
-      resolvida = resolvida.replace(/\b(max|min|floor|ceil|round|abs)\(([^()]*)\)/gi, (m, fn, args) => {
-        const partes = args.split(",").map(a => a.trim());
-        if (!partes.length || !partes.every(a => a && soNumeros.test(a))) return m;
-        const vals = partes.map(a => { try { return naurenAvaliarExpressaoSimples(a); } catch (err) { return NaN; } });
-        if (vals.some(v => !Number.isFinite(v))) return m;
-        const r = Math[fn.toLowerCase()](...vals);
-        return Number.isFinite(r) ? String(r) : m;
-      });
-      if (resolvida === antes) break;
-    }
-    // "+0d8" (Crescimento não usado) some da fórmula.
-    resolvida = resolvida.replace(/\+\s*0d\d+\b/gi, "");
-    // Contas só com números viram o resultado ("+(0*4)" some, "+(1*4)" vira "+4"): o card mostrava "1d10+6 + 0 * 4".
-    resolvida = resolvida.replace(/([+\-])\s*\(\s*(\d+(?:\.\d+)?)\s*([*/])\s*(\d+(?:\.\d+)?)\s*\)(?!\s*d)/g, (m, sinal, a, op, b) => {
-      const v = op === "*" ? Number(a) * Number(b) : (Number(b) ? Number(a) / Number(b) : 0);
-      if (!Number.isFinite(v)) return m;
-      const r = Math.floor(v);
-      return r === 0 ? "" : `${sinal}${r}`;
-    });
+    // "(1+2)d10" → "3d10", funções só com números, "+0d8" e "+(0*4)" somem (motor: regras/formulas.mjs).
+    resolvida = naurenSimplificarFormulaDeDados(resolvida);
     return resolvida;
   }
 
