@@ -1,4 +1,5 @@
 /* Nauren RPG — Relógio de combate: tempo das Condições. Separado do nauren.mjs na 0.94.31. */
+import { naurenLimiaresNaturais } from "../regras/ataque.mjs";
 import { naurenKitJanela } from "./janelas-kit.mjs";
 import { NAUREN_CAMPOS_MODIFICADOR_OPCOES, naurenDefinirCaminhoProfundo, naurenInterpretarModificador, naurenItemCorrespondeAoAlvo, naurenPostarCard, naurenResolverPorNivel, naurenUsosExtrasPara, naurenUsosPassivaMax } from "../nauren.mjs";
 import "./ficha-ator.mjs";
@@ -646,11 +647,8 @@ class NaurenGrupoHelper {
   /** Limiares de Perjúrio/Graça para este ator: o do Grupo (definido pelo Mestre) ampliado pelas habilidades dele. */
   static limiares(actor) {
     const g = this.gruposAtivos()[0];
-    const basePerj = Number(g?.system?.limiarPerjurio) || 1, baseGraca = Number(g?.system?.limiarGraca) || 20;
-    return {
-      perjurioMax: basePerj + (actor?.system?.perjurioLimiarTotal ?? 0),
-      gracaMin: baseGraca - (actor?.system?.gracaLimiarTotal ?? 0)
-    };
+    return naurenLimiaresNaturais({ limiarPerjurioGrupo: g?.system?.limiarPerjurio, limiarGracaGrupo: g?.system?.limiarGraca,
+      perjurioLimiarTotal: actor?.system?.perjurioLimiarTotal ?? 0, gracaLimiarTotal: actor?.system?.gracaLimiarTotal ?? 0 });
   }
 
   static async notificarRolagem(actor, face, tipo) {

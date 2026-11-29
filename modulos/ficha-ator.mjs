@@ -2,6 +2,7 @@
 import { NAUREN_ATRIBUTOS_CLASSE_LIVRO, naurenPerfisSugestaoClasse, naurenMelhorDistribuicao, naurenFormatarNumero, naurenLerNumero, naurenItemValeAgora, ARMA_TIPOS, ATRIBUTOS_BONUS, CALCULO_DADOS_DESTINO_OPCOES, CALCULO_ESTAMINA_COMBATE_OPCOES, CALCULO_MANA_OPCOES, CALCULO_VIDA_OPCOES, MODOS_ROLAGEM, NAUREN_CAMPOS_ACIMA_AUTOMATICOS, NAUREN_CAMPOS_ACIMA_GERAIS, NAUREN_CAMPOS_ANALISE_CRIATIVA, NAUREN_CAMPOS_MODIFICADOR_OPCOES, NAUREN_FASE_MODIFICADOR, NAUREN_NOMES_ATRIBUTO_CURTO, NAUREN_PODEROSA_EFEITOS, NAUREN_QUERY_APLICAR_CONDICAO, NAUREN_QUERY_APLICAR_CONDICAO_ECO, NAUREN_QUERY_AREA_AO_CRIAR, NAUREN_QUERY_BESTA_INICIAL, NAUREN_QUERY_CRIAR_ITEM, NAUREN_QUERY_DANO_COLISAO, NAUREN_QUERY_DOMAR, NAUREN_QUERY_ITEM_MESTRE, NAUREN_QUERY_MANIPULAR, NAUREN_QUERY_REACAO_PRE_ATAQUE, NAUREN_REACAO_RESISTIR_OPCOES, NAUREN_REFERENCIA_FORMULAS, NAUREN_ROTULO_FASE_MODIFICADOR, NaurenBarrasEditor, NaurenConcessaoHelper, NaurenCriadorMonstro, NaurenGrupoHelper, NaurenHudCombate, NaurenHudRecursosEditor, NaurenProgressaoHelper, RECURSOS_ALVO, USOS_RESET_LABEL, USOS_RESET_POR_COMBATE, naurenAbrirBorda, naurenAbrirConstrucaoPorAcao, naurenAbrirEnquadramento, naurenAcaoEhCura, naurenAcaoEhGolpe, naurenAcaoSemCustoEstaminaMana, naurenAgindoForaDoTurno, naurenAjusteCriticoDoGrupo, naurenAjusteCustoManaMagia, naurenAlcanceEmMetros, naurenAliadosAte, naurenAlvoDaRecarga, naurenAlvosSaoVelhos, naurenAncoraDuracaoAtual, naurenAnotarModsRecebidosNoCard, naurenAnotarNoRegistro, naurenApagarItensSeExistirem, naurenAplicarAcalanto, naurenAplicarEfeitoSimples, naurenAplicarPalavraComEscolha, naurenArmarPoderosa, naurenAtacouNoTurnoAtual, naurenAtualizarCondicaoPresenca, naurenAtualizarItemViaMestre, naurenAvaliarExpressaoSimples, naurenAvisarEstrelaDoArcoIris, naurenAvisarSeLinkBloqueado, naurenBandoCfg, naurenBandoChave, naurenBandoMembros, naurenBandoNoAlcance, naurenBeneficiosDoEstado, naurenBonusAcimaContra, naurenBordaPreviaDataUrl, naurenBordaPreviaDoAtor, naurenBotoesDeFormula, naurenBotoesDirecaoGrimorio, naurenBreakdownSimples, naurenBuscarMascotesDe, naurenCalcularEmpurrao, naurenCategoriaDaArma, naurenCategoriaEquipamento, naurenCelulasNaArea, naurenChaveEscopoRelogio, naurenChaveFlagSegura, naurenChecarCondicaoAoAtingirMax, naurenClamparRecursosAoMaximo, naurenCombatenteEhDoAtor, naurenCompensacoesContraOrigem, naurenConcederPrioridadePeloCard, naurenConcederRecurso, naurenConcederRecursoAoAtacante, naurenCondicaoNegativa, naurenCondicoesAtivas, naurenCondicoesLigadasA, naurenCongelarNoNivel, naurenConsumirUsoDaHabilidade, naurenContarAliadosProximos, naurenContextoInvencoes, naurenCriarFrascoEspecial, naurenCriarInvocacoes, naurenCriarItemNoAtor, naurenCronometroNoDialog, naurenDescricaoParaChat, naurenDeslocarToken, naurenDiferencaDesfazer, naurenDispararEventoNoDono, naurenDisposicaoDoAtor, naurenEfeitoComSubst, naurenEhCondicaoModelo, naurenEhGolpeEspiritual, naurenEhItem, naurenEquipamentoGasta, NAUREN_CATEGORIAS_EQUIPAMENTO, naurenEmpurrarToken, naurenEquipamentoRecomendado, naurenEscalaPorCategoria, naurenEscolherCorDaPintura, naurenEscolherEfeitoPoderosa, naurenEscolherFrasco, naurenEscolherPeculiaridade, naurenEscolherPontoNoMapa, naurenEstiloEnquadramento, naurenEstresseDosAliados, naurenEstudoNoAlvo, naurenExecutarRecarga, naurenFaceD20, naurenFontesDeModificadores, naurenFormulaComTokensDoAtor, naurenFormulaParaTexto, naurenFotoCenaDesfazer, naurenFotografarModsRecebidos, naurenFrascoParaPacote, naurenGastarRecursoSimples, naurenGrimorio, naurenGuardarD20Roubado, naurenHandleQueryAreaAoCriar, naurenHandleQueryBestaInicial, naurenHandleQueryDanoColisao, naurenHandleQueryDomar, naurenHandleQueryItemMestre, naurenHandleQueryManipular, naurenHandleQueryReacaoPreAtaque, naurenHudAlvos, naurenIdentificadorTurnoAtual, naurenInterpretarModificador, naurenInterpretarModificadorComDado, naurenItemCorrespondeAoAlvo, naurenItemEhDoProjeto, naurenItensDoProjetoPorNome, naurenLimiteOfensivoBase, naurenLimiteVagaDefesa, naurenLimparMeusAlvos, naurenMaisDadosPoderosa, naurenMapearStrings, naurenMarcarAlvosAgora, naurenMedirDistanciaBordas, naurenMestreDaMesa, naurenMetrosEmpurrao, naurenModsAcima, naurenMontarDescricao, naurenMontarSelecaoPrioridade, naurenMoverGrimorio, naurenMoverTokenPara, naurenMoverTokenViaMestre, naurenMovimentoSaldo, naurenMunicoesCompativeis, naurenNivelDeOrigemNaClasse, naurenNomeDeToken, naurenNomeDoRecurso, naurenNomeNormalizado, naurenNomeParaUuid, naurenNomeRecurso, naurenNotificarGanhoPerda, naurenOferecerAcovardar, naurenOferecerDestino, naurenOperarEntidade, naurenOperarEstudo, naurenOperarRecursoViaMestre, naurenOperarRegistroPrioridade, naurenOrdemListaMagias, naurenPersonagensEmCena, naurenPesoOfensivo, naurenPesoOfensivoEquipado, naurenPontoDentroDaRegiao, naurenPostarCard, naurenPostarDescricaoNoChat, naurenPreparacaoUsadas, naurenPrepararModificador, naurenPresosPorArmadilha, naurenPrioridadesGeradas, naurenProcessarFrascoNoAlvo, naurenProcessarGatilhos, naurenRaizDaEvolucao, naurenReacoesPagasDano, naurenReacoesPagasDefesa, naurenReaplicarUpgradesDeSubclasse, naurenRecarregarUsos, naurenReconciliarTodosOsItens, naurenReconjurarPendente, naurenRecursoDoAtor, naurenRecursoEstaTravado, naurenRegistrarAtaqueNoTurno, naurenRegistrarUsoTorre, naurenRegistroParaExport, naurenRegistroParaFicha, naurenRegraVagasDefesa, naurenRegrasExtras, naurenReordenarGrimorio, naurenResolverPorNivel, naurenResolverPorRank, naurenResolverPrioridade, naurenResolverSelf, naurenResolverSelfEmObjeto, naurenResolverTokenFormula, naurenResumoDaAcao, naurenRolagemAuditada, naurenRollToBreakdownText, naurenRotuloToken, naurenSincronizarCriativasDoLadino, naurenSincronizarGrimorio, naurenSincronizarRecursosCustom, naurenSomarEfeitoPermanente, naurenSubstituirTokensDeContexto, naurenTemEstado, naurenTempoReacao, naurenTextoFrascoEspecial, naurenTextoHistoricoDestino, naurenTextoModificador, naurenTextoRolagem, naurenTimeoutReacaoMs, naurenTipoAlcanceAdivinhado, naurenTipoAlcanceDaAcao, naurenTiposEstudoDoAtor, naurenTokenElegivelPorDisposicao, naurenTransferirRecursoDoAlvo, naurenTravaDaAcao, naurenUltimoAtacante, naurenUmaVezMarcar, naurenUmaVezRecusa, naurenUsoDisponivel, naurenUsosExtrasPara, naurenUsosPassivaMax, naurenUuidEhEsteToken, naurenUuidPorSeed, naurenVagaDefesa, naurenValorEstudo, resumoCondicao, resumoCor, resumoEfeito } from "../nauren.mjs";
 import { naurenDistanciasDosTipos } from "./movimento-tipos.mjs";
 import { naurenSimplificarFormulaDeDados } from "../regras/formulas.mjs";
+import { naurenBonusModoExtra, naurenContagemParaBonus, naurenCriticoMinimo, naurenDentroDaDeflexao, naurenDobrarDados, naurenEhCritico, naurenEhFalhaCritica, naurenFormulaComBonusModo, naurenFormulaD20, naurenIndiceDaRolagemUsada, naurenJuntarPartesAtaque, naurenLinhaModoExtra, naurenModoDaSoma, naurenNumeroModo, naurenSomaModo, naurenTipoNaturalExtremo } from "../regras/ataque.mjs";
 import { naurenAjustesDoDano, naurenCuraRecebida, naurenDanoAposPercentual, naurenDanoDireto, naurenDividirComEscudo } from "../regras/dano.mjs";
 import { naurenAspectosAntesDoAtaque, naurenOferecerMantis, naurenValorMarcaDoCacador } from "./cacador-espirito.mjs";
 import { naurenTirarDadosDaFormula } from "./poesia-ghurua.mjs";
@@ -253,21 +254,7 @@ async function naurenAdicionarItemNaFicha(actor, item) {
   return criados;
 }
 
-/** 0.94.11: número de Facilidades (+) / Dificuldades (−) de um modo ("vantagem"/"desvantagem"/"normal") ou de um contador. */
-function naurenNumeroModo(m) { return typeof m === "number" && Number.isFinite(m) ? m : (m === "vantagem" ? 1 : m === "desvantagem" ? -1 : 0); }
-/** Bônus das Facilidades/Dificuldades além da primeira: ±2 por extra (livro, Cap. I). 0 com uma só ou nenhuma. */
-function naurenBonusModoExtra(soma) {
-  const n = Math.abs(Math.trunc(Number(soma) || 0));
-  if (n < 2) return 0;
-  return Math.sign(soma) * 2 * (n - 1);
-}
-/** Linha do card/janela para o bônus acima (ex.: "Facilidade ×3: +4"). */
-function naurenLinhaModoExtra(soma) {
-  const b = naurenBonusModoExtra(soma);
-  if (!b) return null;
-  const n = Math.abs(Math.trunc(soma));
-  return { label: `${soma > 0 ? "Facilidade" : "Dificuldade"} ×${n} (${n - 1} a mais)`, value: `${b > 0 ? "+" : "−"}${Math.abs(b)}` };
-}
+// naurenNumeroModo / naurenBonusModoExtra / naurenLinhaModoExtra: regras/ataque.mjs (motor de regras).
 
 /**
  * 0.96: "Bônus de Dano -2, Bônus de Bloqueio +2" → selos [{texto:"Dano −2", tom:"ruim"}, {texto:"Bloqueio +2", tom:"bom"}].
@@ -4724,14 +4711,14 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
 
   /** Dobra a quantidade de cada dado de uma fórmula (para dano em acerto crítico). */
   _doubleDice(formula) {
-    return formula.replace(/(\d+)d(\d+)/gi, (m, n, f) => `${Number(n) * 2}d${f}`);
+    return naurenDobrarDados(formula);
   }
 
   /** Verifica se a rolagem usada (considerando vantagem/dificuldade) foi um acerto crítico. "ajuste" (opcional) desloca o Crítico Mínimo só pra esta checagem (ver campoAcao > critMinAjuste; negativo = mais fácil critar). */
   _isCrit(d20Result, ajuste = 0) {
     if (!d20Result) return false;
     const face = this._getD20Face(d20Result.rolls[d20Result.usedIndex]);
-    return face !== null && face >= ((this.actor.system.critMinTotal ?? 20) + ajuste - naurenAjusteCriticoDoGrupo(this.actor).valor);
+    return naurenEhCritico(face, naurenCriticoMinimo(this.actor.system.critMinTotal, ajuste, naurenAjusteCriticoDoGrupo(this.actor).valor));
   }
 
   /**
@@ -4765,18 +4752,16 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     // 0.94.11: Facilidades/Dificuldades além da primeira viram ±2 no teste (livro, Cap. I).
     // Com o modo escolhido no popup, as extras só valem se ele for o mesmo lado do automático.
     {
-      const somaAuto = this._somaModo(tipoRolagem, modoExtra, tipoItem);
-      const n = !modoTravado ? somaAuto
-        : (modoTravado === "vantagem" && somaAuto > 1) || (modoTravado === "desvantagem" && somaAuto < -1) ? somaAuto : 0;
+      const n = naurenContagemParaBonus(this._somaModo(tipoRolagem, modoExtra, tipoItem), modoTravado);
       const bonusExtra = naurenBonusModoExtra(n);
       if (bonusExtra) {
-        extraFormula = `${extraFormula ? `${extraFormula} ` : ""}${bonusExtra > 0 ? `${extraFormula ? "+ " : ""}${bonusExtra}` : `- ${-bonusExtra}`}`;
+        extraFormula = naurenFormulaComBonusModo(extraFormula, bonusExtra);
         const linha = naurenLinhaModoExtra(n);
         if (destino) { destino.bonusLinhas = Array.isArray(destino.bonusLinhas) ? destino.bonusLinhas : []; destino.bonusLinhas.push(linha); }
         this._ultimaLinhaModoExtra = linha;
       } else this._ultimaLinhaModoExtra = null;
     }
-    const juntar = f => `1d20${f ? (/^\s*-/.test(f) ? ` ${f.trim()}` : ` + ${f}`) : ""}`;
+    const juntar = naurenFormulaD20;
     if (modoTravado) {
       const formulaTravada = juntar(extraFormula);
       if (modoTravado === "normal") {
@@ -4791,9 +4776,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
         await game.dice3d.showForRoll(rollA, game.user, true);
         await game.dice3d.showForRoll(rollB, game.user, true);
       }
-      const usedIndex = modoTravado === "vantagem"
-        ? (rollA.total >= rollB.total ? 0 : 1)
-        : (rollA.total <= rollB.total ? 0 : 1);
+      const usedIndex = naurenIndiceDaRolagemUsada(modoTravado, rollA.total, rollB.total);
       const resultado = { mode: modoTravado, rolls: [rollA, rollB], usedIndex };
       return await this._finalizarD20(resultado, destino);
     }
@@ -4807,7 +4790,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     // "vantagemAtaque" tem esse bucket separado (ver prepareDerivedData),
     // então só entra aqui pra "tipoRolagem === 'ataque'" e quando quem
     // chamou sabe (e passou) o tipo do item sendo usado agora.
-    const mode = somado > 0 ? "vantagem" : somado < 0 ? "desvantagem" : "normal";
+    const mode = naurenModoDaSoma(somado);
     const formula = juntar(extraFormula);
 
     const rollA = await new Roll(formula).evaluate();
@@ -4822,9 +4805,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
       await game.dice3d.showForRoll(rollA, game.user, true);
       await game.dice3d.showForRoll(rollB, game.user, true);
     }
-    const usedIndex = mode === "vantagem"
-      ? (rollA.total >= rollB.total ? 0 : 1)
-      : (rollA.total <= rollB.total ? 0 : 1);
+    const usedIndex = naurenIndiceDaRolagemUsada(mode, rollA.total, rollB.total);
     const resultado = { mode, rolls: [rollA, rollB], usedIndex };
     return await this._finalizarD20(resultado, destino);
   }
@@ -4879,15 +4860,11 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
   }
 
   _calcularModoEfetivo(tipoRolagem = null, modoExtra = "normal", tipoItem = null) {
-    const somado = this._somaModo(tipoRolagem, modoExtra, tipoItem);
-    return somado > 0 ? "vantagem" : somado < 0 ? "desvantagem" : "normal";
+    return naurenModoDaSoma(this._somaModo(tipoRolagem, modoExtra, tipoItem));
   }
   /** 0.94.11: quantas Facilidades (+) / Dificuldades (−) esta rolagem tem: opção da ficha + Condições/Efeitos + tipo de item + o que vem de fora (alvo). */
   _somaModo(tipoRolagem = null, modoExtra = "normal", tipoItem = null) {
-    const sys = this.actor.system, cont = sys.vantagemContagem ?? {};
-    const porTipo = { ataque: cont.ataque ?? naurenNumeroModo(sys.vantagemAtaqueModo), esquiva: cont.esquiva ?? naurenNumeroModo(sys.vantagemEsquivaModo), teste: cont.teste ?? naurenNumeroModo(sys.vantagemTesteModo) }[tipoRolagem] ?? 0;
-    const porItem = (tipoRolagem === "ataque" && tipoItem) ? (cont.porTipoItem?.[tipoItem] ?? naurenNumeroModo(sys.vantagemAtaqueModoPorTipoItem?.[tipoItem])) : 0;
-    return naurenNumeroModo(sys.modoRolagem || "normal") + porTipo + porItem + naurenNumeroModo(modoExtra);
+    return naurenSomaModo(this.actor.system, tipoRolagem, modoExtra, tipoItem);
   }
 
 
@@ -4902,9 +4879,8 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     // Faixas ajustáveis (ver "perjurioLimiarTotal"/"gracaLimiarTotal",
     // ex: Traumatizado alarga o Perjúrio pra "1 e 2") - 0 (padrão) volta
     // ao comportamento de sempre, só o 1/20 exato.
-    const { perjurioMax, gracaMin } = NaurenGrupoHelper.limiares(this.actor);
-    if (face > perjurioMax && face < gracaMin) return;
-    const tipo = face <= perjurioMax ? "perjurio" : "graca";
+    const tipo = naurenTipoNaturalExtremo(face, NaurenGrupoHelper.limiares(this.actor));
+    if (!tipo) return;
     NaurenGrupoHelper.notificarRolagem(this.actor, face, tipo).catch(err => console.warn("Nauren RPG | Falha ao notificar Grupo de Jogadores.", err));
   }
 
@@ -4924,14 +4900,14 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
   /** Monta as caixas de d20 (usado tanto pro resultado principal quanto pra cada "extra"). */
   /** Monta as caixas de d20 (usado tanto pro resultado principal quanto pra cada "extra"). "ajusteCritico" (opcional) desloca o Crítico Mínimo só pra esta rolagem (ver campoAcao > critMinAjuste). */
   _buildD20Boxes(d20Result, ajusteCritico = 0) {
-    const critMin = (this.actor.system.critMinTotal ?? 20) + ajusteCritico - naurenAjusteCriticoDoGrupo(this.actor).valor;
+    const critMin = naurenCriticoMinimo(this.actor.system.critMinTotal, ajusteCritico, naurenAjusteCriticoDoGrupo(this.actor).valor);
     const critFailMax = this.actor.system.critFailMaxTotal ?? 1;
     const isAdvDis = d20Result && d20Result.mode !== "normal";
     const d20Boxes = (d20Result?.rolls ?? []).map((roll, i) => {
       const face = this._getD20Face(roll);
       const used = !isAdvDis || i === d20Result.usedIndex;
-      const isCrit = used && face !== null && face >= critMin;
-      const isFumble = !isCrit && used && face !== null && face <= critFailMax;
+      const isCrit = used && naurenEhCritico(face, critMin);
+      const isFumble = used && naurenEhFalhaCritica(face, critFailMax, isCrit);
       const classes = [];
       if (isCrit) classes.push("nrc-crit");
       else if (isFumble) classes.push("nrc-fumble");
@@ -5795,8 +5771,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     if (bonusAtaqueCondicional) breakdown.push({ label: fontesAtaqueCond.length ? `Contra o alvo (${fontesAtaqueCond.join(", ")})` : "Bônus Condicional ao Alvo", value: String(bonusAtaqueCondicional) });
 
     // Sem atributo de ataque (ex.: Arma de Fogo do Inventor): não mostra "+ 0" quando há outro bônus.
-    const partesF = partes.length > 1 && String(partes[0]) === "0" ? partes.slice(1) : partes;
-    return { formula: partesF.join(" + "), breakdown, modoDoAlvo };
+    return { formula: naurenJuntarPartesAtaque(partes), breakdown, modoDoAlvo };
   }
 
   async _rolarAtaqueDaAcao(acao, localBonus, rankAtual = 0, modoTravado = null, tipoItem = null, deltaExtra = 0) {
@@ -14942,7 +14917,7 @@ class NaurenAlvoHelper {
         if (temEstReacao && !p.critico) {
           const segura = ataqueP <= bloqueio;
           const limiarP = Number(actor.system.limiarDeflexaoTotal ?? 0) + (Number(p.ajusteLimiarDeflexaoAtacante) || 0);
-          const deflete = p.atacanteTokenUuid && Math.abs(ataqueP - bloqueio) <= limiarP;
+          const deflete = p.atacanteTokenUuid && naurenDentroDaDeflexao(ataqueP, bloqueio, limiarP);
           opcoes.push(NK.naurenKitOpcao({ campo: "reacaoDano", valor: "bloquear", nome: "Bloquear", custo: "1 Estamina", fraco: !segura && !deflete,
             extraAttr: deflete ? dd(0, "Deflexão no Bloqueio", false) : segura ? dd(Number(p.danoMinimo) || 0, "bloqueando: só o dano mínimo", false) : dd(danoP, "o Bloqueio não segura"),
             desc: `Seu Bloqueio é <b>${bloqueio}</b> (Defesa + Vitalidade${bloqueioDetalhe ? ` · ${escP(bloqueioDetalhe.replace(/^\s*\((.*)\)\s*$/, "$1"))}` : ""}${NaurenAlvoHelper._fontesDefesaTexto(actor, "bloqueio") ? ` · inclui ${escP(NaurenAlvoHelper._fontesDefesaTexto(actor, "bloqueio"))}` : ""}). ${deflete ? `Contra ${ataqueP}: <b>Deflexão</b> — o ataque falha, não causa dano e ${escP(p.atacante ?? "quem atacou")} perde 1 Estamina e fica Caído.` : segura ? `Contra ${ataqueP} <b>segura</b>: você leva só o dano mínimo e o ataque conta como falha.` : `Contra ${ataqueP} <b>não segura</b>: você leva o dano igual.`}`,
@@ -15401,7 +15376,7 @@ class NaurenAlvoHelper {
       try { const tB = p.atacanteTokenUuid ? fromUuidSync(p.atacanteTokenUuid) : null; atacanteLimB = tB?.actor ?? null; } catch (err) { atacanteLimB = null; }
       const limiarB = (actor.system.limiarDeflexaoTotal ?? 0) + (p.ajusteLimiarDeflexaoAtacante || 0) + naurenBonusAcimaContra(actor, atacanteLimB, "limiarDeflexao").total;
       const difB = Math.abs((p.ataqueTotal ?? 0) - bloqueio);
-      if (!p.critico && !p.falhaCritica && p.atacanteTokenUuid && difB <= limiarB) {
+      if (!p.critico && !p.falhaCritica && p.atacanteTokenUuid && naurenDentroDaDeflexao(p.ataqueTotal ?? 0, bloqueio, limiarB)) {
         danoFinal = 0;
         evitouCompletamente = true;
         texto = `Deflexão no Bloqueio! Bloqueio ${bloqueio} x ${p.ataqueTotal} do ataque (${difB === 0 ? "empate" : `diferença ${difB}, Limiar ${limiarB}`}) - o ataque falhou e não causa dano.`;
@@ -15575,7 +15550,7 @@ class NaurenAlvoHelper {
           const acimaLimiarCA = naurenBonusAcimaContra(actor, atacanteLim, "limiarDeflexao").total;
           const limiar = (actor.system.limiarDeflexaoTotal ?? 0) + (escolhasContraAtaque.ajusteLimiarDeflexao || 0) + (p.ajusteLimiarDeflexaoAtacante || 0) + acimaLimiarCA;
           const diferenca = Math.abs(totalTeste - (p.ataqueTotal ?? 0));
-          const ehDeflexao = diferenca <= limiar && !p.critico; // Deflexão não anula um acerto crítico
+          const ehDeflexao = naurenDentroDaDeflexao(totalTeste, p.ataqueTotal ?? 0, limiar) && !p.critico; // Deflexão não anula um acerto crítico
           const ehCritico = sheet._isCrit(d20Result);
 
           // Soma o dano de todos os blocos de Dano da Ação escolhida (a

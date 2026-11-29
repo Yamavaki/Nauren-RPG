@@ -30,3 +30,9 @@ Novo também: `tools/eslint.config.mjs`. O empacotamento barra o zip se houver v
 - Teste `36-regras-ficha`: 13 fichas de mentira (personagens, monstros, Bando, Condições, Pigmentos, Inventor, Estilo das Marés, Sem Mana...) dão **exatamente** o mesmo resultado de antes em todos os campos; mais casos do livro.
 
 **Testar no Foundry:** abrir 2–3 fichas de personagem e de monstro já prontas e conferir que os números não mudaram (Atributos, Espírito, Vitalidade, PdA/PdM, Vida/Mana/Estamina, Defesa, Movimento, crítico); passar o mouse nos tooltips de bônus; ligar/desligar um Efeito; uma Condição acumulável (Veneno/Fragmentado); Estresse 1+; equipar/desequipar armadura.
+
+## 0.125.3 — Fase 4: teste de d20 (`regras/ataque.mjs`)
+- Facilidade/Dificuldade (soma, anulação, ±2 por extra, modo escolhido na janela), qual das duas rolagens vale, Crítico Mínimo (ficha + Ação − Grupo), crítico e falha crítica, dobrar dados no crítico, faixas de Graça do Destinado/Perjúrio do Acaso e Deflexão (Bloqueio, Contra-Ataque e a janela de reação) saíram da ficha para o motor.
+- Teste `37-regras-ataque`: 4.000 casos comparados com as contas antigas + casos do livro.
+
+**Testar no Foundry:** ataque normal, com Facilidade, com Dificuldade e com Facilidade ×2 (+2 no card); um crítico (dano dobrado) e uma falha crítica; Bloquear com empate (Deflexão) e Contra-Atacar dentro do Limiar; um 1 natural e um 20 natural com Grupo de Jogadores (ponto de Perjúrio/Graça).
