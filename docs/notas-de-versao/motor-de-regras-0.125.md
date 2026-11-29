@@ -73,3 +73,8 @@ Novo também: `tools/eslint.config.mjs`. O empacotamento barra o zip se houver v
 - Barrinha do Mestre em cima da nota (girar, alfinete, categoria, esconder, editar, lixeira): sumia no vão entre a nota e ela ao descer o mouse. Agora fica logo abaixo da nota, com uma "ponte" invisível cobrindo o vão, e espera 0,6 s antes de sumir.
 
 **Testar no Foundry:** num cartaz de Recompensa, escrever um detalhe com nome grande e ver no quadro; passar o mouse numa nota, descer até a lixeira e apagar.
+
+## 0.125.9 — Ficha não volta para cima ao editar
+- Ao mudar um campo dentro de uma seção que abre e fecha (ex.: "Bônus manuais" na aba Opções), a ficha se redesenhava com a seção fechada, encolhia e a rolagem caía para cima. Agora as seções abertas continuam abertas e a rolagem fica onde estava.
+
+**Testar no Foundry:** aba Opções → abrir "Bônus manuais" → rolar até "Vida máxima (extra)" → mudar o valor e sair do campo: a seção continua aberta e a ficha não sobe.

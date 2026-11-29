@@ -343,6 +343,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
   #scrollLayout = 0;
   #condicoesAbertas = false;
   #scrollColuna = 0;
+  #detalhesAbertos = new Set(); // 0.125.8: quais <details> da ficha estão abertos (sobrevive ao re-render)
   #scrollSheetBody = 0; // guarda a posição de rolagem de .sheet-body entre renders - o mecanismo nativo "scrollable" da V2 não estava restaurando corretamente pra um seletor aninhado (só funciona bem pro elemento raiz da PART inteira)
   // Modo Jogo (padrão) mostra só o valor FINAL já calculado (base + bônus/
   // efeitos/pigmentos) de Estamina/Defesa/Movimento/Atributos, num quadrado
@@ -2517,6 +2518,13 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
   }
 
   _ligarScrollSheetBody() {
+    // 0.125.8: seções que abrem e fecham (<details>, ex.: "Bônus manuais") continuam abertas depois de editar um campo.
+    // Sem isso a seção fechava no re-render, a ficha encolhia e a rolagem "voltava para cima". Tem que vir ANTES da rolagem.
+    this.element.querySelectorAll('.nauren-sheet details').forEach((d, i) => {
+      const chave = `${d.className}#${i}`;
+      if (this.#detalhesAbertos.has(chave)) d.open = true;
+      d.addEventListener('toggle', () => { if (d.open) this.#detalhesAbertos.add(chave); else this.#detalhesAbertos.delete(chave); });
+    });
     // 0.93.2: a coluna da direita rola inteira (o cabeçalho sobe, as abas ficam grudadas no topo).
     const rolavel = this.element.querySelector('.main-content') ?? this.element.querySelector('.sheet-body');
     if (!rolavel) return;
