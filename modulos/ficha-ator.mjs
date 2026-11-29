@@ -7114,258 +7114,16 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
       }
     }
 
-    // Conjuração Poderosa (Mago, versão do Felipe - 0.91): a Ação "Conjuração Poderosa"
-    // escolhe UM efeito e o guarda numa Condição; a PRÓXIMA magia conjurada aplica
-    // todos os efeitos guardados (podem repetir) e a Condição sai. Nada de "duas magias
-    // fundidas" nem custo ×2. Os bônus próprios de cada magia "em Conjuração Poderosa"
-    // (dano máximo, dobrar dados/acúmulos, alcance da arma...) valem com 1+ efeito armado.
-    this.#poderosaAtual = null;
-    this.#poderosaEscolhaAtual = null;
-    if (acao.usaConjuracaoPoderosa) {
-      const escolhaP = await naurenEscolherEfeitoPoderosa(this.actor);
-      if (!escolhaP) return;
-      this.#poderosaEscolhaAtual = escolhaP;
-      // Páginas em Chamas: a 1ª Conjuração Poderosa do combate não custa PdE.
-      if (game.combat?.started && this.actor.items.some(i => i.type === "habilidade" && naurenEhItem(i, "Páginas em Chamas") && i.system.ativo !== false)
-          && this.actor.getFlag("nauren", "paginasEmChamas") !== game.combat.id) {
-        // A marca de "já usou" só é gravada depois de pagar (ao armar): cancelar não gasta o uso grátis.
-        acao = { ...acao, custoEstamina: 0, _paginasEmChamasGratis: true };
-        this.#efeitosEmAtaquesAtual.push({ label: "Páginas em Chamas", value: "sem custo de PdE", breakdown: "1ª Conjuração Poderosa do combate" });
-      }
-    }
-    let condPoderosaIdLocal = null; // cópia local: uma Ação aninhada (gatilho) não apaga a referência
-    const condPoderosa = item.type === "magia" ? this.actor.items.find(i => i.type === "condicao" && Array.isArray(i.getFlag("nauren", "poderosaEfeitos")) && i.getFlag("nauren", "poderosaEfeitos").length) : null;
-    if (condPoderosa) {
-      // Se alguém tirou acúmulos da Condição à mão, valem só os primeiros N efeitos.
-      const efeitosP = condPoderosa.getFlag("nauren", "poderosaEfeitos").slice(0, Math.max(1, condPoderosa.system.acumulos ?? 1));
-      const qtd = id => efeitosP.filter(e => e === id).length;
-      const linhasP = [];
-      acao = { ...acao, _conjuracaoPoderosa: true };
-      this.#poderosaAtual = { condId: condPoderosa.id, efeitos: efeitosP, acertoExtra: 0 };
-      condPoderosaIdLocal = condPoderosa.id;
-      // 1) +1 dado de dano por efeito (do mesmo tipo do maior dado da magia).
-      if (qtd("dado")) {
-        const temDado = (acao.danos ?? []).some(b => /\d*d\d+/i.test(String(b.formula ?? ""))) || /\d*d\d+/i.test(String(acao.armaConjuradaFormula ?? ""));
-        if (temDado) {
-          // Aplicado mais abaixo, DEPOIS das camadas de Subclasse e de qualquer
-          // habilidade que mude o dado da magia: o dado extra sai do tipo final.
-          acao = { ...acao, _poderosaDados: qtd("dado"), _poderosaNBlocos: (acao.danos ?? []).length };
-          linhasP.push(`+${qtd("dado")} dado(s) de dano (do tipo final da magia)`);
-        } else linhasP.push("dados: a magia não tem dado de dano");
-      }
-      // 2) +1 no recurso para resistir, por efeito.
-      if (qtd("recurso")) {
-        const n = qtd("recurso");
-        const somar = v => { const t = String(v ?? "").trim(); const num = Number(t); return t === "" ? t : Number.isFinite(num) ? String(num + n) : `(${t})+${n}`; };
-        const temResistCond = (acao.condicoesAplicadas ?? []).some(c => c.ativo && c.perguntarParaEvitar);
-        const temResistArea = String(acao.templatePersistenteResistirEstamina ?? "").trim() !== "";
-        const temResistNova = false; // (condições novas de Subclasse recebem o +N mais abaixo, depois das camadas)
-        if (temResistCond) {
-          acao = { ...acao, condicoesAplicadas: (acao.condicoesAplicadas ?? []).map(c => (c.ativo && c.perguntarParaEvitar) ? {
-            ...c, custoParaEvitarQuantidade: somar(c.custoParaEvitarQuantidade || "1"),
-            // a tabela "por rank" tem prioridade sobre o valor simples: soma nela também
-            custoParaEvitarQuantidadePorRank: (c.custoParaEvitarQuantidadePorRank ?? []).map(r => ({ ...r, quantidade: r.quantidade === "" ? r.quantidade : somar(r.quantidade) })),
-            ...(c.custoParaEvitarRecursoAlternativo ? { custoParaEvitarQuantidadeAlternativo: somar(c.custoParaEvitarQuantidadeAlternativo || "1") } : {})
-          } : c) };
-        }
-        if (temResistArea) acao = { ...acao, templatePersistenteResistirEstamina: somar(acao.templatePersistenteResistirEstamina) };
-        acao = { ...acao, _poderosaRecurso: n, _poderosaNCond: (acao.condicoesAplicadas ?? []).length };
-        if (temResistCond || temResistArea || temResistNova) linhasP.push(`+${n} para resistir`);
-        else linhasP.push("resistir: a magia não pede recurso para resistir");
-      }
-      // 3) +3 m de alcance por efeito.
-      if (qtd("alcance")) {
-        // Só alcance em metros ("12m"); "pessoal (raio 8m)" não é alcance.
-        const m = /^\s*\d/.test(String(acao.alcance ?? "")) ? String(acao.alcance).match(/\d+([.,]\d+)?/) : null;
-        if (m) {
-          const atual = parseFloat(m[0].replace(",", "."));
-          acao = { ...acao, alcance: String(acao.alcance).replace(/\d+([.,]\d+)?/, String(atual + 3 * qtd("alcance"))) };
-          linhasP.push(`alcance +${3 * qtd("alcance")}m`);
-        } else linhasP.push("alcance: a magia não tem alcance em metros");
-      }
-      // 4) +2 m de raio por efeito (só área de raio).
-      if (qtd("raio")) {
-        if (acao.usaTemplate && (acao.templateTipo || "circle") === "circle") {
-          acao = { ...acao, templateTamanho: (parseFloat(acao.templateTamanho) || 0) + 2 * qtd("raio") };
-          linhasP.push(`raio +${2 * qtd("raio")}m`);
-        } else linhasP.push("raio: a magia não tem área de raio");
-      }
-      // 5) Facilidade no ataque; repetido, +2 no teste por repetição.
-      if (qtd("facilidade")) {
-        if (acao.ehAtaque) {
-          acao = { ...acao, condensarFacilidade: true };
-          this.#poderosaAtual.acertoExtra = 2 * (qtd("facilidade") - 1);
-          linhasP.push(`Facilidade no ataque${qtd("facilidade") > 1 ? ` +${2 * (qtd("facilidade") - 1)}` : ""}`);
-        } else linhasP.push("Facilidade: a magia não tem teste de ataque");
-      }
-      // Bônus próprios desta magia "em Conjuração Poderosa" (texto da magia).
-      if (acao.condensarDobraAcumulos) {
-        acao = { ...acao, condicoesAplicadas: (acao.condicoesAplicadas ?? []).map(c => c.ativo ? { ...c, acumulos: (Number(c.acumulos) || 0) * 2 } : c) };
-        linhasP.push("acúmulos dobrados (desta magia)");
-      }
-      if (acao.condensarDobraDanoDado) {
-        acao = { ...acao, danos: (acao.danos ?? []).map(bloco => ({ ...bloco, formula: this._dobrarQuantidadeDeDados(bloco.formula) })) };
-        if (acao.usaConjurarArma && acao.armaConjuradaFormula) acao = { ...acao, armaConjuradaFormula: this._dobrarQuantidadeDeDados(acao.armaConjuradaFormula) };
-        linhasP.push("dados dobrados (desta magia)");
-      }
-      if (acao.condensarAlcanceExtraMetros) {
-        if (acao.usaConjurarArma && acao.armaConjuradaAlcance) {
-          const mA = String(acao.armaConjuradaAlcance).match(/\d+([.,]\d+)?/);
-          const nA = mA ? parseFloat(mA[0].replace(",", ".")) : 0;
-          acao = { ...acao, armaConjuradaAlcance: String(acao.armaConjuradaAlcance).replace(/\d+([.,]\d+)?/, String(nA + acao.condensarAlcanceExtraMetros)) };
-        } else {
-          const mB = String(acao.alcance).match(/\d+([.,]\d+)?/);
-          const nB = mB ? parseFloat(mB[0].replace(",", ".")) : 0;
-          acao = { ...acao, alcance: String(acao.alcance).replace(/\d+([.,]\d+)?/, String(nB + acao.condensarAlcanceExtraMetros)) };
-        }
-        linhasP.push(`+${acao.condensarAlcanceExtraMetros}m (desta magia)`);
-      }
-      if (acao.condensarSustentarSemCusto) acao = { ...acao, condensarSustentarSemCustoAtivo: true };
-      if (acao.danoMaximoEmPoderosa) linhasP.push("dano máximo (desta magia)");
-      const modsPoderosa = (acao.condensarModificadores ?? []).filter(m => m.campo && m.valor !== "");
-      if (modsPoderosa.length) {
-        const mods = modsPoderosa.map(m => ({
-          campoRelativo: m.campo, modo: m.modo || "somar", valor: m.valor,
-          fase: NAUREN_FASE_MODIFICADOR[m.modo || "somar"] ?? 3, prioridade: 0,
-          origemNome: "Conjuração Poderosa", origemRank: 0
-        })).sort((x, y) => x.fase - y.fase);
-        const { acao: ajustada, aplicados } = this._aplicarModificadoresExternos(acao, mods);
-        acao = ajustada;
-        this.#modificadoresExternosAplicadosAtual = [...this.#modificadoresExternosAplicadosAtual, ...aplicados];
-      }
-      this.#efeitosEmAtaquesAtual.push({ label: "Conjuração Poderosa", value: linhasP.join(" • ") || "—", breakdown: `${efeitosP.length} efeito(s) armado(s): ${efeitosP.map(e => NAUREN_PODEROSA_EFEITOS[e]?.nome ?? e).join(", ")} • a Condição sai depois desta magia` });
-    }
-
-    // Penitência (Sacerdote - ver "ehMagiaDeSacerdote"/campoAcao >
-    // usaPenitencia) - resolvido no MESMO ponto que Condensar Magia
-    // acima (mesmo motivo: cancelar precisa abortar tudo sem gastar
-    // nada, e "Evitar" que falha aborta a Magia por completo, sem
-    // nenhum efeito, mesmo já tendo custado Estamina/Mana - o
-    // manual descreve isso como "a magia falha", não "a magia não
-    // sai do zero"). "Aceitar" marca a Ação (cópia local, nunca o
-    // documento salvo) com os dados de bônus já resolvidos por rank,
-    // pra o bloco de Buff de Conjuração/Penitência mais abaixo somar
-    // em localBonus junto com qualquer outro bônus.
-    let danoPenitenciaAgora = 0;
-    if (item.type === "magia" && item.system.ehMagiaDeSacerdote && acao.usaPenitencia && !this._acaoGratis?.semPenitencia) {
-      const bonusSemSofrer = !!this._acaoGratis?.bonusPenitencia;
-      const escolhaPenitencia = bonusSemSofrer ? "aceitar" : await this._popupPenitencia(item, acao);
-      if (!this._acaoGratis) this._penitenciaDestaExecucao = escolhaPenitencia;
-      if (!escolhaPenitencia) return; // fechou sem escolher - aborta, nada foi gasto ainda
-      if (escolhaPenitencia === "evitar") {
-        const { falhou } = await this._rolarTesteFalhaEscalonado(
-          acao.penitenciaTesteDado, acao.penitenciaTesteContadorRecurso, true,
-          "A Magia falha!", `${item.name} — Evitar a Penitência`, { zerarAoFalhar: acao.penitenciaFalhaZeraRisco !== false }
-        );
-        if (falhou) {
-          this._penitenciaDestaExecucao = undefined;
-          // A magia falha: sem nenhum efeito e sem gastar Estamina nem Mana.
-          return;
-        }
-      } else if (escolhaPenitencia === "aceitar") {
-        // Custo (dano verdadeiro/Estresse "em você mesmo") - mesmo
-        // caminho de Custo de Recurso Próprio (vida desconta direto,
-        // sem Redução de Dano nem Escudo). Bug real corrigido: antes só
-        // notificava um texto simples ("perdeu 4 de Vida"), sem NENHUM
-        // dado visível - agora rola de verdade (com dice3d e
-        // breakdown), igual qualquer outra rolagem do sistema, e a
-        // linha entra no MESMO card final desta Ação (não uma
-        // notificação solta separada).
-        penitenciaLinhasResumo.push({ label: "Penitência", value: bonusSemSofrer ? `Bônus de penitência (${this._acaoGratis.fonte}), sem sofrer` : "Aceitou" });
-        // Provação do Entrelaço: aceitar quebra a sequência "consecutiva sem penitência" - o risco volta a 1.
-        const idRisco = acao.penitenciaTesteContadorRecurso?.startsWith("recursoCustom:") ? acao.penitenciaTesteContadorRecurso.slice(14) : null;
-        if (idRisco && !bonusSemSofrer) {
-          const lista = foundry.utils.deepClone(this.actor.system.recursosCustom ?? []);
-          const rr = lista.find(x => x.id === idRisco);
-          if (rr && (rr.valor ?? 0) !== 0) { rr.valor = 0; await this.actor.update({ "system.recursosCustom": lista }); }
-        }
-        if (acao.penitenciaCustoRecurso && acao.penitenciaCustoQuantidade && !bonusSemSofrer) {
-          const rollPenitencia = await new Roll(String(acao.penitenciaCustoQuantidade)).evaluate();
-          if (game.dice3d) await game.dice3d.showForRoll(rollPenitencia, game.user, true);
-          const quantidadePenitencia = rollPenitencia.total;
-          if (acao.penitenciaCustoRecurso === "vida") danoPenitenciaAgora = Math.max(0, quantidadePenitencia);
-          if (quantidadePenitencia > 0) {
-            await NaurenAlvoHelper._aplicarRecursoNoAlvo(this.actor, acao.penitenciaCustoRecurso, quantidadePenitencia);
-            const rotuloCusto = naurenNomeDoRecurso(null, acao.penitenciaCustoRecurso);
-            penitenciaLinhasResumo.push({
-              label: `Sofreu (${rotuloCusto})`,
-              value: rollPenitencia.dice?.length ? `${naurenRollToBreakdownText(rollPenitencia)} = ${quantidadePenitencia}` : String(quantidadePenitencia)
-            });
-          }
-        }
-        const rankAtualPenitencia = this._rankEfetivo(item);
-        acao = {
-          ...acao,
-          penitenciaAceitaAgora: true,
-          penitenciaBonusDanoResolvido: this._resolverPorRank(acao.penitenciaBonusDanoDadoPorRank, rankAtualPenitencia) ?? acao.penitenciaBonusDanoDado,
-          penitenciaBonusCuraResolvido: this._resolverPorRank(acao.penitenciaBonusCuraDadoPorRank, rankAtualPenitencia) ?? acao.penitenciaBonusCuraDado
-        };
-        // Dobra o custo (Estamina/Mana) desta MESMA Ação (ex: Redemptio -
-        // "dobrar o custo: 6 Estamina, 10 Mana") - some ANTES do
-        // desconto normal de custo mais abaixo em _executarAcao.
-        if (acao.penitenciaDobraCustoPrincipal) {
-          acao = { ...acao, custoEstamina: (acao.custoEstamina || 0) * 2, custoMana: (acao.custoMana || 0) * 2 };
-        }
-        // Dobra os acúmulos de Condições Aplicadas (mesmo padrão de
-        // condensarDobraAcumulos, ver Condensar Magia) - ex: Redemptio,
-        // "-3/-6 Vida Máxima permanente" como 1/2 acúmulos de uma
-        // Condição "-3 por acúmulo".
-        if (acao.penitenciaDobraCondicoesAcumulos) {
-          acao = { ...acao, condicoesAplicadas: (acao.condicoesAplicadas ?? []).map(c => c.ativo ? { ...c, acumulos: (Number(c.acumulos) || 0) * 2 } : c) };
-        }
-        // Dobra os Gastos de Recurso do alvo (ex: Benedictio, "concede 2
-        // Dados de Destino em vez de 1").
-        if (acao.penitenciaDobraGastosRecurso) {
-          acao = { ...acao, gastosRecurso: (acao.gastosRecurso ?? []).map(g => g.ativo ? { ...g, quantidade: `(${g.quantidade || "0"})*2` } : g) };
-        }
-        // Muda o Modo de Alvo pra "área" (ex: Fortitudo - "se estende a
-        // todos os aliados num raio de 6 metros" em vez de 1 aliado
-        // escolhido) - troca ANTES de _resolverAlvosDaAcao rodar mais
-        // abaixo, então o próprio fluxo normal de área (colocar o
-        // Template, coletar os tokens dentro) já funciona sozinho.
-        // "penitenciaAreaFiltroDisposicao" viaja separado (não é campo
-        // de acao) pro filtro extra em _resolverAlvosDaAcao mais
-        // abaixo, já que Modo de Alvo "área" normal não filtra
-        // disposição sozinho (afeta todo mundo na área, sem distinção -
-        // correto pra dano em área, mas não pra um buff só de aliados).
-        if (acao.penitenciaMudaParaArea) {
-          acao = {
-            ...acao, modoAlvo: "area", modoAlvoTravado: true, usaTemplate: true,
-            templateTipo: acao.penitenciaAreaTipo || "circle", templateTamanho: parseFloat(acao.penitenciaAreaTamanho) || 6,
-            penitenciaAreaFiltroDisposicaoAtivo: acao.penitenciaAreaDisposicao || "aliados",
-            areaExcluirEu: acao.areaExcluirEu || acao.penitenciaAreaExcluirEu
-          };
-        }
-        // Texto puramente narrativo (ver campoAcao > penitenciaTextoEfeitoNarrativo,
-        // ex: Condemnatio - "Este ataque não gera Prioridade") - sempre
-        // entra no card, mesmo sem nenhum bônus numérico configurado.
-        if (acao.penitenciaSemPrioridade) acao = { ...acao, naoGeraPrioridade: true, _semPrioridadeFonte: "Penitência" };
-        if (acao.penitenciaTextoEfeitoNarrativo) {
-          penitenciaLinhasResumo.push({ label: "Efeito", value: acao.penitenciaTextoEfeitoNarrativo });
-        }
-        // As camadas dos nós (ex.: Fortalecer a Palavra) só são aplicadas
-        // mais adiante; aqui lê o campo já considerando-as.
-        let tambemEmMim = acao.penitenciaTambemEmMim;
-        try {
-          const mods = this._coletarModificadoresExternos(item, idx);
-          if (mods?.length) tambemEmMim = !!this._aplicarModificadoresExternos(acao, mods).acao.penitenciaTambemEmMim;
-        } catch (err) { /* mantém o valor da Ação */ }
-        if (tambemEmMim) {
-          for (const c of (acao.condicoesAplicadas ?? []).filter(c => c.ativo && c.uuid)) {
-            const nomeEmMim = await NaurenAlvoHelper.aplicarCondicao(this.actor, c.uuid, Number(c.acumulos) || 1, null, c.copiarRankDoItem ? this._rankEfetivo(item) : 0).catch(() => null);
-            if (nomeEmMim) penitenciaLinhasResumo.push({ label: "Também em você", value: nomeEmMim });
-          }
-        }
-        // Gatilho por Evento dedicado (ver Estigmas do Milagre/Canonização,
-        // Sacerdote) - disparado exatamente quando a Penitência é de
-        // fato aceita, independente do tipo do item (magia/habilidade) -
-        // diferente de "useiMagia"/"useiHabilidade" (que só distinguem
-        // POR TIPO de item, nunca "usei com penitência especificamente").
-        if (!bonusSemSofrer) naurenProcessarGatilhos("penitenciaAceita", this.actor, { itemUsadoUuid: item.uuid, acaoNome: acao.nome, danoPenitencia: danoPenitenciaAgora })
-          .catch(err => console.warn("Nauren RPG | Falha ao processar gatilhos (penitência aceita).", err));
-      }
-    }
-
+    // Etapa própria: _etapaConjuracaoPoderosa.
+    const rEtapaConjuracaoPoderosa = await this._etapaConjuracaoPoderosa(item, acao);
+    if (!rEtapaConjuracaoPoderosa) return;
+    acao = rEtapaConjuracaoPoderosa.acao;
+    const { condPoderosaIdLocal } = rEtapaConjuracaoPoderosa;
+    // Etapa própria: _etapaPenitencia.
+    const rEtapaPenitencia = await this._etapaPenitencia(item, acao, idx, penitenciaLinhasResumo);
+    if (!rEtapaPenitencia) return;
+    acao = rEtapaPenitencia.acao;
+    const { danoPenitenciaAgora } = rEtapaPenitencia;
     // Conjurar Arma (ver campoAcao > usaConjurarArma, ex: Espada Lunar)
     // - resolvido DEPOIS de Condensar Magia acima, já que a arma
     // criada precisa refletir os ajustes de Conjuração Poderosa
@@ -8480,139 +8238,10 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
       }
     }
 
-    // Fase 6 (Rc): custos pagos com outro recurso (Condição/Efeito ativo).
-    let custoEstPagar = custoEst;
-    let custoManaPagar = custoManaReal;
-    if (item.type === "magia" && custoManaPagar > 0) {
-      const ajM = naurenAjusteCustoManaMagia(this.actor, item, acao, false);
-      if (ajM.linhas.length) {
-        const antesM = custoManaReal;
-        custoManaPagar = naurenCustoComAjuste(custoManaPagar, ajM);
-        this.#efeitosEmAtaquesAtual.push({ label: "Custo de Mana ajustado", value: `${antesM} → ${custoManaPagar}`, breakdown: ajM.linhas.join(", ") });
-      }
-    }
-    const pagamentosAlternativos = [];
-    // Fase 7: reduções de custo de Estamina por tipo de Ação.
-    const reducoesCusto = [];
-    // Preparação: as N primeiras Ações da 1ª rodada do combate saem sem Estamina.
-    if (game.combat?.started && game.combat.round === 1 && custoEstPagar > 0) {
-      const gratis = naurenAcoesGratisPrimeiraRodada(this.actor.items.filter(i => i.type === "habilidade" && i.system.ativo !== false && Number(i.system.acoesGratisPrimeiraRodada))
-        .map(i => ({ quantidade: i.system.acoesGratisPrimeiraRodada, rank: i.system.rankAtual })));
-      if (gratis > 0) {
-        // Conta também em memória: a flag do Foundry pode ainda não ter
-        // chegado quando a próxima Ação começa.
-        const chavePrep = `${this.actor.uuid}|${game.combat.id}`;
-        const marca = this.actor.getFlag("nauren", "preparacao") ?? {};
-        const usadasFlag = marca.combate === game.combat.id ? (marca.usadas ?? 0) : 0;
-        const usadas = Math.max(usadasFlag, naurenPreparacaoUsadas.get(chavePrep) ?? 0);
-        if (usadas < gratis) {
-          naurenPreparacaoUsadas.set(chavePrep, usadas + 1);
-          reducoesCusto.push({ fonte: `Preparação ${usadas + 1}/${gratis}`, de: custoEstPagar, para: 0 });
-          custoEstPagar = 0;
-          await this.actor.setFlag("nauren", "preparacao", { combate: game.combat.id, usadas: usadas + 1 });
-        }
-      }
-    }
-    for (const fonte of this.actor.items) {
-      const ativo = fonte.type === "condicao" ? fonte.system.ativo !== false
-        : fonte.type === "habilidade" ? fonte.system.ativo !== false
-        : (fonte.type === "efeito" && fonte.system.ativo);
-      if (!ativo) continue;
-      for (const r of fonte.system.reduzCustoEstamina ?? []) {
-        if (r.tipoItem && r.tipoItem !== item.type) continue;
-        if (r.soItemNome && !item.name.toLowerCase().includes(String(r.soItemNome).toLowerCase())) continue;
-        if (r.soCategoriaArma && (!acao.ehAtaque || naurenCategoriaDaArma(item.type === "arma" ? item : this.#armaEscolhidaAtual) !== r.soCategoriaArma)) continue;
-        if (r.soCura && !naurenAcaoEhCura(acao)) continue;
-        if (!(custoEstPagar > 0)) continue;
-        const antes = custoEstPagar;
-        custoEstPagar = naurenCustoReduzido(custoEstPagar, naurenQuantidadeDaReducao(r.quantidade, fonte.system.rankAtual), r.minimo);
-        if (custoEstPagar < antes) reducoesCusto.push({ fonte: fonte.name, de: antes, para: custoEstPagar });
-      }
-    }
-    for (const fonte of this.actor.items) {
-      const ativo = fonte.type === "condicao" ? fonte.system.ativo !== false : (fonte.type === "efeito" && fonte.system.ativo);
-      if (!ativo) continue;
-      for (const regra of fonte.system.pagarCustoCom ?? []) {
-        if (regra.tipoItem && regra.tipoItem !== item.type) continue;
-        const base = regra.custo === "estamina" ? custoEstPagar : custoManaPagar;
-        if (!(base > 0) || !regra.recurso) continue;
-        const quantidade = naurenQuantidadePagaComOutroRecurso(base, regra.multiplicador);
-        pagamentosAlternativos.push({ recurso: regra.recurso, quantidade, fonte: fonte.name, de: `${base} ${regra.custo === "estamina" ? "Estamina" : "Mana"}` });
-        if (regra.custo === "estamina") custoEstPagar = 0; else custoManaPagar = 0;
-      }
-    }
-    for (const pg of pagamentosAlternativos) {
-      const disponivel = Number(naurenResolverTokenFormula(pg.recurso, this.actor)) || 0;
-      if (disponivel < pg.quantidade) {
-        ui.notifications.warn(`"${pg.fonte}": custo pago com ${naurenNomeRecurso(this.actor, pg.recurso)}, mas você tem ${disponivel} (precisa de ${pg.quantidade}).`);
-        return;
-      }
-    }
-    // Lutar com duas armas (Cap. "Lutando com duas armas"): com duas armas leves/médias equipadas
-    // (não arcos), 2 Ataques Básicos por 1 de Estamina - o 2º, com a OUTRA arma no mesmo turno, sai sem custo.
-    {
-      const ehBasicoDeArma = item.type === "arma" && acao.ehAtaque && !/pesad/i.test(String(acao.nome ?? ""));
-      const armasDuplas = this.actor.items.filter(i => i.type === "arma" && i.system.equipado && ["Leve", "Média"].includes(i.system.categoria));
-      const combate = game.combat?.started ? game.combat : null;
-      if (ehBasicoDeArma && combate && armasDuplas.length >= 2 && ["Leve", "Média"].includes(item.system.categoria)) {
-        const chaveTurno = `${combate.id}:${combate.round}:${combate.turn}`;
-        const anterior = naurenDuasArmasPendente.get(this.actor.uuid);
-        if (anterior && anterior.turno === chaveTurno && anterior.armaId !== item.id && custoEstPagar > 0) {
-          custoEstPagar = 0;
-          naurenDuasArmasPendente.delete(this.actor.uuid);
-          this.#efeitosEmAtaquesAtual.push({ label: "Duas armas", value: "2º ataque sem custo", breakdown: `o 1º foi com ${anterior.armaNome}` });
-        } else if (custoEstPagar > 0) {
-          naurenDuasArmasPendente.set(this.actor.uuid, { turno: chaveTurno, armaId: item.id, armaNome: item.name });
-        }
-      }
-    }
-    // Amedrontado/Pânico/Pavor: ações custam +1/+2/+3 de Estamina (só em ações que já custam Estamina).
-    {
-      const condExtra = this.actor.items.filter(i => i.type === "condicao" && i.system.ativo !== false && !naurenEhCondicaoModelo(i) && (i.system.custoEstaminaExtraAcoes || 0) > 0);
-      const extra = naurenMaiorAcrescimo(condExtra.map(i => i.system.custoEstaminaExtraAcoes)); /* estágios do mesmo medo: vale o maior, não a soma */
-      if (extra && custoEstPagar > 0) {
-        custoEstPagar += extra;
-        this.#efeitosEmAtaquesAtual.push({ label: "Custo aumentado", value: `+${extra} Estamina`, breakdown: condExtra.map(i => i.name).join(", ") });
-      }
-    }
-    // 0.121: Condições que encarecem ataques (Chuva Infinita: inimigos gastam +1 Estamina para atacar).
-    if (acao.ehAtaque && !this._acaoGratis) {
-      const condAt = this.actor.items.filter(i => i.type === "condicao" && i.system.ativo !== false && !naurenEhCondicaoModelo(i) && (i.system.custoEstaminaExtraAtaques || 0) > 0);
-      const extraAt = naurenMaiorAcrescimo(condAt.map(i => i.system.custoEstaminaExtraAtaques));
-      if (extraAt) {
-        custoEstPagar += extraAt;
-        this.#efeitosEmAtaquesAtual.push({ label: "Custo do ataque", value: `+${extraAt} Estamina`, breakdown: condAt.map(i => i.name).join(", ") });
-      }
-    }
-    // Cargas de área (ex.: Pintura da Alegria): aliados dentro dela podem pagar Estamina com as cargas.
-    if (custoEstPagar > 0) {
-      const meuTokC = this.actor.getActiveTokens?.(true)?.[0];
-      const minhaDisp = meuTokC?.document?.disposition;
-      const regioesC = meuTokC ? (canvas.scene?.regions ?? []).filter(r => {
-        const cfgR = r.getFlag("nauren", "templatePersistente");
-        return (cfgR?.cargasEstamina ?? 0) > 0 && cfgR.disposicaoOrigem === minhaDisp && naurenPontoDentroDaRegiao(meuTokC.center, r, meuTokC.document);
-      }) : [];
-      for (const regiaoC of regioesC) {
-        if (custoEstPagar <= 0) break;
-        const cfgR = regiaoC.getFlag("nauren", "templatePersistente");
-        const maxUso = Math.min(custoEstPagar, cfgR.cargasEstamina);
-        const usar = await foundry.applications.api.DialogV2.wait({ ...NK.NAUREN_KIT_JANELA, window: { title: regiaoC.name },
-          content: `<p>Usar cargas de <b>${regiaoC.name}</b> no lugar de Estamina? (${cfgR.cargasEstamina} disponível(is); custo ${custoEstPagar})</p><div class="field"><label for="nauren-cargas-${regiaoC.id}">Quantas cargas usar</label><input id="nauren-cargas-${regiaoC.id}" type="number" name="n" value="${maxUso}" min="1" max="${maxUso}" style="width: 100%;"></div>`,
-          buttons: [{ action: "sim", label: "Usar", callback: (ev, btn) => Math.min(maxUso, Math.max(1, Number(btn.form.elements.n.value) || 1)) }, { action: "nao", label: "Não" }], rejectClose: false }).catch(() => "nao");
-        const n = Number(usar) || 0;
-        if (!n) continue;
-        custoEstPagar -= n;
-        const restam = cfgR.cargasEstamina - n;
-        const gm = game.users.activeGM;
-        if (regiaoC.isOwner) { if (restam <= 0) await regiaoC.delete(); else await regiaoC.setFlag("nauren", "templatePersistente", { ...cfgR, cargasEstamina: restam }); }
-        else if (gm) await gm.query(NAUREN_QUERY_ITEM_MESTRE, { tipo: "regiaoCargas", itemUuid: regiaoC.uuid, dados: { cargas: restam } }, { timeout: 15000 }).catch(() => null);
-        naurenPostarCard({ ator: this.actor, titulo: regiaoC.name, icone: "icons/magic/control/silhouette-aura-energy.webp", fonte: "Cargas da área",
-          linhas: [
-            { label: "Usou", value: `${n} carga(s)`, breakdown: `${this.actor.name}, no lugar de Estamina (${item.name})` },
-            { label: "Restam", value: restam > 0 ? `${restam} carga(s)` : "0: a pintura se esgotou e some" }
-          ] });
-      }
-    }
+    // Custo final (etapa própria: _etapaCustosDaAcao).
+    const custos = await this._etapaCustosDaAcao(item, acao, custoEst, custoManaReal);
+    if (!custos) return;
+    const { custoEstPagar, custoManaPagar, pagamentosAlternativos, reducoesCusto } = custos;
     if (!naurenRecursosSuficientes({ estamina: estAtual, mana: manaAtual }, { custoEstamina: custoEstPagar, custoMana: custoManaPagar })) {
       ui.notifications.warn(`Recursos insuficientes para "${acao.nome}"! Precisa de ${custoEstPagar} Estamina e ${custoManaPagar} Mana; você tem ${estAtual} e ${manaAtual}.`);
       return;
@@ -8989,49 +8618,8 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     }
     const rankAtual = this._rankEfetivo(item);
 
-    // Escudo (ver campoAcao > usaEscudo/escudoFormula) - DEFINE (substitui,
-    // nunca soma - "conjurar de novo substitui a anterior", regra do
-    // manual) o Escudo do Ator que usou esta Ação. Acontece sempre que a
-    // Ação é usada (é o "conjurar", não depende de acertar um ataque).
-    // Aceita "@custoManaDaAcao" (resolve pro custo de Mana desta MESMA
-    // Ação, ex: "Escudo de Mana": "@custoManaDaAcao*2" - "X = mana gasto
-    // vezes 2").
-    if (acao.removerImobilizacaoEmMim) {
-      const travam = naurenCondicoesAtivas(this.actor).filter(c => (c.system.modificadores ?? []).some(m => m.campo === "movimento" && /^\s*=\s*0\s*$/.test(String(m.valor))));
-      if (travam.length) {
-        await this.actor.deleteEmbeddedDocuments("Item", travam.map(c => c.id)).catch(err => console.warn("Nauren RPG | remover imobilização", err));
-        this.#beneficiosAtual.push({ label: "Livrou-se de", value: travam.map(c => c.name).join(", "), breakdown: "Condições que travavam o Movimento" });
-      }
-    }
-    if (acao.usaEscudo && acao.escudoFormula) {
-      // Fórmula com dado e atalhos (ex.: "3d6+@poderMagia"); "@custoManaDaAcao" segue valendo (Escudo de Mana).
-      const expressaoEscudo = this._substituirAtributosNaFormula(acao.escudoFormula.replace(/@custoManaDaAcao\b/gi, String(acao.custoMana ?? 0)), acao);
-      let rollEscudo = null;
-      try { rollEscudo = await new Roll(expressaoEscudo || "0").evaluate(); if (game.dice3d && rollEscudo.dice.length) await game.dice3d.showForRoll(rollEscudo, game.user, true); } catch (err) { console.warn("Nauren RPG | fórmula de escudo inválida", expressaoEscudo, err); }
-      const valorEscudo = Math.max(0, Math.floor(rollEscudo?.total ?? 0));
-      const combate = game.combat?.started ? game.combat : null;
-      const expira = !combate ? null
-        : acao.escudoDuracao === "fimRodada" ? { combate: combate.id, rodada: combate.round }
-        : acao.escudoDuracao === "rodadas" ? { combate: combate.id, rodada: combate.round + Math.max(1, acao.escudoDuracaoRodadas ?? 1) - 1 }
-        // 0.94.24: até o início do PRÓXIMO turno de quem usou (vale também usado numa Prioridade).
-        : acao.escudoDuracao === "proximoTurno" ? (() => {
-          const meu = combate.combatants.find(c => c.actor?.id === this.actor.id || c.actor?.uuid === this.actor.uuid);
-          return meu ? { combate: combate.id, rodada: combate.round, turno: combate.turn ?? 0, turnoDe: meu.id } : { combate: combate.id, rodada: combate.round };
-        })()
-        : null;
-      if (expira && acao.escudoSustentarRecurso) expira.sustentar = { recurso: acao.escudoSustentarRecurso, quantidade: acao.escudoSustentarQuantidade || "1", nome: acao.nome || item.name };
-      const textoDuracao = acao.escudoDuracao === "fimRodada" ? " até o fim da rodada" : acao.escudoDuracao === "rodadas" ? ` por ${acao.escudoDuracaoRodadas} rodada(s)` : acao.escudoDuracao === "proximoTurno" ? " até o início do próximo turno de quem usou" : "";
-      if (acao.escudoNoAlvo) {
-        this.#escudoParaAlvoAtual = { valor: valorEscudo, expira, texto: textoDuracao };
-      } else if (valorEscudo > 0) {
-        await this.actor.update({ "system.escudo.value": valorEscudo, "system.escudo.max": valorEscudo });
-        if (acao.escudoEstresseNaoReduz) await this.actor.setFlag("nauren", "escudoSemEstresse", { max: valorEscudo, nome: acao.nome || item.name });
-        else if (this.actor.getFlag("nauren", "escudoSemEstresse")) await this.actor.unsetFlag("nauren", "escudoSemEstresse");
-        if (expira) await this.actor.setFlag("nauren", "escudoExpira", expira); else await this.actor.unsetFlag("nauren", "escudoExpira");
-      }
-      // À vista no card (antes só nos detalhes): quanto de Escudo e em quem.
-      if (valorEscudo > 0) this.#beneficiosAtual.push({ label: "Escudo", value: acao.escudoNoAlvo ? `${valorEscudo} no alvo` : `+${valorEscudo} em ${this.actor.name}`, breakdown: `${rollEscudo ? naurenRollToBreakdownText(rollEscudo) : ""}${textoDuracao}${acao.escudoNoAlvo ? "" : " • substitui o Escudo anterior"}` });
-    }
+    // Etapa própria: _etapaEscudoEImobilizacao (livrar-se de imobilização e Escudo).
+    await this._etapaEscudoEImobilizacao(item, acao);
 
 
     let d20Result = null;
@@ -9382,52 +8970,8 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
       }
     }
 
-    // Múltiplos Ataques (ex: Mísseis Arcanos - "faça uma jogada de ataque
-    // para cada projétil"): repete o teste de ataque e os blocos de Dano,
-    // cada repetição virando um card extra na mesma mensagem, com seu
-    // próprio ícone de acerto/erro. O resultado de cada repetição é
-    // enviado junto no pacote para o alvo, que resolve o acerto de cada
-    // uma de forma independente contra a própria Defesa.
-    const ataquesMultiplos = [];
-    if (acao.ehAtaque && acao.usaMultiplosAtaques) {
-      let quantidade = 1;
-      try {
-        const modQtd = naurenInterpretarModificador(acao.quantidadeAtaques || "1", this.actor);
-        quantidade = Math.max(1, Math.round(modQtd?.valor ?? 1));
-      } catch (err) {
-        quantidade = 1;
-      }
-      for (let i = 1; i < quantidade; i++) {
-        const resultadoExtra = await this._rolarAtaqueDaAcao(acao, localBonus, rankAtual, null, item.type);
-        const totalExtra = resultadoExtra.d20Result.rolls[resultadoExtra.d20Result.usedIndex].total;
-        const ehCriticoExtra = this._isCrit(resultadoExtra.d20Result, ajusteCritico);
-
-        let danoExtra = 0, danoMinimoExtra = 0;
-        const linhasDanoExtra = [];
-        const breakdownTecnicoExtra = [];
-        let usouDanoGlobalExtra = false;
-        for (const bloco of danos) {
-          const critouEsteExtra = !bloco.rolarSeparado && ehCriticoExtra;
-          const { roll, breakdown } = await this._rolarBlocoDano(bloco, critouEsteExtra, !usouDanoGlobalExtra, localBonus, rankAtual, acao, forcarDanoMaximo, item.type);
-          usouDanoGlobalExtra = true;
-          if (bloco.aplicarNoAlvo !== false) {
-            danoExtra += roll.total;
-            danoMinimoExtra += this._calcularDanoMinimo(roll);
-          }
-          linhasDanoExtra.push({ label: critouEsteExtra ? "Dano (CRÍTICO x2)" : "Dano", value: roll.total, breakdown: this._rollToBreakdownText(roll) });
-          breakdownTecnicoExtra.push(...breakdown);
-        }
-
-        ataquesMultiplos.push({ ataqueTotal: totalExtra, dano: danoExtra, danoMinimo: danoMinimoExtra, critico: ehCriticoExtra,
-          falhaCritica: naurenFaceD20(resultadoExtra.d20Result.rolls?.[resultadoExtra.d20Result.usedIndex]) === 1 });
-        cartasExtras.push({
-          titulo: `${acao.nome} — Projétil ${i + 1}`,
-          d20Result: resultadoExtra.d20Result,
-          secondaryLines: linhasDanoExtra,
-          breakdown: [...resultadoExtra.breakdown, ...breakdownTecnicoExtra]
-        });
-      }
-    }
+    // Etapa própria: _etapaMultiplosAtaques (Mísseis Arcanos).
+    const { ataquesMultiplos } = await this._etapaMultiplosAtaques(item, acao, localBonus, rankAtual, ajusteCritico, danos, forcarDanoMaximo, cartasExtras);
 
     const curas = acao.curas ?? [];
     let usouCuraGlobal = false;
@@ -9883,101 +9427,11 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
         linha.label = `${linha.label} (MÁXIMO)`;
       }
     }
-    // Mímica de Libélula: agiu em Prioridade (sem ser movimento) - pode mover metade do movimento (gasta 1 Estamina).
-    if (this.#emPrioridadeAtual?.deNome !== undefined && this.#emPrioridadeAtual && !acao.usaMoverEscolhendo
-        && this.actor.items.some(i => i.type === "habilidade" && i.system.moverAposPrioridade && i.system.ativo !== false)
-        && (this.actor.system.estaminaCombate?.value ?? 0) >= 1) {
-      const tokM = this.actor.getActiveTokens?.(true)?.[0];
-      const metade = Math.floor((this.actor.system.movimentoTotal ?? 6) / 2);
-      if (tokM && metade > 0) {
-        const esc = await naurenEscolherPontoNoMapa({ nome: "Mímica de Libélula", largura: tokM.document.width, altura: tokM.document.height, origem: tokM.center, alcanceMetros: metade,
-          validar: c => {
-            try { if (naurenColideParede(tokM.center, c, tokM)) return "há uma parede no caminho."; } catch (err) { /* sem checagem */ }
-            return naurenTokensDoAndar(tokM).some(t => t !== tokM && Math.hypot(t.center.x - c.x, t.center.y - c.y) < canvas.grid.size * 0.5) ? "a casa está ocupada." : "";
-          },
-          textoAjuda: `Mímica de Libélula: mover até ${metade}m (gasta 1 Estamina). Esc: não mover.` });
-        if (esc) {
-          await naurenMoverTokenPara(tokM.document, esc);
-          await this.actor.update({ "system.estaminaCombate.value": (this.actor.system.estaminaCombate?.value ?? 1) - 1 });
-          secondaryLines.push({ label: "Mímica de Libélula", value: `moveu (até ${metade}m)`, breakdown: "−1 Estamina" });
-        }
-      }
-    }
-    // Traço Celestial: agiu numa Prioridade gerada por um ALIADO - pode
-    // escrever uma Palavra num alvo a até 4m (Lerdeza, Loucura ou Fragmentado).
-    try {
-      const tracoC = this.actor.items.find(i => i.type === "habilidade" && naurenEhItem(i, "Traço Celestial") && i.system.ativo !== false);
-      const deUuidC = this.#emPrioridadeAtual?.deUuid;
-      if (tracoC && deUuidC && item !== tracoC && !this.#emPrioridadeAtual?.tomadaDe && !naurenUsoDisponivel(tracoC)) {
-        secondaryLines.push({ label: "Traço Celestial", value: "já usado neste turno", breakdown: "1 por turno (livro 0.8)" });
-      } else if (tracoC && deUuidC && item !== tracoC && !this.#emPrioridadeAtual?.tomadaDe) {
-        let doadorC = null;
-        try { const d = fromUuidSync(deUuidC); doadorC = d?.actor ?? d; } catch (err) { doadorC = null; }
-        const meuTokC = this.actor.getActiveTokens?.(true)?.[0];
-        const tokDoadorC = doadorC?.getActiveTokens?.(true)?.[0];
-        const ehAliado = doadorC && doadorC !== this.actor && meuTokC && tokDoadorC && tokDoadorC.document.disposition === meuTokC.document.disposition;
-        if (ehAliado) {
-          const alvoTokC = Array.from(game.user.targets ?? []).find(t => t.actor && t.actor !== this.actor);
-          const dist = alvoTokC && meuTokC ? naurenMedirDistanciaBordas(meuTokC, alvoTokC) : Infinity;
-          if (!alvoTokC) secondaryLines.push({ label: "Traço Celestial", value: "não usado", breakdown: "marque um alvo (T) a até 4m para escrever a Palavra" });
-          else if (dist > 4.01) secondaryLines.push({ label: "Traço Celestial", value: "não usado", breakdown: `${alvoTokC.name} está a ${Math.round(dist)}m (alcance 4m)` });
-          else {
-            const escC = await foundry.applications.api.DialogV2.wait({ ...NK.NAUREN_KIT_JANELA,
-              window: { title: `Traço Celestial — ${alvoTokC.name}` },
-              content: `<p>Você agiu numa Prioridade de <b>${doadorC.name}</b>. Escrever uma Palavra em <b>${alvoTokC.name}</b>?</p>`,
-              buttons: [{ action: "condicao-lerdeza", label: "Lerdeza" }, { action: "condicao-loucura", label: "Loucura" }, { action: "condicao-fragmentado", label: "Fragmentado" }, { action: "nao", label: "Não" }],
-              rejectClose: false
-            }).catch(() => "nao");
-            if (escC && escC !== "nao") {
-              await naurenConsumirUsoDaHabilidade(tracoC).catch(() => null);
-              const packCondC = game.packs.find(pk => pk.metadata.label === "Nauren - Condições e Venenos");
-              const aplicados = [];
-              for (const seed of ["condicao-palavra", escC]) {
-                const uuidC = await naurenUuidPorSeed(packCondC, seed);
-                if (!uuidC) continue;
-                const exC = NaurenAlvoHelper.usuarioExecutor(alvoTokC.actor);
-                const nomeC = exC?.id === game.user.id ? await NaurenAlvoHelper.aplicarCondicao(alvoTokC.actor, uuidC, 1).catch(() => null)
-                  : await exC?.query(NAUREN_QUERY_APLICAR_CONDICAO, { actorUuid: alvoTokC.actor.uuid, uuid: uuidC, acumulos: 1 }, { timeout: 20000 }).catch(() => null);
-                if (nomeC) aplicados.push(nomeC);
-              }
-              secondaryLines.push({ label: "Traço Celestial", value: aplicados.length ? `${alvoTokC.name}: ${aplicados.join(" + ")}` : "não aplicou (o alvo já tinha isso, ou nenhum Mestre conectado)", breakdown: `agiu na Prioridade de ${doadorC.name}` });
-            }
-          }
-        }
-      }
-    } catch (err) { console.warn("Nauren RPG | Traço Celestial", err); }
+    // Etapa própria: _etapaDepoisDaPrioridade (Mímica de Libélula e Traço Celestial).
+    await this._etapaDepoisDaPrioridade(item, acao, secondaryLines);
     for (const b of this.#beneficiosAtual) secondaryLines.push(b);
-    if (acao.efeitoPermanenteCampo && acao.efeitoPermanenteValor) {
-      const valorBase = (acao.penitenciaAceitaAgora && String(acao.efeitoPermanenteValorPenitencia ?? "").trim()) ? acao.efeitoPermanenteValorPenitencia : acao.efeitoPermanenteValor;
-      const textoValor = String(valorBase).replace(/@penitenciaAceita\b/g, acao.penitenciaAceitaAgora ? "1" : "0")
-        .replace(/@rank\b/gi, String(this._rankEfetivo(item)))
-        .replace(/@(\w+)/g, (m, nome) => String(naurenResolverTokenFormula(nome, this.actor)));
-      const delta = Math.round(naurenAvaliarExpressaoSimples(textoValor) || 0);
-      const nomeEfeito = acao.efeitoPermanenteNome || `${item.name}: permanente`;
-      const r = delta ? await naurenSomarEfeitoPermanente(this.actor, { nome: nomeEfeito, campo: acao.efeitoPermanenteCampo, delta, img: item.img, origem: item.name }) : null;
-      if (r) secondaryLines.push({ label: "Efeito permanente em você", value: `${delta > 0 ? "+" : ""}${delta} ${NAUREN_CAMPOS_MODIFICADOR_OPCOES[acao.efeitoPermanenteCampo] ?? acao.efeitoPermanenteCampo}`, breakdown: `${r.nome} (total ${r.total})` });
-    }
-    // Fase 7: cura aliados a até X m de você (ex.: Nova Sagrada com penitência).
-    if (acao.curaAliadosFormula && (!acao.curaAliadosSoComPenitencia || acao.penitenciaAceitaAgora)) {
-      const meuTokenCura = canvas?.tokens?.controlled?.find(t => t.actor === this.actor) ?? this.actor.getActiveTokens?.(true)?.[0];
-      const raio = parseFloat(acao.curaAliadosRaio) || parseFloat(acao.templateTamanho) || 0;
-      let rollCura = null;
-      try { rollCura = await new Roll(String(acao.curaAliadosFormula).replace(/@(\w+)/g, (m, n) => String(naurenResolverTokenFormula(n, this.actor)))).evaluate(); } catch (err) { rollCura = null; }
-      if (rollCura && meuTokenCura) {
-        const curados = [];
-        for (const t of canvas.tokens.placeables) {
-          if (!t.actor || t === meuTokenCura || t.document.disposition !== meuTokenCura.document.disposition) continue;
-          if (!naurenMesmoAndar(t, meuTokenCura)) continue;
-          if (raio && naurenMedirDistanciaBordas(meuTokenCura, t) > raio) continue;
-          const antes = t.actor.system.vida?.value ?? 0;
-          const depois = Math.min(t.actor.system.vida?.max ?? antes, antes + Math.max(0, rollCura.total));
-          if (t.actor.isOwner) await t.actor.update({ "system.vida.value": depois });
-          else await naurenOperarRecursoViaMestre(t.actor, "vida", depois);
-          curados.push(`${naurenNomeDeToken(t)} (+${depois - antes})`);
-        }
-        secondaryLines.push({ label: "Cura em aliados", value: rollCura.total, breakdown: `${naurenFormulaParaTexto(acao.curaAliadosFormula, this.actor)} → ${naurenTextoRolagem(rollCura)}${raio ? ` • até ${raio}m` : ""} • ${curados.join(", ") || "nenhum aliado ao alcance"}` });
-      }
-    }
+    // Etapa própria: _etapaPermanenteECuraAliados (efeito permanente e cura em aliados).
+    await this._etapaPermanenteECuraAliados(item, acao, secondaryLines);
     for (const m of this.#movimentosAtual) secondaryLines.push(m);
     // Reações dos defensores (Proteger, Dificuldade): sempre visíveis (auditoria).
     for (const l of this.#reacaoPreAtaqueAtual?.linhas ?? []) secondaryLines.push({ label: l.label, value: l.value, breakdown: l.breakdown });
@@ -10058,6 +9512,634 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
    * no cliente do seu dono. Habilidades com "suprime Prioridade por uso"
    * (ex.: Postura Real) anulam a Prioridade de um ataque P/I.
    */
+  /**
+   * Etapa de _executarAcaoInterno: Conjuração Poderosa (Mago). A Ação "Conjuração Poderosa" escolhe um efeito;
+   * a PRÓXIMA magia aplica os efeitos guardados (dados, resistir, alcance, raio, Facilidade) e os bônus próprios dela.
+   * Devolve null se o jogador cancelou a escolha, senão { acao (ajustada), condPoderosaIdLocal }.
+   */
+  async _etapaConjuracaoPoderosa(item, acao) {
+    // Conjuração Poderosa (Mago, versão do Felipe - 0.91): a Ação "Conjuração Poderosa"
+    // escolhe UM efeito e o guarda numa Condição; a PRÓXIMA magia conjurada aplica
+    // todos os efeitos guardados (podem repetir) e a Condição sai. Nada de "duas magias
+    // fundidas" nem custo ×2. Os bônus próprios de cada magia "em Conjuração Poderosa"
+    // (dano máximo, dobrar dados/acúmulos, alcance da arma...) valem com 1+ efeito armado.
+    this.#poderosaAtual = null;
+    this.#poderosaEscolhaAtual = null;
+    if (acao.usaConjuracaoPoderosa) {
+      const escolhaP = await naurenEscolherEfeitoPoderosa(this.actor);
+      if (!escolhaP) return null;
+      this.#poderosaEscolhaAtual = escolhaP;
+      // Páginas em Chamas: a 1ª Conjuração Poderosa do combate não custa PdE.
+      if (game.combat?.started && this.actor.items.some(i => i.type === "habilidade" && naurenEhItem(i, "Páginas em Chamas") && i.system.ativo !== false)
+          && this.actor.getFlag("nauren", "paginasEmChamas") !== game.combat.id) {
+        // A marca de "já usou" só é gravada depois de pagar (ao armar): cancelar não gasta o uso grátis.
+        acao = { ...acao, custoEstamina: 0, _paginasEmChamasGratis: true };
+        this.#efeitosEmAtaquesAtual.push({ label: "Páginas em Chamas", value: "sem custo de PdE", breakdown: "1ª Conjuração Poderosa do combate" });
+      }
+    }
+    let condPoderosaIdLocal = null; // cópia local: uma Ação aninhada (gatilho) não apaga a referência
+    const condPoderosa = item.type === "magia" ? this.actor.items.find(i => i.type === "condicao" && Array.isArray(i.getFlag("nauren", "poderosaEfeitos")) && i.getFlag("nauren", "poderosaEfeitos").length) : null;
+    if (condPoderosa) {
+      // Se alguém tirou acúmulos da Condição à mão, valem só os primeiros N efeitos.
+      const efeitosP = condPoderosa.getFlag("nauren", "poderosaEfeitos").slice(0, Math.max(1, condPoderosa.system.acumulos ?? 1));
+      const qtd = id => efeitosP.filter(e => e === id).length;
+      const linhasP = [];
+      acao = { ...acao, _conjuracaoPoderosa: true };
+      this.#poderosaAtual = { condId: condPoderosa.id, efeitos: efeitosP, acertoExtra: 0 };
+      condPoderosaIdLocal = condPoderosa.id;
+      // 1) +1 dado de dano por efeito (do mesmo tipo do maior dado da magia).
+      if (qtd("dado")) {
+        const temDado = (acao.danos ?? []).some(b => /\d*d\d+/i.test(String(b.formula ?? ""))) || /\d*d\d+/i.test(String(acao.armaConjuradaFormula ?? ""));
+        if (temDado) {
+          // Aplicado mais abaixo, DEPOIS das camadas de Subclasse e de qualquer
+          // habilidade que mude o dado da magia: o dado extra sai do tipo final.
+          acao = { ...acao, _poderosaDados: qtd("dado"), _poderosaNBlocos: (acao.danos ?? []).length };
+          linhasP.push(`+${qtd("dado")} dado(s) de dano (do tipo final da magia)`);
+        } else linhasP.push("dados: a magia não tem dado de dano");
+      }
+      // 2) +1 no recurso para resistir, por efeito.
+      if (qtd("recurso")) {
+        const n = qtd("recurso");
+        const somar = v => { const t = String(v ?? "").trim(); const num = Number(t); return t === "" ? t : Number.isFinite(num) ? String(num + n) : `(${t})+${n}`; };
+        const temResistCond = (acao.condicoesAplicadas ?? []).some(c => c.ativo && c.perguntarParaEvitar);
+        const temResistArea = String(acao.templatePersistenteResistirEstamina ?? "").trim() !== "";
+        const temResistNova = false; // (condições novas de Subclasse recebem o +N mais abaixo, depois das camadas)
+        if (temResistCond) {
+          acao = { ...acao, condicoesAplicadas: (acao.condicoesAplicadas ?? []).map(c => (c.ativo && c.perguntarParaEvitar) ? {
+            ...c, custoParaEvitarQuantidade: somar(c.custoParaEvitarQuantidade || "1"),
+            // a tabela "por rank" tem prioridade sobre o valor simples: soma nela também
+            custoParaEvitarQuantidadePorRank: (c.custoParaEvitarQuantidadePorRank ?? []).map(r => ({ ...r, quantidade: r.quantidade === "" ? r.quantidade : somar(r.quantidade) })),
+            ...(c.custoParaEvitarRecursoAlternativo ? { custoParaEvitarQuantidadeAlternativo: somar(c.custoParaEvitarQuantidadeAlternativo || "1") } : {})
+          } : c) };
+        }
+        if (temResistArea) acao = { ...acao, templatePersistenteResistirEstamina: somar(acao.templatePersistenteResistirEstamina) };
+        acao = { ...acao, _poderosaRecurso: n, _poderosaNCond: (acao.condicoesAplicadas ?? []).length };
+        if (temResistCond || temResistArea || temResistNova) linhasP.push(`+${n} para resistir`);
+        else linhasP.push("resistir: a magia não pede recurso para resistir");
+      }
+      // 3) +3 m de alcance por efeito.
+      if (qtd("alcance")) {
+        // Só alcance em metros ("12m"); "pessoal (raio 8m)" não é alcance.
+        const m = /^\s*\d/.test(String(acao.alcance ?? "")) ? String(acao.alcance).match(/\d+([.,]\d+)?/) : null;
+        if (m) {
+          const atual = parseFloat(m[0].replace(",", "."));
+          acao = { ...acao, alcance: String(acao.alcance).replace(/\d+([.,]\d+)?/, String(atual + 3 * qtd("alcance"))) };
+          linhasP.push(`alcance +${3 * qtd("alcance")}m`);
+        } else linhasP.push("alcance: a magia não tem alcance em metros");
+      }
+      // 4) +2 m de raio por efeito (só área de raio).
+      if (qtd("raio")) {
+        if (acao.usaTemplate && (acao.templateTipo || "circle") === "circle") {
+          acao = { ...acao, templateTamanho: (parseFloat(acao.templateTamanho) || 0) + 2 * qtd("raio") };
+          linhasP.push(`raio +${2 * qtd("raio")}m`);
+        } else linhasP.push("raio: a magia não tem área de raio");
+      }
+      // 5) Facilidade no ataque; repetido, +2 no teste por repetição.
+      if (qtd("facilidade")) {
+        if (acao.ehAtaque) {
+          acao = { ...acao, condensarFacilidade: true };
+          this.#poderosaAtual.acertoExtra = 2 * (qtd("facilidade") - 1);
+          linhasP.push(`Facilidade no ataque${qtd("facilidade") > 1 ? ` +${2 * (qtd("facilidade") - 1)}` : ""}`);
+        } else linhasP.push("Facilidade: a magia não tem teste de ataque");
+      }
+      // Bônus próprios desta magia "em Conjuração Poderosa" (texto da magia).
+      if (acao.condensarDobraAcumulos) {
+        acao = { ...acao, condicoesAplicadas: (acao.condicoesAplicadas ?? []).map(c => c.ativo ? { ...c, acumulos: (Number(c.acumulos) || 0) * 2 } : c) };
+        linhasP.push("acúmulos dobrados (desta magia)");
+      }
+      if (acao.condensarDobraDanoDado) {
+        acao = { ...acao, danos: (acao.danos ?? []).map(bloco => ({ ...bloco, formula: this._dobrarQuantidadeDeDados(bloco.formula) })) };
+        if (acao.usaConjurarArma && acao.armaConjuradaFormula) acao = { ...acao, armaConjuradaFormula: this._dobrarQuantidadeDeDados(acao.armaConjuradaFormula) };
+        linhasP.push("dados dobrados (desta magia)");
+      }
+      if (acao.condensarAlcanceExtraMetros) {
+        if (acao.usaConjurarArma && acao.armaConjuradaAlcance) {
+          const mA = String(acao.armaConjuradaAlcance).match(/\d+([.,]\d+)?/);
+          const nA = mA ? parseFloat(mA[0].replace(",", ".")) : 0;
+          acao = { ...acao, armaConjuradaAlcance: String(acao.armaConjuradaAlcance).replace(/\d+([.,]\d+)?/, String(nA + acao.condensarAlcanceExtraMetros)) };
+        } else {
+          const mB = String(acao.alcance).match(/\d+([.,]\d+)?/);
+          const nB = mB ? parseFloat(mB[0].replace(",", ".")) : 0;
+          acao = { ...acao, alcance: String(acao.alcance).replace(/\d+([.,]\d+)?/, String(nB + acao.condensarAlcanceExtraMetros)) };
+        }
+        linhasP.push(`+${acao.condensarAlcanceExtraMetros}m (desta magia)`);
+      }
+      if (acao.condensarSustentarSemCusto) acao = { ...acao, condensarSustentarSemCustoAtivo: true };
+      if (acao.danoMaximoEmPoderosa) linhasP.push("dano máximo (desta magia)");
+      const modsPoderosa = (acao.condensarModificadores ?? []).filter(m => m.campo && m.valor !== "");
+      if (modsPoderosa.length) {
+        const mods = modsPoderosa.map(m => ({
+          campoRelativo: m.campo, modo: m.modo || "somar", valor: m.valor,
+          fase: NAUREN_FASE_MODIFICADOR[m.modo || "somar"] ?? 3, prioridade: 0,
+          origemNome: "Conjuração Poderosa", origemRank: 0
+        })).sort((x, y) => x.fase - y.fase);
+        const { acao: ajustada, aplicados } = this._aplicarModificadoresExternos(acao, mods);
+        acao = ajustada;
+        this.#modificadoresExternosAplicadosAtual = [...this.#modificadoresExternosAplicadosAtual, ...aplicados];
+      }
+      this.#efeitosEmAtaquesAtual.push({ label: "Conjuração Poderosa", value: linhasP.join(" • ") || "—", breakdown: `${efeitosP.length} efeito(s) armado(s): ${efeitosP.map(e => NAUREN_PODEROSA_EFEITOS[e]?.nome ?? e).join(", ")} • a Condição sai depois desta magia` });
+    }
+    return { acao, condPoderosaIdLocal };
+  }
+
+  /**
+   * Etapa de _executarAcaoInterno: Penitência (Sacerdote). Pergunta Aceitar/Evitar; Evitar que falha cancela a Magia
+   * sem gastar nada; Aceitar rola o custo, marca os bônus e aplica as mudanças da Penitência na Ação.
+   * Devolve null se a Ação não segue, senão { acao (ajustada), danoPenitenciaAgora }. As linhas do card vão em penitenciaLinhasResumo.
+   */
+  async _etapaPenitencia(item, acao, idx, penitenciaLinhasResumo) {
+    // Penitência (Sacerdote - ver "ehMagiaDeSacerdote"/campoAcao >
+    // usaPenitencia) - resolvido no MESMO ponto que Condensar Magia
+    // acima (mesmo motivo: cancelar precisa abortar tudo sem gastar
+    // nada, e "Evitar" que falha aborta a Magia por completo, sem
+    // nenhum efeito, mesmo já tendo custado Estamina/Mana - o
+    // manual descreve isso como "a magia falha", não "a magia não
+    // sai do zero"). "Aceitar" marca a Ação (cópia local, nunca o
+    // documento salvo) com os dados de bônus já resolvidos por rank,
+    // pra o bloco de Buff de Conjuração/Penitência mais abaixo somar
+    // em localBonus junto com qualquer outro bônus.
+    let danoPenitenciaAgora = 0;
+    if (item.type === "magia" && item.system.ehMagiaDeSacerdote && acao.usaPenitencia && !this._acaoGratis?.semPenitencia) {
+      const bonusSemSofrer = !!this._acaoGratis?.bonusPenitencia;
+      const escolhaPenitencia = bonusSemSofrer ? "aceitar" : await this._popupPenitencia(item, acao);
+      if (!this._acaoGratis) this._penitenciaDestaExecucao = escolhaPenitencia;
+      if (!escolhaPenitencia) return null; // fechou sem escolher - aborta, nada foi gasto ainda
+      if (escolhaPenitencia === "evitar") {
+        const { falhou } = await this._rolarTesteFalhaEscalonado(
+          acao.penitenciaTesteDado, acao.penitenciaTesteContadorRecurso, true,
+          "A Magia falha!", `${item.name} — Evitar a Penitência`, { zerarAoFalhar: acao.penitenciaFalhaZeraRisco !== false }
+        );
+        if (falhou) {
+          this._penitenciaDestaExecucao = undefined;
+          // A magia falha: sem nenhum efeito e sem gastar Estamina nem Mana.
+          return null;
+        }
+      } else if (escolhaPenitencia === "aceitar") {
+        // Custo (dano verdadeiro/Estresse "em você mesmo") - mesmo
+        // caminho de Custo de Recurso Próprio (vida desconta direto,
+        // sem Redução de Dano nem Escudo). Bug real corrigido: antes só
+        // notificava um texto simples ("perdeu 4 de Vida"), sem NENHUM
+        // dado visível - agora rola de verdade (com dice3d e
+        // breakdown), igual qualquer outra rolagem do sistema, e a
+        // linha entra no MESMO card final desta Ação (não uma
+        // notificação solta separada).
+        penitenciaLinhasResumo.push({ label: "Penitência", value: bonusSemSofrer ? `Bônus de penitência (${this._acaoGratis.fonte}), sem sofrer` : "Aceitou" });
+        // Provação do Entrelaço: aceitar quebra a sequência "consecutiva sem penitência" - o risco volta a 1.
+        const idRisco = acao.penitenciaTesteContadorRecurso?.startsWith("recursoCustom:") ? acao.penitenciaTesteContadorRecurso.slice(14) : null;
+        if (idRisco && !bonusSemSofrer) {
+          const lista = foundry.utils.deepClone(this.actor.system.recursosCustom ?? []);
+          const rr = lista.find(x => x.id === idRisco);
+          if (rr && (rr.valor ?? 0) !== 0) { rr.valor = 0; await this.actor.update({ "system.recursosCustom": lista }); }
+        }
+        if (acao.penitenciaCustoRecurso && acao.penitenciaCustoQuantidade && !bonusSemSofrer) {
+          const rollPenitencia = await new Roll(String(acao.penitenciaCustoQuantidade)).evaluate();
+          if (game.dice3d) await game.dice3d.showForRoll(rollPenitencia, game.user, true);
+          const quantidadePenitencia = rollPenitencia.total;
+          if (acao.penitenciaCustoRecurso === "vida") danoPenitenciaAgora = Math.max(0, quantidadePenitencia);
+          if (quantidadePenitencia > 0) {
+            await NaurenAlvoHelper._aplicarRecursoNoAlvo(this.actor, acao.penitenciaCustoRecurso, quantidadePenitencia);
+            const rotuloCusto = naurenNomeDoRecurso(null, acao.penitenciaCustoRecurso);
+            penitenciaLinhasResumo.push({
+              label: `Sofreu (${rotuloCusto})`,
+              value: rollPenitencia.dice?.length ? `${naurenRollToBreakdownText(rollPenitencia)} = ${quantidadePenitencia}` : String(quantidadePenitencia)
+            });
+          }
+        }
+        const rankAtualPenitencia = this._rankEfetivo(item);
+        acao = {
+          ...acao,
+          penitenciaAceitaAgora: true,
+          penitenciaBonusDanoResolvido: this._resolverPorRank(acao.penitenciaBonusDanoDadoPorRank, rankAtualPenitencia) ?? acao.penitenciaBonusDanoDado,
+          penitenciaBonusCuraResolvido: this._resolverPorRank(acao.penitenciaBonusCuraDadoPorRank, rankAtualPenitencia) ?? acao.penitenciaBonusCuraDado
+        };
+        // Dobra o custo (Estamina/Mana) desta MESMA Ação (ex: Redemptio -
+        // "dobrar o custo: 6 Estamina, 10 Mana") - some ANTES do
+        // desconto normal de custo mais abaixo em _executarAcao.
+        if (acao.penitenciaDobraCustoPrincipal) {
+          acao = { ...acao, custoEstamina: (acao.custoEstamina || 0) * 2, custoMana: (acao.custoMana || 0) * 2 };
+        }
+        // Dobra os acúmulos de Condições Aplicadas (mesmo padrão de
+        // condensarDobraAcumulos, ver Condensar Magia) - ex: Redemptio,
+        // "-3/-6 Vida Máxima permanente" como 1/2 acúmulos de uma
+        // Condição "-3 por acúmulo".
+        if (acao.penitenciaDobraCondicoesAcumulos) {
+          acao = { ...acao, condicoesAplicadas: (acao.condicoesAplicadas ?? []).map(c => c.ativo ? { ...c, acumulos: (Number(c.acumulos) || 0) * 2 } : c) };
+        }
+        // Dobra os Gastos de Recurso do alvo (ex: Benedictio, "concede 2
+        // Dados de Destino em vez de 1").
+        if (acao.penitenciaDobraGastosRecurso) {
+          acao = { ...acao, gastosRecurso: (acao.gastosRecurso ?? []).map(g => g.ativo ? { ...g, quantidade: `(${g.quantidade || "0"})*2` } : g) };
+        }
+        // Muda o Modo de Alvo pra "área" (ex: Fortitudo - "se estende a
+        // todos os aliados num raio de 6 metros" em vez de 1 aliado
+        // escolhido) - troca ANTES de _resolverAlvosDaAcao rodar mais
+        // abaixo, então o próprio fluxo normal de área (colocar o
+        // Template, coletar os tokens dentro) já funciona sozinho.
+        // "penitenciaAreaFiltroDisposicao" viaja separado (não é campo
+        // de acao) pro filtro extra em _resolverAlvosDaAcao mais
+        // abaixo, já que Modo de Alvo "área" normal não filtra
+        // disposição sozinho (afeta todo mundo na área, sem distinção -
+        // correto pra dano em área, mas não pra um buff só de aliados).
+        if (acao.penitenciaMudaParaArea) {
+          acao = {
+            ...acao, modoAlvo: "area", modoAlvoTravado: true, usaTemplate: true,
+            templateTipo: acao.penitenciaAreaTipo || "circle", templateTamanho: parseFloat(acao.penitenciaAreaTamanho) || 6,
+            penitenciaAreaFiltroDisposicaoAtivo: acao.penitenciaAreaDisposicao || "aliados",
+            areaExcluirEu: acao.areaExcluirEu || acao.penitenciaAreaExcluirEu
+          };
+        }
+        // Texto puramente narrativo (ver campoAcao > penitenciaTextoEfeitoNarrativo,
+        // ex: Condemnatio - "Este ataque não gera Prioridade") - sempre
+        // entra no card, mesmo sem nenhum bônus numérico configurado.
+        if (acao.penitenciaSemPrioridade) acao = { ...acao, naoGeraPrioridade: true, _semPrioridadeFonte: "Penitência" };
+        if (acao.penitenciaTextoEfeitoNarrativo) {
+          penitenciaLinhasResumo.push({ label: "Efeito", value: acao.penitenciaTextoEfeitoNarrativo });
+        }
+        // As camadas dos nós (ex.: Fortalecer a Palavra) só são aplicadas
+        // mais adiante; aqui lê o campo já considerando-as.
+        let tambemEmMim = acao.penitenciaTambemEmMim;
+        try {
+          const mods = this._coletarModificadoresExternos(item, idx);
+          if (mods?.length) tambemEmMim = !!this._aplicarModificadoresExternos(acao, mods).acao.penitenciaTambemEmMim;
+        } catch (err) { /* mantém o valor da Ação */ }
+        if (tambemEmMim) {
+          for (const c of (acao.condicoesAplicadas ?? []).filter(c => c.ativo && c.uuid)) {
+            const nomeEmMim = await NaurenAlvoHelper.aplicarCondicao(this.actor, c.uuid, Number(c.acumulos) || 1, null, c.copiarRankDoItem ? this._rankEfetivo(item) : 0).catch(() => null);
+            if (nomeEmMim) penitenciaLinhasResumo.push({ label: "Também em você", value: nomeEmMim });
+          }
+        }
+        // Gatilho por Evento dedicado (ver Estigmas do Milagre/Canonização,
+        // Sacerdote) - disparado exatamente quando a Penitência é de
+        // fato aceita, independente do tipo do item (magia/habilidade) -
+        // diferente de "useiMagia"/"useiHabilidade" (que só distinguem
+        // POR TIPO de item, nunca "usei com penitência especificamente").
+        if (!bonusSemSofrer) naurenProcessarGatilhos("penitenciaAceita", this.actor, { itemUsadoUuid: item.uuid, acaoNome: acao.nome, danoPenitencia: danoPenitenciaAgora })
+          .catch(err => console.warn("Nauren RPG | Falha ao processar gatilhos (penitência aceita).", err));
+      }
+    }
+    return { acao, danoPenitenciaAgora };
+  }
+
+  /**
+   * Etapa de _executarAcaoInterno: "livrar-se de imobilização" e o Escudo da Ação (fórmula, duração, no alvo ou em você).
+   * Nada aqui cancela a Ação.
+   */
+  async _etapaEscudoEImobilizacao(item, acao) {
+    // Escudo (ver campoAcao > usaEscudo/escudoFormula) - DEFINE (substitui,
+    // nunca soma - "conjurar de novo substitui a anterior", regra do
+    // manual) o Escudo do Ator que usou esta Ação. Acontece sempre que a
+    // Ação é usada (é o "conjurar", não depende de acertar um ataque).
+    // Aceita "@custoManaDaAcao" (resolve pro custo de Mana desta MESMA
+    // Ação, ex: "Escudo de Mana": "@custoManaDaAcao*2" - "X = mana gasto
+    // vezes 2").
+    if (acao.removerImobilizacaoEmMim) {
+      const travam = naurenCondicoesAtivas(this.actor).filter(c => (c.system.modificadores ?? []).some(m => m.campo === "movimento" && /^\s*=\s*0\s*$/.test(String(m.valor))));
+      if (travam.length) {
+        await this.actor.deleteEmbeddedDocuments("Item", travam.map(c => c.id)).catch(err => console.warn("Nauren RPG | remover imobilização", err));
+        this.#beneficiosAtual.push({ label: "Livrou-se de", value: travam.map(c => c.name).join(", "), breakdown: "Condições que travavam o Movimento" });
+      }
+    }
+    if (acao.usaEscudo && acao.escudoFormula) {
+      // Fórmula com dado e atalhos (ex.: "3d6+@poderMagia"); "@custoManaDaAcao" segue valendo (Escudo de Mana).
+      const expressaoEscudo = this._substituirAtributosNaFormula(acao.escudoFormula.replace(/@custoManaDaAcao\b/gi, String(acao.custoMana ?? 0)), acao);
+      let rollEscudo = null;
+      try { rollEscudo = await new Roll(expressaoEscudo || "0").evaluate(); if (game.dice3d && rollEscudo.dice.length) await game.dice3d.showForRoll(rollEscudo, game.user, true); } catch (err) { console.warn("Nauren RPG | fórmula de escudo inválida", expressaoEscudo, err); }
+      const valorEscudo = Math.max(0, Math.floor(rollEscudo?.total ?? 0));
+      const combate = game.combat?.started ? game.combat : null;
+      const expira = !combate ? null
+        : acao.escudoDuracao === "fimRodada" ? { combate: combate.id, rodada: combate.round }
+        : acao.escudoDuracao === "rodadas" ? { combate: combate.id, rodada: combate.round + Math.max(1, acao.escudoDuracaoRodadas ?? 1) - 1 }
+        // 0.94.24: até o início do PRÓXIMO turno de quem usou (vale também usado numa Prioridade).
+        : acao.escudoDuracao === "proximoTurno" ? (() => {
+          const meu = combate.combatants.find(c => c.actor?.id === this.actor.id || c.actor?.uuid === this.actor.uuid);
+          return meu ? { combate: combate.id, rodada: combate.round, turno: combate.turn ?? 0, turnoDe: meu.id } : { combate: combate.id, rodada: combate.round };
+        })()
+        : null;
+      if (expira && acao.escudoSustentarRecurso) expira.sustentar = { recurso: acao.escudoSustentarRecurso, quantidade: acao.escudoSustentarQuantidade || "1", nome: acao.nome || item.name };
+      const textoDuracao = acao.escudoDuracao === "fimRodada" ? " até o fim da rodada" : acao.escudoDuracao === "rodadas" ? ` por ${acao.escudoDuracaoRodadas} rodada(s)` : acao.escudoDuracao === "proximoTurno" ? " até o início do próximo turno de quem usou" : "";
+      if (acao.escudoNoAlvo) {
+        this.#escudoParaAlvoAtual = { valor: valorEscudo, expira, texto: textoDuracao };
+      } else if (valorEscudo > 0) {
+        await this.actor.update({ "system.escudo.value": valorEscudo, "system.escudo.max": valorEscudo });
+        if (acao.escudoEstresseNaoReduz) await this.actor.setFlag("nauren", "escudoSemEstresse", { max: valorEscudo, nome: acao.nome || item.name });
+        else if (this.actor.getFlag("nauren", "escudoSemEstresse")) await this.actor.unsetFlag("nauren", "escudoSemEstresse");
+        if (expira) await this.actor.setFlag("nauren", "escudoExpira", expira); else await this.actor.unsetFlag("nauren", "escudoExpira");
+      }
+      // À vista no card (antes só nos detalhes): quanto de Escudo e em quem.
+      if (valorEscudo > 0) this.#beneficiosAtual.push({ label: "Escudo", value: acao.escudoNoAlvo ? `${valorEscudo} no alvo` : `+${valorEscudo} em ${this.actor.name}`, breakdown: `${rollEscudo ? naurenRollToBreakdownText(rollEscudo) : ""}${textoDuracao}${acao.escudoNoAlvo ? "" : " • substitui o Escudo anterior"}` });
+    }
+    return true;
+  }
+
+  /**
+   * Etapa de _executarAcaoInterno: Múltiplos Ataques (Mísseis Arcanos): rola o 2º, 3º... ataque e o dano de cada um.
+   * Cada um vira uma carta extra (em cartasExtras) e um pacote para o alvo resolver contra a própria Defesa.
+   * Devolve { ataquesMultiplos }.
+   */
+  async _etapaMultiplosAtaques(item, acao, localBonus, rankAtual, ajusteCritico, danos, forcarDanoMaximo, cartasExtras) {
+    // Múltiplos Ataques (ex: Mísseis Arcanos - "faça uma jogada de ataque
+    // para cada projétil"): repete o teste de ataque e os blocos de Dano,
+    // cada repetição virando um card extra na mesma mensagem, com seu
+    // próprio ícone de acerto/erro. O resultado de cada repetição é
+    // enviado junto no pacote para o alvo, que resolve o acerto de cada
+    // uma de forma independente contra a própria Defesa.
+    const ataquesMultiplos = [];
+    if (acao.ehAtaque && acao.usaMultiplosAtaques) {
+      let quantidade = 1;
+      try {
+        const modQtd = naurenInterpretarModificador(acao.quantidadeAtaques || "1", this.actor);
+        quantidade = Math.max(1, Math.round(modQtd?.valor ?? 1));
+      } catch (err) {
+        quantidade = 1;
+      }
+      for (let i = 1; i < quantidade; i++) {
+        const resultadoExtra = await this._rolarAtaqueDaAcao(acao, localBonus, rankAtual, null, item.type);
+        const totalExtra = resultadoExtra.d20Result.rolls[resultadoExtra.d20Result.usedIndex].total;
+        const ehCriticoExtra = this._isCrit(resultadoExtra.d20Result, ajusteCritico);
+
+        let danoExtra = 0, danoMinimoExtra = 0;
+        const linhasDanoExtra = [];
+        const breakdownTecnicoExtra = [];
+        let usouDanoGlobalExtra = false;
+        for (const bloco of danos) {
+          const critouEsteExtra = !bloco.rolarSeparado && ehCriticoExtra;
+          const { roll, breakdown } = await this._rolarBlocoDano(bloco, critouEsteExtra, !usouDanoGlobalExtra, localBonus, rankAtual, acao, forcarDanoMaximo, item.type);
+          usouDanoGlobalExtra = true;
+          if (bloco.aplicarNoAlvo !== false) {
+            danoExtra += roll.total;
+            danoMinimoExtra += this._calcularDanoMinimo(roll);
+          }
+          linhasDanoExtra.push({ label: critouEsteExtra ? "Dano (CRÍTICO x2)" : "Dano", value: roll.total, breakdown: this._rollToBreakdownText(roll) });
+          breakdownTecnicoExtra.push(...breakdown);
+        }
+
+        ataquesMultiplos.push({ ataqueTotal: totalExtra, dano: danoExtra, danoMinimo: danoMinimoExtra, critico: ehCriticoExtra,
+          falhaCritica: naurenFaceD20(resultadoExtra.d20Result.rolls?.[resultadoExtra.d20Result.usedIndex]) === 1 });
+        cartasExtras.push({
+          titulo: `${acao.nome} — Projétil ${i + 1}`,
+          d20Result: resultadoExtra.d20Result,
+          secondaryLines: linhasDanoExtra,
+          breakdown: [...resultadoExtra.breakdown, ...breakdownTecnicoExtra]
+        });
+      }
+    }
+    return { ataquesMultiplos };
+  }
+
+  /**
+   * Etapa de _executarAcaoInterno (fim): o que vem de ter agido numa Prioridade - Mímica de Libélula (mover metade)
+   * e Traço Celestial (Palavra num alvo a até 4m, Prioridade de aliado). As linhas vão em secondaryLines.
+   */
+  async _etapaDepoisDaPrioridade(item, acao, secondaryLines) {
+    // Mímica de Libélula: agiu em Prioridade (sem ser movimento) - pode mover metade do movimento (gasta 1 Estamina).
+    if (this.#emPrioridadeAtual?.deNome !== undefined && this.#emPrioridadeAtual && !acao.usaMoverEscolhendo
+        && this.actor.items.some(i => i.type === "habilidade" && i.system.moverAposPrioridade && i.system.ativo !== false)
+        && (this.actor.system.estaminaCombate?.value ?? 0) >= 1) {
+      const tokM = this.actor.getActiveTokens?.(true)?.[0];
+      const metade = Math.floor((this.actor.system.movimentoTotal ?? 6) / 2);
+      if (tokM && metade > 0) {
+        const esc = await naurenEscolherPontoNoMapa({ nome: "Mímica de Libélula", largura: tokM.document.width, altura: tokM.document.height, origem: tokM.center, alcanceMetros: metade,
+          validar: c => {
+            try { if (naurenColideParede(tokM.center, c, tokM)) return "há uma parede no caminho."; } catch (err) { /* sem checagem */ }
+            return naurenTokensDoAndar(tokM).some(t => t !== tokM && Math.hypot(t.center.x - c.x, t.center.y - c.y) < canvas.grid.size * 0.5) ? "a casa está ocupada." : "";
+          },
+          textoAjuda: `Mímica de Libélula: mover até ${metade}m (gasta 1 Estamina). Esc: não mover.` });
+        if (esc) {
+          await naurenMoverTokenPara(tokM.document, esc);
+          await this.actor.update({ "system.estaminaCombate.value": (this.actor.system.estaminaCombate?.value ?? 1) - 1 });
+          secondaryLines.push({ label: "Mímica de Libélula", value: `moveu (até ${metade}m)`, breakdown: "−1 Estamina" });
+        }
+      }
+    }
+    // Traço Celestial: agiu numa Prioridade gerada por um ALIADO - pode
+    // escrever uma Palavra num alvo a até 4m (Lerdeza, Loucura ou Fragmentado).
+    try {
+      const tracoC = this.actor.items.find(i => i.type === "habilidade" && naurenEhItem(i, "Traço Celestial") && i.system.ativo !== false);
+      const deUuidC = this.#emPrioridadeAtual?.deUuid;
+      if (tracoC && deUuidC && item !== tracoC && !this.#emPrioridadeAtual?.tomadaDe && !naurenUsoDisponivel(tracoC)) {
+        secondaryLines.push({ label: "Traço Celestial", value: "já usado neste turno", breakdown: "1 por turno (livro 0.8)" });
+      } else if (tracoC && deUuidC && item !== tracoC && !this.#emPrioridadeAtual?.tomadaDe) {
+        let doadorC = null;
+        try { const d = fromUuidSync(deUuidC); doadorC = d?.actor ?? d; } catch (err) { doadorC = null; }
+        const meuTokC = this.actor.getActiveTokens?.(true)?.[0];
+        const tokDoadorC = doadorC?.getActiveTokens?.(true)?.[0];
+        const ehAliado = doadorC && doadorC !== this.actor && meuTokC && tokDoadorC && tokDoadorC.document.disposition === meuTokC.document.disposition;
+        if (ehAliado) {
+          const alvoTokC = Array.from(game.user.targets ?? []).find(t => t.actor && t.actor !== this.actor);
+          const dist = alvoTokC && meuTokC ? naurenMedirDistanciaBordas(meuTokC, alvoTokC) : Infinity;
+          if (!alvoTokC) secondaryLines.push({ label: "Traço Celestial", value: "não usado", breakdown: "marque um alvo (T) a até 4m para escrever a Palavra" });
+          else if (dist > 4.01) secondaryLines.push({ label: "Traço Celestial", value: "não usado", breakdown: `${alvoTokC.name} está a ${Math.round(dist)}m (alcance 4m)` });
+          else {
+            const escC = await foundry.applications.api.DialogV2.wait({ ...NK.NAUREN_KIT_JANELA,
+              window: { title: `Traço Celestial — ${alvoTokC.name}` },
+              content: `<p>Você agiu numa Prioridade de <b>${doadorC.name}</b>. Escrever uma Palavra em <b>${alvoTokC.name}</b>?</p>`,
+              buttons: [{ action: "condicao-lerdeza", label: "Lerdeza" }, { action: "condicao-loucura", label: "Loucura" }, { action: "condicao-fragmentado", label: "Fragmentado" }, { action: "nao", label: "Não" }],
+              rejectClose: false
+            }).catch(() => "nao");
+            if (escC && escC !== "nao") {
+              await naurenConsumirUsoDaHabilidade(tracoC).catch(() => null);
+              const packCondC = game.packs.find(pk => pk.metadata.label === "Nauren - Condições e Venenos");
+              const aplicados = [];
+              for (const seed of ["condicao-palavra", escC]) {
+                const uuidC = await naurenUuidPorSeed(packCondC, seed);
+                if (!uuidC) continue;
+                const exC = NaurenAlvoHelper.usuarioExecutor(alvoTokC.actor);
+                const nomeC = exC?.id === game.user.id ? await NaurenAlvoHelper.aplicarCondicao(alvoTokC.actor, uuidC, 1).catch(() => null)
+                  : await exC?.query(NAUREN_QUERY_APLICAR_CONDICAO, { actorUuid: alvoTokC.actor.uuid, uuid: uuidC, acumulos: 1 }, { timeout: 20000 }).catch(() => null);
+                if (nomeC) aplicados.push(nomeC);
+              }
+              secondaryLines.push({ label: "Traço Celestial", value: aplicados.length ? `${alvoTokC.name}: ${aplicados.join(" + ")}` : "não aplicou (o alvo já tinha isso, ou nenhum Mestre conectado)", breakdown: `agiu na Prioridade de ${doadorC.name}` });
+            }
+          }
+        }
+      }
+    } catch (err) { console.warn("Nauren RPG | Traço Celestial", err); }
+    return true;
+  }
+
+  /**
+   * Etapa de _executarAcaoInterno (fim): efeito permanente em você (com @rank/@penitenciaAceita) e cura em aliados
+   * a até X m (Nova Sagrada). As linhas vão em secondaryLines.
+   */
+  async _etapaPermanenteECuraAliados(item, acao, secondaryLines) {
+    if (acao.efeitoPermanenteCampo && acao.efeitoPermanenteValor) {
+      const valorBase = (acao.penitenciaAceitaAgora && String(acao.efeitoPermanenteValorPenitencia ?? "").trim()) ? acao.efeitoPermanenteValorPenitencia : acao.efeitoPermanenteValor;
+      const textoValor = String(valorBase).replace(/@penitenciaAceita\b/g, acao.penitenciaAceitaAgora ? "1" : "0")
+        .replace(/@rank\b/gi, String(this._rankEfetivo(item)))
+        .replace(/@(\w+)/g, (m, nome) => String(naurenResolverTokenFormula(nome, this.actor)));
+      const delta = Math.round(naurenAvaliarExpressaoSimples(textoValor) || 0);
+      const nomeEfeito = acao.efeitoPermanenteNome || `${item.name}: permanente`;
+      const r = delta ? await naurenSomarEfeitoPermanente(this.actor, { nome: nomeEfeito, campo: acao.efeitoPermanenteCampo, delta, img: item.img, origem: item.name }) : null;
+      if (r) secondaryLines.push({ label: "Efeito permanente em você", value: `${delta > 0 ? "+" : ""}${delta} ${NAUREN_CAMPOS_MODIFICADOR_OPCOES[acao.efeitoPermanenteCampo] ?? acao.efeitoPermanenteCampo}`, breakdown: `${r.nome} (total ${r.total})` });
+    }
+    // Fase 7: cura aliados a até X m de você (ex.: Nova Sagrada com penitência).
+    if (acao.curaAliadosFormula && (!acao.curaAliadosSoComPenitencia || acao.penitenciaAceitaAgora)) {
+      const meuTokenCura = canvas?.tokens?.controlled?.find(t => t.actor === this.actor) ?? this.actor.getActiveTokens?.(true)?.[0];
+      const raio = parseFloat(acao.curaAliadosRaio) || parseFloat(acao.templateTamanho) || 0;
+      let rollCura = null;
+      try { rollCura = await new Roll(String(acao.curaAliadosFormula).replace(/@(\w+)/g, (m, n) => String(naurenResolverTokenFormula(n, this.actor)))).evaluate(); } catch (err) { rollCura = null; }
+      if (rollCura && meuTokenCura) {
+        const curados = [];
+        for (const t of canvas.tokens.placeables) {
+          if (!t.actor || t === meuTokenCura || t.document.disposition !== meuTokenCura.document.disposition) continue;
+          if (!naurenMesmoAndar(t, meuTokenCura)) continue;
+          if (raio && naurenMedirDistanciaBordas(meuTokenCura, t) > raio) continue;
+          const antes = t.actor.system.vida?.value ?? 0;
+          const depois = Math.min(t.actor.system.vida?.max ?? antes, antes + Math.max(0, rollCura.total));
+          if (t.actor.isOwner) await t.actor.update({ "system.vida.value": depois });
+          else await naurenOperarRecursoViaMestre(t.actor, "vida", depois);
+          curados.push(`${naurenNomeDeToken(t)} (+${depois - antes})`);
+        }
+        secondaryLines.push({ label: "Cura em aliados", value: rollCura.total, breakdown: `${naurenFormulaParaTexto(acao.curaAliadosFormula, this.actor)} → ${naurenTextoRolagem(rollCura)}${raio ? ` • até ${raio}m` : ""} • ${curados.join(", ") || "nenhum aliado ao alcance"}` });
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Etapa de _executarAcaoInterno: o custo FINAL de Estamina e Mana desta Ação, depois de tudo que mexe nele
+   * (ajuste de Mana das Magias, Preparação, reduções por tipo de Ação, pagar com outro recurso, duas armas,
+   * Amedrontado, Condições que encarecem ataques, cargas de área). As contas estão em regras/custos.mjs.
+   * Devolve null se a Ação não pode seguir (o aviso já foi mostrado), senão
+   * { custoEstPagar, custoManaPagar, pagamentosAlternativos, reducoesCusto }.
+   */
+  async _etapaCustosDaAcao(item, acao, custoEst, custoManaReal) {
+    // Fase 6 (Rc): custos pagos com outro recurso (Condição/Efeito ativo).
+    let custoEstPagar = custoEst;
+    let custoManaPagar = custoManaReal;
+    if (item.type === "magia" && custoManaPagar > 0) {
+      const ajM = naurenAjusteCustoManaMagia(this.actor, item, acao, false);
+      if (ajM.linhas.length) {
+        const antesM = custoManaReal;
+        custoManaPagar = naurenCustoComAjuste(custoManaPagar, ajM);
+        this.#efeitosEmAtaquesAtual.push({ label: "Custo de Mana ajustado", value: `${antesM} → ${custoManaPagar}`, breakdown: ajM.linhas.join(", ") });
+      }
+    }
+    const pagamentosAlternativos = [];
+    // Fase 7: reduções de custo de Estamina por tipo de Ação.
+    const reducoesCusto = [];
+    // Preparação: as N primeiras Ações da 1ª rodada do combate saem sem Estamina.
+    if (game.combat?.started && game.combat.round === 1 && custoEstPagar > 0) {
+      const gratis = naurenAcoesGratisPrimeiraRodada(this.actor.items.filter(i => i.type === "habilidade" && i.system.ativo !== false && Number(i.system.acoesGratisPrimeiraRodada))
+        .map(i => ({ quantidade: i.system.acoesGratisPrimeiraRodada, rank: i.system.rankAtual })));
+      if (gratis > 0) {
+        // Conta também em memória: a flag do Foundry pode ainda não ter
+        // chegado quando a próxima Ação começa.
+        const chavePrep = `${this.actor.uuid}|${game.combat.id}`;
+        const marca = this.actor.getFlag("nauren", "preparacao") ?? {};
+        const usadasFlag = marca.combate === game.combat.id ? (marca.usadas ?? 0) : 0;
+        const usadas = Math.max(usadasFlag, naurenPreparacaoUsadas.get(chavePrep) ?? 0);
+        if (usadas < gratis) {
+          naurenPreparacaoUsadas.set(chavePrep, usadas + 1);
+          reducoesCusto.push({ fonte: `Preparação ${usadas + 1}/${gratis}`, de: custoEstPagar, para: 0 });
+          custoEstPagar = 0;
+          await this.actor.setFlag("nauren", "preparacao", { combate: game.combat.id, usadas: usadas + 1 });
+        }
+      }
+    }
+    for (const fonte of this.actor.items) {
+      const ativo = fonte.type === "condicao" ? fonte.system.ativo !== false
+        : fonte.type === "habilidade" ? fonte.system.ativo !== false
+        : (fonte.type === "efeito" && fonte.system.ativo);
+      if (!ativo) continue;
+      for (const r of fonte.system.reduzCustoEstamina ?? []) {
+        if (r.tipoItem && r.tipoItem !== item.type) continue;
+        if (r.soItemNome && !item.name.toLowerCase().includes(String(r.soItemNome).toLowerCase())) continue;
+        if (r.soCategoriaArma && (!acao.ehAtaque || naurenCategoriaDaArma(item.type === "arma" ? item : this.#armaEscolhidaAtual) !== r.soCategoriaArma)) continue;
+        if (r.soCura && !naurenAcaoEhCura(acao)) continue;
+        if (!(custoEstPagar > 0)) continue;
+        const antes = custoEstPagar;
+        custoEstPagar = naurenCustoReduzido(custoEstPagar, naurenQuantidadeDaReducao(r.quantidade, fonte.system.rankAtual), r.minimo);
+        if (custoEstPagar < antes) reducoesCusto.push({ fonte: fonte.name, de: antes, para: custoEstPagar });
+      }
+    }
+    for (const fonte of this.actor.items) {
+      const ativo = fonte.type === "condicao" ? fonte.system.ativo !== false : (fonte.type === "efeito" && fonte.system.ativo);
+      if (!ativo) continue;
+      for (const regra of fonte.system.pagarCustoCom ?? []) {
+        if (regra.tipoItem && regra.tipoItem !== item.type) continue;
+        const base = regra.custo === "estamina" ? custoEstPagar : custoManaPagar;
+        if (!(base > 0) || !regra.recurso) continue;
+        const quantidade = naurenQuantidadePagaComOutroRecurso(base, regra.multiplicador);
+        pagamentosAlternativos.push({ recurso: regra.recurso, quantidade, fonte: fonte.name, de: `${base} ${regra.custo === "estamina" ? "Estamina" : "Mana"}` });
+        if (regra.custo === "estamina") custoEstPagar = 0; else custoManaPagar = 0;
+      }
+    }
+    for (const pg of pagamentosAlternativos) {
+      const disponivel = Number(naurenResolverTokenFormula(pg.recurso, this.actor)) || 0;
+      if (disponivel < pg.quantidade) {
+        ui.notifications.warn(`"${pg.fonte}": custo pago com ${naurenNomeRecurso(this.actor, pg.recurso)}, mas você tem ${disponivel} (precisa de ${pg.quantidade}).`);
+        return null;
+      }
+    }
+    // Lutar com duas armas (Cap. "Lutando com duas armas"): com duas armas leves/médias equipadas
+    // (não arcos), 2 Ataques Básicos por 1 de Estamina - o 2º, com a OUTRA arma no mesmo turno, sai sem custo.
+    {
+      const ehBasicoDeArma = item.type === "arma" && acao.ehAtaque && !/pesad/i.test(String(acao.nome ?? ""));
+      const armasDuplas = this.actor.items.filter(i => i.type === "arma" && i.system.equipado && ["Leve", "Média"].includes(i.system.categoria));
+      const combate = game.combat?.started ? game.combat : null;
+      if (ehBasicoDeArma && combate && armasDuplas.length >= 2 && ["Leve", "Média"].includes(item.system.categoria)) {
+        const chaveTurno = `${combate.id}:${combate.round}:${combate.turn}`;
+        const anterior = naurenDuasArmasPendente.get(this.actor.uuid);
+        if (anterior && anterior.turno === chaveTurno && anterior.armaId !== item.id && custoEstPagar > 0) {
+          custoEstPagar = 0;
+          naurenDuasArmasPendente.delete(this.actor.uuid);
+          this.#efeitosEmAtaquesAtual.push({ label: "Duas armas", value: "2º ataque sem custo", breakdown: `o 1º foi com ${anterior.armaNome}` });
+        } else if (custoEstPagar > 0) {
+          naurenDuasArmasPendente.set(this.actor.uuid, { turno: chaveTurno, armaId: item.id, armaNome: item.name });
+        }
+      }
+    }
+    // Amedrontado/Pânico/Pavor: ações custam +1/+2/+3 de Estamina (só em ações que já custam Estamina).
+    {
+      const condExtra = this.actor.items.filter(i => i.type === "condicao" && i.system.ativo !== false && !naurenEhCondicaoModelo(i) && (i.system.custoEstaminaExtraAcoes || 0) > 0);
+      const extra = naurenMaiorAcrescimo(condExtra.map(i => i.system.custoEstaminaExtraAcoes)); /* estágios do mesmo medo: vale o maior, não a soma */
+      if (extra && custoEstPagar > 0) {
+        custoEstPagar += extra;
+        this.#efeitosEmAtaquesAtual.push({ label: "Custo aumentado", value: `+${extra} Estamina`, breakdown: condExtra.map(i => i.name).join(", ") });
+      }
+    }
+    // 0.121: Condições que encarecem ataques (Chuva Infinita: inimigos gastam +1 Estamina para atacar).
+    if (acao.ehAtaque && !this._acaoGratis) {
+      const condAt = this.actor.items.filter(i => i.type === "condicao" && i.system.ativo !== false && !naurenEhCondicaoModelo(i) && (i.system.custoEstaminaExtraAtaques || 0) > 0);
+      const extraAt = naurenMaiorAcrescimo(condAt.map(i => i.system.custoEstaminaExtraAtaques));
+      if (extraAt) {
+        custoEstPagar += extraAt;
+        this.#efeitosEmAtaquesAtual.push({ label: "Custo do ataque", value: `+${extraAt} Estamina`, breakdown: condAt.map(i => i.name).join(", ") });
+      }
+    }
+    // Cargas de área (ex.: Pintura da Alegria): aliados dentro dela podem pagar Estamina com as cargas.
+    if (custoEstPagar > 0) {
+      const meuTokC = this.actor.getActiveTokens?.(true)?.[0];
+      const minhaDisp = meuTokC?.document?.disposition;
+      const regioesC = meuTokC ? (canvas.scene?.regions ?? []).filter(r => {
+        const cfgR = r.getFlag("nauren", "templatePersistente");
+        return (cfgR?.cargasEstamina ?? 0) > 0 && cfgR.disposicaoOrigem === minhaDisp && naurenPontoDentroDaRegiao(meuTokC.center, r, meuTokC.document);
+      }) : [];
+      for (const regiaoC of regioesC) {
+        if (custoEstPagar <= 0) break;
+        const cfgR = regiaoC.getFlag("nauren", "templatePersistente");
+        const maxUso = Math.min(custoEstPagar, cfgR.cargasEstamina);
+        const usar = await foundry.applications.api.DialogV2.wait({ ...NK.NAUREN_KIT_JANELA, window: { title: regiaoC.name },
+          content: `<p>Usar cargas de <b>${regiaoC.name}</b> no lugar de Estamina? (${cfgR.cargasEstamina} disponível(is); custo ${custoEstPagar})</p><div class="field"><label for="nauren-cargas-${regiaoC.id}">Quantas cargas usar</label><input id="nauren-cargas-${regiaoC.id}" type="number" name="n" value="${maxUso}" min="1" max="${maxUso}" style="width: 100%;"></div>`,
+          buttons: [{ action: "sim", label: "Usar", callback: (ev, btn) => Math.min(maxUso, Math.max(1, Number(btn.form.elements.n.value) || 1)) }, { action: "nao", label: "Não" }], rejectClose: false }).catch(() => "nao");
+        const n = Number(usar) || 0;
+        if (!n) continue;
+        custoEstPagar -= n;
+        const restam = cfgR.cargasEstamina - n;
+        const gm = game.users.activeGM;
+        if (regiaoC.isOwner) { if (restam <= 0) await regiaoC.delete(); else await regiaoC.setFlag("nauren", "templatePersistente", { ...cfgR, cargasEstamina: restam }); }
+        else if (gm) await gm.query(NAUREN_QUERY_ITEM_MESTRE, { tipo: "regiaoCargas", itemUuid: regiaoC.uuid, dados: { cargas: restam } }, { timeout: 15000 }).catch(() => null);
+        naurenPostarCard({ ator: this.actor, titulo: regiaoC.name, icone: "icons/magic/control/silhouette-aura-energy.webp", fonte: "Cargas da área",
+          linhas: [
+            { label: "Usou", value: `${n} carga(s)`, breakdown: `${this.actor.name}, no lugar de Estamina (${item.name})` },
+            { label: "Restam", value: restam > 0 ? `${restam} carga(s)` : "0: a pintura se esgotou e some" }
+          ] });
+      }
+    }
+    return { custoEstPagar, custoManaPagar, pagamentosAlternativos, reducoesCusto };
+  }
+
   /**
    * Janela de reação antes da rolagem de um ataque (Fase 5b). Para cada
    * alvo marcado, procura personagens do lado do alvo com uma habilidade de

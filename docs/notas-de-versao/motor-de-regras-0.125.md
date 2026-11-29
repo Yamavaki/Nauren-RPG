@@ -57,3 +57,13 @@ Novo também: `tools/eslint.config.mjs`. O empacotamento barra o zip se houver v
 - Teste `40-dados-fora-do-codigo`: o conteúdo de cada objeto é idêntico ao de antes (hash), e os arquivos de `data/` não têm código.
 
 **Testar no Foundry:** abrir o mundo e conferir que não aparece aviso de ressemear a Torre (a versão não mudou); a loja da Torre Infinita mostra os mesmos itens; os Diários "Guia do Jogador"/"Guia do Mestre" abrem iguais.
+
+## 0.125.7 — Fase 8: "usar uma Ação" em etapas
+- O `_executarAcaoInterno` (a função que roda quando alguém usa uma Ação; 3.232 linhas) começou a ser quebrado em etapas com nome, cada uma num método próprio e documentado. Caiu para ~2.660 linhas:
+  - `_etapaConjuracaoPoderosa` (Mago) e `_etapaPenitencia` (Sacerdote) — podem cancelar a Ação e devolvem a Ação ajustada;
+  - `_etapaCustosDaAcao` — o custo final de Estamina/Mana (ajustes, reduções, Preparação, duas armas, medo, cargas de área);
+  - `_etapaEscudoEImobilizacao`, `_etapaMultiplosAtaques` (Mísseis Arcanos), `_etapaDepoisDaPrioridade` (Mímica de Libélula, Traço Celestial), `_etapaPermanenteECuraAliados`.
+- Foi feito com cuidado mecânico: o código de cada etapa é o mesmo de antes, só mudou de lugar; o lint barra qualquer variável que tenha ficado para trás, e o teste `41-acao-em-etapas` confere que as etapas que cancelam devolvem `null` e que a função principal para nesse caso.
+- O resto da função (alvos, área no mapa, card) fica para depois: depende de muito estado compartilhado e só vale mexer com teste no Foundry.
+
+**Testar no Foundry (importante nesta versão):** Conjuração Poderosa (armar um efeito, depois conjurar uma magia; e cancelar a janela de escolha); uma Magia de Sacerdote com Penitência (Aceitar, Evitar com sucesso, Evitar falhando — a magia não sai e não gasta nada; fechar a janela); uma Ação que custa Estamina com Preparação na 1ª rodada; dois ataques básicos com duas armas leves; Mísseis Arcanos (vários projéteis); uma Ação com Escudo; Nova Sagrada com penitência (cura aliados); agir numa Prioridade com Mímica de Libélula/Traço Celestial.
