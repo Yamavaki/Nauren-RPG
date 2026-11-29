@@ -1,4 +1,5 @@
 /* Nauren RPG — Relógio de combate (turnos e rodadas). Separado do nauren.mjs na 0.94.31. */
+import { naurenCortarPercentual, naurenSomaPercentuais } from "../regras/dano.mjs";
 import * as NK from "./janelas-kit.mjs";
 import { NAUREN_MOMENTOS_PERIODICOS, naurenAncoraDuracaoAtual, naurenAplicarEfeitoSimples, naurenAtoresDoTurno, naurenAvancarDuracoesCondicoes, naurenBandoChave, naurenBandoMembros, naurenBonusDanoPeriodico, naurenEhCondicaoModelo, naurenEhItem, naurenEscolherCorDaPintura, naurenGrimorio, naurenMedirDistanciaBordas, naurenMomentoEfeitoPeriodico, naurenMovSemPrioridadeUsado, naurenMovimentoEmCombate, naurenMovimentoSaldo, naurenPostarCard, naurenRecarregarUsos, naurenRecursoDoAtor, naurenResolverPorRank, naurenResolverTokenFormula, naurenRollToBreakdownText, naurenUuidPorSeed } from "../nauren.mjs";
 import { NaurenAlvoHelper, naurenChecarLimiarEfeitoDireto } from "./ficha-ator.mjs";
@@ -793,10 +794,10 @@ async function naurenAplicarEfeitosPeriodicos(actor, momento) {
     let aposPercentual = NaurenAlvoHelper.aplicarReducaoPercentual(actor, danoBrutoPeriodico);
     // Condições que cortam o dano recebido em % (ex.: Instinto de Sobrevivência: "metade do dano de qualquer fonte").
     const condsPct = actor.items.filter(i => i.type === "condicao" && i.system.ativo !== false && (i.system.danoRecebidoPercentual || 0) > 0);
-    const pctCond = Math.min(100, condsPct.reduce((t, i) => t + i.system.danoRecebidoPercentual, 0));
+    const pctCond = naurenSomaPercentuais(condsPct.map(i => i.system.danoRecebidoPercentual));
     if (pctCond > 0 && aposPercentual > 0) {
       const antesPct = aposPercentual;
-      aposPercentual = Math.max(0, Math.floor(aposPercentual * (1 - pctCond / 100)));
+      aposPercentual = naurenCortarPercentual(aposPercentual, pctCond);
       secondaryLines.push({ label: `Dano recebido −${pctCond}%`, value: `${antesPct} → ${aposPercentual}`, breakdown: condsPct.map(i => i.name).join(", ") });
     }
     const { escudoConsumido, danoNaVida, escudoRestante } = NaurenAlvoHelper.calcularDanoComEscudo(actor, aposPercentual);

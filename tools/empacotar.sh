@@ -10,7 +10,9 @@ css=$(grep -m1 -- '--nauren-css-versao' styles/nauren.css | sed 's/.*"\([^"]*\)"
 grep -q "vers%C3%A3o-$versao-" README.md || echo "AVISO: o selo de versão do README.md não é $versao."
 dl=$(grep -m1 '"download"' system.json | sed 's/.*"download": *"\([^"]*\)".*/\1/')
 case "$dl" in */releases/download/v$versao/nauren.zip) ;; *) echo "ERRO: o download do system.json ($dl) não aponta para a Release v$versao."; exit 1;; esac
-for f in nauren.mjs modulos/*.mjs data/*.mjs; do node --check "$f"; done
+for f in nauren.mjs modulos/*.mjs regras/*.mjs data/*.mjs; do node --check "$f"; done
+# 0.125: variável não definida (sobra de refatoração) barra o zip, quando o eslint está instalado
+if command -v eslint >/dev/null 2>&1; then eslint -c tools/eslint.config.mjs --no-config-lookup nauren.mjs modulos/*.mjs regras/*.mjs data/*.mjs || { echo "ERRO: eslint achou problema."; exit 1; }; fi
 # 0.117: testes automáticos — se algum falhar, não monta o zip (e a Release não sai)
 if ! saida=$(node tools/testes/rodar.mjs 2>&1); then echo "$saida"; echo "ERRO: testes falharam, o zip não foi montado."; exit 1; fi
 echo "$saida" | tail -1

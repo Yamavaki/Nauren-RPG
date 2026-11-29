@@ -245,17 +245,10 @@ function criarApi(run) {
     async dano(alvo, quanto, opc = {}) {
       const a = precisaAtor(alvo, "dano"); const v = await valorDe(quanto); const n = Math.max(0, Math.round(v.total));
       if (teste || n <= 0) { linha(`Dano em ${a.name}`, n, `${v.texto}${teste ? " (teste: nada aplicado)" : ""}`); return n; }
-      const red = opc.verdadeiro ? 0 : (a.system.reducaoDanoTotal ?? 0);
-      const final = opc.verdadeiro ? n : Math.max(0, NaurenAlvoHelper.aplicarReducaoPercentual(a, n) - red);
-      const esc2 = opc.verdadeiro ? { escudoConsumido: 0, danoNaVida: final, escudoRestante: a.system.escudo?.value ?? 0 } : NaurenAlvoHelper.calcularDanoComEscudo(a, final);
-      const antes = a.system.vida?.value ?? 0, depois = Math.max(0, antes - esc2.danoNaVida);
-      const upd = { "system.vida.value": depois }; if (esc2.escudoConsumido > 0) upd["system.escudo.value"] = esc2.escudoRestante;
-      if (!opc.verdadeiro) NaurenAlvoHelper.consumirAoSofrerDano?.(a, n)?.catch?.(() => {});
-      a._naurenVidaAntigaManual = antes;
-      await NaurenAlvoHelper.atualizarAtorSeguro(a, upd);
-      const aj = [v.texto]; if (final !== n) aj.push(`${n} antes das reduções`); if (red) aj.push(`Redução ${red}`); if (esc2.escudoConsumido) aj.push(`Escudo absorveu ${esc2.escudoConsumido}`); if (opc.verdadeiro) aj.push("dano verdadeiro");
-      linha(`Dano em ${a.name}`, final, aj.join(" • "));
-      return final;
+      a._naurenVidaAntigaManual = a.system.vida?.value ?? 0;
+      const r = await NaurenAlvoHelper.aplicarDanoDireto(a, n, { verdadeiro: !!opc.verdadeiro, opcoes: {} });
+      linha(`Dano em ${a.name}`, r.final, [v.texto, ...NaurenAlvoHelper.ajustesDoDano(r, { verdadeiro: !!opc.verdadeiro })].join(" • "));
+      return r.final;
     },
     async curar(alvo, quanto) {
       const a = precisaAtor(alvo, "curar"); const v = await valorDe(quanto); const n = Math.max(0, Math.round(v.total));

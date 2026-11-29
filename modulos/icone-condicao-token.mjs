@@ -2590,14 +2590,10 @@ async function naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto =
             console.warn(`Nauren RPG | Gatilho "${item.name}": fórmula de dano no atacante inválida.`, err);
             continue;
           }
-          const reducao = atacanteActor.system?.reducaoDanoTotal ?? 0;
-          const danoFinal = Math.max(0, NaurenAlvoHelper.aplicarReducaoPercentual(atacanteActor, dano) - reducao); await NaurenAlvoHelper.consumirAoSofrerDano(atacanteActor, dano);
+          const rRevide = await NaurenAlvoHelper.aplicarDanoDireto(atacanteActor, dano, { soSeHouverDano: true });
+          const danoFinal = rRevide.final;
           if (danoFinal > 0) {
-            const { escudoConsumido, danoNaVida, escudoRestante } = NaurenAlvoHelper.calcularDanoComEscudo(atacanteActor, danoFinal);
-            const vidaAtual = atacanteActor.system?.vida?.value ?? 0;
-            const updatesAtacante = { "system.vida.value": Math.max(0, vidaAtual - danoNaVida) };
-            if (escudoConsumido > 0) updatesAtacante["system.escudo.value"] = escudoRestante;
-            await NaurenAlvoHelper.atualizarAtorSeguro(atacanteActor, updatesAtacante, { naurenOrigemCombate: true });
+            const { escudoConsumido } = rRevide;
             concedeuAlgo = true;
             const ajustes = [];
             if (danoFinal !== dano) ajustes.push(`reduzido de ${dano}`);
@@ -2992,14 +2988,9 @@ async function naurenProcessarEmanacoes(tipoEvento, atorFonte) {
     for (const alvoActor of alvos) {
       let ok = false;
       if (item.system.emanacaoEfeito === "dano") {
-        const vidaAtual = alvoActor.system.vida?.value ?? 0;
-        const reducao = alvoActor.system.reducaoDanoTotal ?? 0;
-        const danoFinal = Math.max(0, NaurenAlvoHelper.aplicarReducaoPercentual(alvoActor, quantidade) - reducao); await NaurenAlvoHelper.consumirAoSofrerDano(alvoActor, quantidade);
-        if (danoFinal > 0) {
-          const { escudoConsumido, danoNaVida, escudoRestante } = NaurenAlvoHelper.calcularDanoComEscudo(alvoActor, danoFinal);
-          const updatesEmanacao = { "system.vida.value": Math.max(0, vidaAtual - danoNaVida) };
-          if (escudoConsumido > 0) updatesEmanacao["system.escudo.value"] = escudoRestante;
-          ok = await NaurenAlvoHelper.atualizarAtorSeguro(alvoActor, updatesEmanacao, { naurenOrigemCombate: true });
+        const rEmanacao = await NaurenAlvoHelper.aplicarDanoDireto(alvoActor, quantidade, { soSeHouverDano: true });
+        if (rEmanacao.final > 0) {
+          ok = rEmanacao.ok;
           if (ok) {
             // Integra com o sistema de Gatilhos por Evento: uma
             // Habilidade do alvo que reaja a "sofrer dano" também dispara
@@ -3384,14 +3375,10 @@ async function naurenAplicarEfeitoTemplatePersistenteBase(config, alvoActor, ori
           condicaoEvitadaViaPopup = itensEvitaveisTemplate.length > 0 && new Map(resultadoAtaque.evitados ?? []).has(0);
           if (itensEvitaveisTemplate.length > 0) condicaoJaPassouPeloPopup = true;
         } else {
-          const vidaAtual = alvoActor.system.vida?.value ?? 0;
-          const reducao = alvoActor.system.reducaoDanoTotal ?? 0;
-          const danoFinal = Math.max(0, NaurenAlvoHelper.aplicarReducaoPercentual(alvoActor, quantidade) - reducao); await NaurenAlvoHelper.consumirAoSofrerDano(alvoActor, quantidade);
+          const rTemplate = await NaurenAlvoHelper.aplicarDanoDireto(alvoActor, quantidade, { soSeHouverDano: true });
+          const danoFinal = rTemplate.final;
           if (danoFinal > 0) {
-            const { escudoConsumido, danoNaVida, escudoRestante } = NaurenAlvoHelper.calcularDanoComEscudo(alvoActor, danoFinal);
-            const updatesTemplate = { "system.vida.value": Math.max(0, vidaAtual - danoNaVida) };
-            if (escudoConsumido > 0) updatesTemplate["system.escudo.value"] = escudoRestante;
-            okNumerico = await NaurenAlvoHelper.atualizarAtorSeguro(alvoActor, updatesTemplate, { naurenOrigemCombate: true });
+            okNumerico = rTemplate.ok;
             if (okNumerico) {
               naurenProcessarGatilhos("aliadoSofreuDano", alvoActor).catch(() => {});
               naurenProcessarGatilhos("euSofriDano", alvoActor).catch(() => {});

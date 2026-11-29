@@ -8085,19 +8085,10 @@ __naurenIniciar_hud_combate();
  */
 async function naurenAplicarDanoManual(actor, quantidade) {
   if (!actor || quantidade <= 0) return;
-  const reducao = actor.system.reducaoDanoTotal ?? 0;
-  const danoFinal = Math.max(0, NaurenAlvoHelper.aplicarReducaoPercentual(actor, quantidade) - reducao); await NaurenAlvoHelper.consumirAoSofrerDano(actor, quantidade);
-  const { escudoConsumido, danoNaVida, escudoRestante } = NaurenAlvoHelper.calcularDanoComEscudo(actor, danoFinal);
-  const vidaAtual = actor.system.vida?.value ?? 0;
-  const vidaNova = Math.max(0, vidaAtual - danoNaVida);
-  const updates = { "system.vida.value": vidaNova };
-  if (escudoConsumido > 0) updates["system.escudo.value"] = escudoRestante;
-  const ok = await NaurenAlvoHelper.atualizarAtorSeguro(actor, updates);
+  const r = await NaurenAlvoHelper.aplicarDanoDireto(actor, quantidade, { opcoes: {} });
+  const { final: danoFinal, vidaAntes: vidaAtual, vidaNova, ok } = r;
   if (ok) {
-    const ajustes = [];
-    if (danoFinal !== quantidade) ajustes.push(`${quantidade} antes das reduções`);
-    if (reducao > 0) ajustes.push(`Redução ${reducao}`);
-    if (escudoConsumido > 0) ajustes.push(`Escudo absorveu ${escudoConsumido}`);
+    const ajustes = NaurenAlvoHelper.ajustesDoDano(r);
     naurenPostarCard({ ator: actor, titulo: "Dano aplicado", icone: "icons/magic/death/blood-corruption-vomit-red.webp", fonte: "Botão do card (manual)",
       linhas: [{ label: "Dano", value: danoFinal, breakdown: ajustes.join(" • ") }, game.settings.get("nauren", "mostrarVidaNosCards") ? { label: "Vida", value: `${vidaAtual} → ${vidaNova}` } : null].filter(Boolean) });
   }
