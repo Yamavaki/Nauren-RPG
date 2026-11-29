@@ -1,4 +1,5 @@
 /* Nauren RPG — Entidades de campo. Separado do nauren.mjs na 0.94.31. */
+import { naurenAjusteCustoMana } from "../regras/custos.mjs";
 import * as NK from "./janelas-kit.mjs";
 import { naurenNormalizarNome } from "../regras/formulas.mjs";
 import { naurenAndarParaToken, naurenColideParede, naurenMesmoAndar, naurenTokensDoAndar } from "./andares.mjs";
@@ -884,23 +885,7 @@ function naurenBotoesDeFormula(raiz, { actor = null, item = null, so = null } = 
  * cada ajuste (e o custo mínimo) vale duas vezes.
  */
 function naurenAjusteCustoManaMagia(actor, item, acao, poderosa = false) {
-  const fator = poderosa ? 2 : 1;
-  let delta = 0, minimo = 0;
-  const linhas = [];
-  for (const fonte of actor?.items ?? []) {
-    const ativa = fonte.type === "habilidade" ? fonte.system.ativo !== false : fonte.type === "condicao" ? fonte.system.ativo !== false : fonte.type === "efeito" ? !!fonte.system.ativo : false;
-    if (!ativa) continue;
-    for (const aj of fonte.system.ajusteCustoMana ?? []) {
-      if (aj.soMagiaComDano && !(acao?.danos ?? []).length) continue;
-      if (aj.soItemNome && !String(item?.name ?? "").toLowerCase().includes(String(aj.soItemNome).toLowerCase())) continue;
-      const v = (Number(aj.valor) || 0) * (aj.multiplicarPeloRank ? Math.max(1, fonte.system.rankAtual || 1) : 1) * fator;
-      if (!v) continue;
-      delta += v;
-      minimo = Math.max(minimo, (Number(aj.minimo) || 0) * fator);
-      linhas.push(`${fonte.name} ${v > 0 ? "+" : ""}${v}${poderosa ? " (×2, Poderosa)" : ""}`);
-    }
-  }
-  return { delta, minimo, linhas };
+  return naurenAjusteCustoMana(actor?.items ?? [], { itemNome: item?.name ?? "", acaoTemDano: !!(acao?.danos ?? []).length, poderosa }); // motor: regras/custos.mjs
 }
 
 /* ---- Conjuração Poderosa (Mago, versão do Felipe - 0.91) ---- */

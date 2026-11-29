@@ -1,5 +1,6 @@
 import "./data/habilidades-monstros.mjs";
 import { naurenAvaliarExpressaoSimples, naurenAvaliarModificadorPreparado, naurenCategoriaPorDados, naurenEscalaPorCategoria, naurenPrepararTextoModificador, naurenResolverPorNivel, naurenResolverPorRank, naurenSubstituirTokens, naurenValorBasePorNivel, naurenValorDoToken } from "./regras/formulas.mjs";
+import { NAUREN_PRIORIDADE_DISPOSICAO, NAUREN_PRIORIDADE_INDICADORES, NAUREN_PRIORIDADE_INDICADORES_ACAO, NAUREN_PRIORIDADE_NOME_LADO, NAUREN_PRIORIDADE_QUEM_RECEBE, NAUREN_PRIORIDADE_SIGLA, naurenResolverPrioridade } from "./regras/custos.mjs";
 import { naurenAplicarBonusMenorAtributo, naurenAplicarPenalidadeEstresse, naurenAtributosTotais, naurenCamposQueAcumulam, naurenCompensacaoExcetoOrigem, naurenCriarAcumulador, naurenExtrasDeRolagem, naurenFatorAcumulos, naurenMaximoDoRecurso, naurenMetaAtributos, naurenPartesDaFicha, naurenRecursoBase, naurenSemPenalidades, naurenSomarCondicoesNasTravas, naurenTooltipsDaFicha, naurenTotaisDeCombate, naurenVidaBase } from "./regras/ficha.mjs";
 import { naurenMesmoAndar } from "./modulos/andares.mjs";
 import { naurenKitJanela, naurenKitSistema } from "./modulos/janelas-kit.mjs";
@@ -5398,68 +5399,7 @@ function resumoCondicao(sys, item = null) {
  * CARD AUDITÁVEL E PRIORIDADE (Fase 2)
  * ======================================= */
 
-// Indicador do livro (Cap. III, Habilidades Ativas).
-const NAUREN_PRIORIDADE_INDICADORES = {
-  "": "Não informado",
-  PI: "P/I — gera Prioridade para inimigo",
-  PA: "P/A — gera Prioridade para aliado",
-  NP: "N/P — não gera Prioridade"
-};
-const NAUREN_PRIORIDADE_INDICADORES_ACAO = {
-  "": "Igual ao item",
-  PI: "P/I — gera Prioridade para inimigo",
-  PA: "P/A — gera Prioridade para aliado",
-  NP: "N/P — não gera Prioridade"
-};
-const NAUREN_PRIORIDADE_SIGLA = { PI: "P/I", PA: "P/A", NP: "N/P" };
-const NAUREN_PRIORIDADE_QUEM_RECEBE = {
-  "": "Padrão (P/I: alvos afetados • P/A: 1 à escolha)",
-  alvosAfetados: "Alvos afetados (já marcados, confirmar no card)",
-  escolha: "À escolha (botões no card)",
-  noRaio: "Todos no raio (já marcados, confirmar no card)"
-};
-const NAUREN_PRIORIDADE_DISPOSICAO = {
-  "": "Padrão (P/A: aliados • P/I: inimigos)",
-  aliados: "Aliados",
-  inimigos: "Inimigos",
-  todos: "Aliados e inimigos"
-};
-// Valores antigos (0.8.1 em teste) continuam válidos.
-const NAUREN_PRIORIDADE_QUEM_RECEBE_LEGADO = { aliadosEscolha: "escolha", aliadosNoRaio: "noRaio" };
-const NAUREN_PRIORIDADE_NOME_LADO = {
-  aliados: ["aliado", "aliados"], inimigos: ["inimigo", "inimigos"], todos: ["personagem", "personagens"]
-};
-
-/**
- * Resolve a Prioridade de uma Ação: indicador (Ação > item), quem recebe
- * (padrão pelo indicador), quantidade (fórmula com @rank) e raio.
- * Devolve null quando o indicador não foi informado.
- */
-function naurenResolverPrioridade(item, acao, rank = 0) {
-  // Sem indicador informado: testes de ataque e armas geram para o inimigo (livro).
-  const indicador = acao?.prioridadeIndicador || item?.system?.prioridadeIndicador || ((acao?.ehAtaque || item?.type === "arma") ? "PI" : "");
-  if (!NAUREN_PRIORIDADE_SIGLA[indicador]) return null;
-  const padrao = indicador === "PA" ? "escolha" : indicador === "PI" ? "alvosAfetados" : "";
-  const bruto = (indicador !== "NP" && acao?.prioridadeQuemRecebe) || padrao;
-  const quemRecebe = NAUREN_PRIORIDADE_QUEM_RECEBE_LEGADO[bruto] ?? bruto;
-  const disposicao = acao?.prioridadeDisposicao || (indicador === "PI" ? "inimigos" : "aliados");
-  const avaliar = texto => {
-    const bruto = String(texto ?? "").replace(/@rank\b/gi, String(rank ?? 0)).trim();
-    if (!bruto) return null;
-    const n = naurenAvaliarExpressaoSimples(bruto);
-    return Number.isFinite(n) ? n : Number(bruto);
-  };
-  return {
-    indicador,
-    sigla: NAUREN_PRIORIDADE_SIGLA[indicador],
-    rotulo: NAUREN_PRIORIDADE_INDICADORES[indicador],
-    quemRecebe,
-    disposicao,
-    nomeLado: NAUREN_PRIORIDADE_NOME_LADO[disposicao] ?? NAUREN_PRIORIDADE_NOME_LADO.aliados,
-    quantidade: Math.max(1, Math.round(avaliar(acao?.prioridadeQuantidade) || 1)),
-    raio: avaliar(acao?.prioridadeRaio)
-  };
-}
+// Indicadores de Prioridade (P/I, P/A, N/P) e naurenResolverPrioridade: regras/custos.mjs (motor de regras).
 
 /**
  * Resumo legível da Prioridade de uma Ação para a ficha do item, e quais

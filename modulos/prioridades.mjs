@@ -1,4 +1,5 @@
 /* Nauren RPG — Registro de Prioridades. Separado do nauren.mjs na 0.104 (tools/dividir.mjs). */
+import { naurenContarPrioridadesNoTurno, naurenOperacaoRegistroPrioridade } from "../regras/custos.mjs";
 import { NAUREN_FASE_MODIFICADOR, NAUREN_MODOS_MODIFICADOR_EXTERNO_OPCOES, NAUREN_ROTULO_FASE_MODIFICADOR, naurenItemCorrespondeAoAlvo, naurenResolverPorRank, naurenResolverTokenFormula } from "../nauren.mjs";
 import { NAUREN_REACAO_CUSTO_OPCOES } from "./ficha-item.mjs";
 import { NAUREN_QUERY_DISPARAR_EVENTO, naurenCronometroNoDialog } from "./entidades-campo.mjs";
@@ -80,9 +81,7 @@ function naurenPrioridadesNoTurno(deUuid, paraUuid, combate = game.combat) {
   if (!combate?.started) return 0;
   // Só Prioridades "de apoio" (não geradas por ataque/efeito contra o personagem)
   // contam para o limite do livro.
-  return naurenRegistroPrioridades(combate).filter(e => !e.tomadaDe && e.indicador !== "PI" && e.deUuid === deUuid && e.paraUuid === paraUuid
-    && e.rodada === combate.round && e.turno === combate.turn
-    && (e.deLado === undefined || e.paraLado === undefined || e.deLado === e.paraLado)).length; // Prioridade de inimigo nunca entra no limite
+  return naurenContarPrioridadesNoTurno(naurenRegistroPrioridades(combate), deUuid, paraUuid, { rodada: combate.round, turno: combate.turn }); // Prioridade de inimigo nunca entra no limite
 }
 
 
@@ -90,39 +89,10 @@ function naurenPrioridadesNoTurno(deUuid, paraUuid, combate = game.combat) {
 async function naurenHandleQueryRegistroPrioridade({ operacao, dados }) {
   const combate = game.combat;
   if (!combate?.started) return null;
-  const lista = naurenRegistroPrioridades(combate);
-  if (operacao === "registrar") {
-    for (const e of dados.entradas ?? []) lista.push({ ...e, id: foundry.utils.randomID(), rodada: combate.round, turno: combate.turn, usada: false });
-    await combate.setFlag("nauren", "prioridades", lista.slice(-300));
-    return true;
-  }
-  if (operacao === "tomar") {
-    const entrada = [...lista].reverse().find(e => e.paraUuid === dados.paraUuid && !e.usada && e.rodada === combate.round && e.turno === combate.turn);
-    if (!entrada) return null;
-    entrada.usada = true;
-    entrada.usadaEm = `tomada por ${dados.ladraoNome}`;
-    lista.push({ ...entrada, id: foundry.utils.randomID(), paraUuid: dados.ladraoUuid, paraNome: dados.ladraoNome, usada: false, usadaEm: "", tomadaDe: entrada.paraNome });
-    await combate.setFlag("nauren", "prioridades", lista);
-    return { deNome: entrada.deNome, paraNome: entrada.paraNome };
-  }
-  if (operacao === "consumir" && dados.somenteRoubadaNoTurno) {
-    const entrada = lista.find(e => e.paraUuid === dados.paraUuid && !e.usada && e.tomadaDe && e.rodada === combate.round && e.turno === combate.turn);
-    if (!entrada) return null;
-    entrada.usada = true;
-    entrada.usadaEm = dados.acaoNome ?? "";
-    await combate.setFlag("nauren", "prioridades", lista);
-    return { deNome: entrada.deNome, motivo: entrada.motivo, item: entrada.item, tomadaDe: entrada.tomadaDe };
-  }
-  if (operacao === "consumir") {
-    // Mais antiga ainda não usada, recebida por este ator (Bando: por qualquer lacaio do grupo).
-    const entrada = lista.find(e => (e.paraUuid === dados.paraUuid || (dados.paraBando && e.paraBando === dados.paraBando)) && !e.usada);
-    if (!entrada) return null;
-    entrada.usada = true;
-    entrada.usadaEm = dados.acaoNome ?? "";
-    await combate.setFlag("nauren", "prioridades", lista);
-    return { deNome: entrada.deNome, deUuid: entrada.deUuid ?? "", motivo: entrada.motivo, item: entrada.item, tomadaDe: entrada.tomadaDe ?? "" };
-  }
-  return null;
+  // Motor: regras/custos.mjs (registrar / tomar / consumir). Aqui só grava no combate.
+  const r = naurenOperacaoRegistroPrioridade(naurenRegistroPrioridades(combate), operacao, dados ?? {}, { rodada: combate.round, turno: combate.turn, novoId: () => foundry.utils.randomID() });
+  if (r.gravar) await combate.setFlag("nauren", "prioridades", r.lista);
+  return r.resultado;
 }
 
 async function naurenOperarRegistroPrioridade(operacao, dados) {

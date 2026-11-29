@@ -1,4 +1,5 @@
 /* Nauren RPG — Ficha do Ator (NaurenActorSheet). Separado do nauren.mjs na 0.94.22. */
+import { naurenAcoesGratisPrimeiraRodada, naurenCustoComAjuste, naurenCustoReduzido, naurenMaiorAcrescimo, naurenQuantidadeDaReducao, naurenQuantidadePagaComOutroRecurso, naurenRecursosSuficientes } from "../regras/custos.mjs";
 import { NAUREN_ATRIBUTOS_CLASSE_LIVRO, naurenPerfisSugestaoClasse, naurenMelhorDistribuicao, naurenFormatarNumero, naurenLerNumero, naurenItemValeAgora, ARMA_TIPOS, ATRIBUTOS_BONUS, CALCULO_DADOS_DESTINO_OPCOES, CALCULO_ESTAMINA_COMBATE_OPCOES, CALCULO_MANA_OPCOES, CALCULO_VIDA_OPCOES, MODOS_ROLAGEM, NAUREN_CAMPOS_ACIMA_AUTOMATICOS, NAUREN_CAMPOS_ACIMA_GERAIS, NAUREN_CAMPOS_ANALISE_CRIATIVA, NAUREN_CAMPOS_MODIFICADOR_OPCOES, NAUREN_FASE_MODIFICADOR, NAUREN_NOMES_ATRIBUTO_CURTO, NAUREN_PODEROSA_EFEITOS, NAUREN_QUERY_APLICAR_CONDICAO, NAUREN_QUERY_APLICAR_CONDICAO_ECO, NAUREN_QUERY_AREA_AO_CRIAR, NAUREN_QUERY_BESTA_INICIAL, NAUREN_QUERY_CRIAR_ITEM, NAUREN_QUERY_DANO_COLISAO, NAUREN_QUERY_DOMAR, NAUREN_QUERY_ITEM_MESTRE, NAUREN_QUERY_MANIPULAR, NAUREN_QUERY_REACAO_PRE_ATAQUE, NAUREN_REACAO_RESISTIR_OPCOES, NAUREN_REFERENCIA_FORMULAS, NAUREN_ROTULO_FASE_MODIFICADOR, NaurenBarrasEditor, NaurenConcessaoHelper, NaurenCriadorMonstro, NaurenGrupoHelper, NaurenHudCombate, NaurenHudRecursosEditor, NaurenProgressaoHelper, RECURSOS_ALVO, USOS_RESET_LABEL, USOS_RESET_POR_COMBATE, naurenAbrirBorda, naurenAbrirConstrucaoPorAcao, naurenAbrirEnquadramento, naurenAcaoEhCura, naurenAcaoEhGolpe, naurenAcaoSemCustoEstaminaMana, naurenAgindoForaDoTurno, naurenAjusteCriticoDoGrupo, naurenAjusteCustoManaMagia, naurenAlcanceEmMetros, naurenAliadosAte, naurenAlvoDaRecarga, naurenAlvosSaoVelhos, naurenAncoraDuracaoAtual, naurenAnotarModsRecebidosNoCard, naurenAnotarNoRegistro, naurenApagarItensSeExistirem, naurenAplicarAcalanto, naurenAplicarEfeitoSimples, naurenAplicarPalavraComEscolha, naurenArmarPoderosa, naurenAtacouNoTurnoAtual, naurenAtualizarCondicaoPresenca, naurenAtualizarItemViaMestre, naurenAvaliarExpressaoSimples, naurenAvisarEstrelaDoArcoIris, naurenAvisarSeLinkBloqueado, naurenBandoCfg, naurenBandoChave, naurenBandoMembros, naurenBandoNoAlcance, naurenBeneficiosDoEstado, naurenBonusAcimaContra, naurenBordaPreviaDataUrl, naurenBordaPreviaDoAtor, naurenBotoesDeFormula, naurenBotoesDirecaoGrimorio, naurenBreakdownSimples, naurenBuscarMascotesDe, naurenCalcularEmpurrao, naurenCategoriaDaArma, naurenCategoriaEquipamento, naurenCelulasNaArea, naurenChaveEscopoRelogio, naurenChaveFlagSegura, naurenChecarCondicaoAoAtingirMax, naurenClamparRecursosAoMaximo, naurenCombatenteEhDoAtor, naurenCompensacoesContraOrigem, naurenConcederPrioridadePeloCard, naurenConcederRecurso, naurenConcederRecursoAoAtacante, naurenCondicaoNegativa, naurenCondicoesAtivas, naurenCondicoesLigadasA, naurenCongelarNoNivel, naurenConsumirUsoDaHabilidade, naurenContarAliadosProximos, naurenContextoInvencoes, naurenCriarFrascoEspecial, naurenCriarInvocacoes, naurenCriarItemNoAtor, naurenCronometroNoDialog, naurenDescricaoParaChat, naurenDeslocarToken, naurenDiferencaDesfazer, naurenDispararEventoNoDono, naurenDisposicaoDoAtor, naurenEfeitoComSubst, naurenEhCondicaoModelo, naurenEhGolpeEspiritual, naurenEhItem, naurenEquipamentoGasta, NAUREN_CATEGORIAS_EQUIPAMENTO, naurenEmpurrarToken, naurenEquipamentoRecomendado, naurenEscalaPorCategoria, naurenEscolherCorDaPintura, naurenEscolherEfeitoPoderosa, naurenEscolherFrasco, naurenEscolherPeculiaridade, naurenEscolherPontoNoMapa, naurenEstiloEnquadramento, naurenEstresseDosAliados, naurenEstudoNoAlvo, naurenExecutarRecarga, naurenFaceD20, naurenFontesDeModificadores, naurenFormulaComTokensDoAtor, naurenFormulaParaTexto, naurenFotoCenaDesfazer, naurenFotografarModsRecebidos, naurenFrascoParaPacote, naurenGastarRecursoSimples, naurenGrimorio, naurenGuardarD20Roubado, naurenHandleQueryAreaAoCriar, naurenHandleQueryBestaInicial, naurenHandleQueryDanoColisao, naurenHandleQueryDomar, naurenHandleQueryItemMestre, naurenHandleQueryManipular, naurenHandleQueryReacaoPreAtaque, naurenHudAlvos, naurenIdentificadorTurnoAtual, naurenInterpretarModificador, naurenInterpretarModificadorComDado, naurenItemCorrespondeAoAlvo, naurenItemEhDoProjeto, naurenItensDoProjetoPorNome, naurenLimiteOfensivoBase, naurenLimiteVagaDefesa, naurenLimparMeusAlvos, naurenMaisDadosPoderosa, naurenMapearStrings, naurenMarcarAlvosAgora, naurenMedirDistanciaBordas, naurenMestreDaMesa, naurenMetrosEmpurrao, naurenModsAcima, naurenMontarDescricao, naurenMontarSelecaoPrioridade, naurenMoverGrimorio, naurenMoverTokenPara, naurenMoverTokenViaMestre, naurenMovimentoSaldo, naurenMunicoesCompativeis, naurenNivelDeOrigemNaClasse, naurenNomeDeToken, naurenNomeDoRecurso, naurenNomeNormalizado, naurenNomeParaUuid, naurenNomeRecurso, naurenNotificarGanhoPerda, naurenOferecerAcovardar, naurenOferecerDestino, naurenOperarEntidade, naurenOperarEstudo, naurenOperarRecursoViaMestre, naurenOperarRegistroPrioridade, naurenOrdemListaMagias, naurenPersonagensEmCena, naurenPesoOfensivo, naurenPesoOfensivoEquipado, naurenPontoDentroDaRegiao, naurenPostarCard, naurenPostarDescricaoNoChat, naurenPreparacaoUsadas, naurenPrepararModificador, naurenPresosPorArmadilha, naurenPrioridadesGeradas, naurenProcessarFrascoNoAlvo, naurenProcessarGatilhos, naurenRaizDaEvolucao, naurenReacoesPagasDano, naurenReacoesPagasDefesa, naurenReaplicarUpgradesDeSubclasse, naurenRecarregarUsos, naurenReconciliarTodosOsItens, naurenReconjurarPendente, naurenRecursoDoAtor, naurenRecursoEstaTravado, naurenRegistrarAtaqueNoTurno, naurenRegistrarUsoTorre, naurenRegistroParaExport, naurenRegistroParaFicha, naurenRegraVagasDefesa, naurenRegrasExtras, naurenReordenarGrimorio, naurenResolverPorNivel, naurenResolverPorRank, naurenResolverPrioridade, naurenResolverSelf, naurenResolverSelfEmObjeto, naurenResolverTokenFormula, naurenResumoDaAcao, naurenRolagemAuditada, naurenRollToBreakdownText, naurenRotuloToken, naurenSincronizarCriativasDoLadino, naurenSincronizarGrimorio, naurenSincronizarRecursosCustom, naurenSomarEfeitoPermanente, naurenSubstituirTokensDeContexto, naurenTemEstado, naurenTempoReacao, naurenTextoFrascoEspecial, naurenTextoHistoricoDestino, naurenTextoModificador, naurenTextoRolagem, naurenTimeoutReacaoMs, naurenTipoAlcanceAdivinhado, naurenTipoAlcanceDaAcao, naurenTiposEstudoDoAtor, naurenTokenElegivelPorDisposicao, naurenTransferirRecursoDoAlvo, naurenTravaDaAcao, naurenUltimoAtacante, naurenUmaVezMarcar, naurenUmaVezRecusa, naurenUsoDisponivel, naurenUsosExtrasPara, naurenUsosPassivaMax, naurenUuidEhEsteToken, naurenUuidPorSeed, naurenVagaDefesa, naurenValorEstudo, resumoCondicao, resumoCor, resumoEfeito } from "../nauren.mjs";
 import { naurenDistanciasDosTipos } from "./movimento-tipos.mjs";
 import { naurenSimplificarFormulaDeDados } from "../regras/formulas.mjs";
@@ -8486,7 +8487,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
       const ajM = naurenAjusteCustoManaMagia(this.actor, item, acao, false);
       if (ajM.linhas.length) {
         const antesM = custoManaReal;
-        custoManaPagar = Math.max(ajM.minimo, custoManaPagar + ajM.delta);
+        custoManaPagar = naurenCustoComAjuste(custoManaPagar, ajM);
         this.#efeitosEmAtaquesAtual.push({ label: "Custo de Mana ajustado", value: `${antesM} → ${custoManaPagar}`, breakdown: ajM.linhas.join(", ") });
       }
     }
@@ -8495,8 +8496,8 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     const reducoesCusto = [];
     // Preparação: as N primeiras Ações da 1ª rodada do combate saem sem Estamina.
     if (game.combat?.started && game.combat.round === 1 && custoEstPagar > 0) {
-      const gratis = this.actor.items.filter(i => i.type === "habilidade" && i.system.ativo !== false && Number(i.system.acoesGratisPrimeiraRodada))
-        .reduce((soma, i) => soma + Number(i.system.acoesGratisPrimeiraRodada) * Math.max(1, i.system.rankAtual || 1), 0);
+      const gratis = naurenAcoesGratisPrimeiraRodada(this.actor.items.filter(i => i.type === "habilidade" && i.system.ativo !== false && Number(i.system.acoesGratisPrimeiraRodada))
+        .map(i => ({ quantidade: i.system.acoesGratisPrimeiraRodada, rank: i.system.rankAtual })));
       if (gratis > 0) {
         // Conta também em memória: a flag do Foundry pode ainda não ter
         // chegado quando a próxima Ação começa.
@@ -8523,10 +8524,8 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
         if (r.soCategoriaArma && (!acao.ehAtaque || naurenCategoriaDaArma(item.type === "arma" ? item : this.#armaEscolhidaAtual) !== r.soCategoriaArma)) continue;
         if (r.soCura && !naurenAcaoEhCura(acao)) continue;
         if (!(custoEstPagar > 0)) continue;
-        const q = Math.max(0, Math.round(naurenAvaliarExpressaoSimples(String(r.quantidade || "0").replace(/@rank\b/gi, String(fonte.system.rankAtual ?? 0))) || 0));
-        const minimo = Math.max(0, Math.round(Number(r.minimo) || 0));
         const antes = custoEstPagar;
-        custoEstPagar = Math.max(minimo, custoEstPagar - q);
+        custoEstPagar = naurenCustoReduzido(custoEstPagar, naurenQuantidadeDaReducao(r.quantidade, fonte.system.rankAtual), r.minimo);
         if (custoEstPagar < antes) reducoesCusto.push({ fonte: fonte.name, de: antes, para: custoEstPagar });
       }
     }
@@ -8537,8 +8536,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
         if (regra.tipoItem && regra.tipoItem !== item.type) continue;
         const base = regra.custo === "estamina" ? custoEstPagar : custoManaPagar;
         if (!(base > 0) || !regra.recurso) continue;
-        const mult = Number(naurenAvaliarExpressaoSimples(String(regra.multiplicador || "1"))) || 1;
-        const quantidade = Math.ceil(base * mult);
+        const quantidade = naurenQuantidadePagaComOutroRecurso(base, regra.multiplicador);
         pagamentosAlternativos.push({ recurso: regra.recurso, quantidade, fonte: fonte.name, de: `${base} ${regra.custo === "estamina" ? "Estamina" : "Mana"}` });
         if (regra.custo === "estamina") custoEstPagar = 0; else custoManaPagar = 0;
       }
@@ -8571,7 +8569,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     // Amedrontado/Pânico/Pavor: ações custam +1/+2/+3 de Estamina (só em ações que já custam Estamina).
     {
       const condExtra = this.actor.items.filter(i => i.type === "condicao" && i.system.ativo !== false && !naurenEhCondicaoModelo(i) && (i.system.custoEstaminaExtraAcoes || 0) > 0);
-      const extra = condExtra.reduce((t, i) => Math.max(t, i.system.custoEstaminaExtraAcoes || 0), 0) /* estágios do mesmo medo: vale o maior, não a soma */;
+      const extra = naurenMaiorAcrescimo(condExtra.map(i => i.system.custoEstaminaExtraAcoes)); /* estágios do mesmo medo: vale o maior, não a soma */
       if (extra && custoEstPagar > 0) {
         custoEstPagar += extra;
         this.#efeitosEmAtaquesAtual.push({ label: "Custo aumentado", value: `+${extra} Estamina`, breakdown: condExtra.map(i => i.name).join(", ") });
@@ -8580,7 +8578,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     // 0.121: Condições que encarecem ataques (Chuva Infinita: inimigos gastam +1 Estamina para atacar).
     if (acao.ehAtaque && !this._acaoGratis) {
       const condAt = this.actor.items.filter(i => i.type === "condicao" && i.system.ativo !== false && !naurenEhCondicaoModelo(i) && (i.system.custoEstaminaExtraAtaques || 0) > 0);
-      const extraAt = condAt.reduce((t, i) => Math.max(t, i.system.custoEstaminaExtraAtaques || 0), 0);
+      const extraAt = naurenMaiorAcrescimo(condAt.map(i => i.system.custoEstaminaExtraAtaques));
       if (extraAt) {
         custoEstPagar += extraAt;
         this.#efeitosEmAtaquesAtual.push({ label: "Custo do ataque", value: `+${extraAt} Estamina`, breakdown: condAt.map(i => i.name).join(", ") });
@@ -8615,7 +8613,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
           ] });
       }
     }
-    if (estAtual < custoEstPagar || manaAtual < custoManaPagar) {
+    if (!naurenRecursosSuficientes({ estamina: estAtual, mana: manaAtual }, { custoEstamina: custoEstPagar, custoMana: custoManaPagar })) {
       ui.notifications.warn(`Recursos insuficientes para "${acao.nome}"! Precisa de ${custoEstPagar} Estamina e ${custoManaPagar} Mana; você tem ${estAtual} e ${manaAtual}.`);
       return;
     }

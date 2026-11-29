@@ -43,3 +43,10 @@ Novo também: `tools/eslint.config.mjs`. O empacotamento barra o zip se houver v
 - Teste `38-regras-condicoes`: 6.000 situações de combate com a mesma decisão de duração de antes + casos do livro.
 
 **Testar no Foundry:** uma Condição de 2 rodadas aplicada no meio da rodada (some no mesmo ponto 2 rodadas depois); uma de "turnos de quem tem"; uma "até o fim do combate"; Sangramento até virar Hemorragia; Amedrontado reaplicado (vira Pânico); +/− de acúmulos na ficha; Bomba Cronometrada chegando no limiar; um personagem imune a uma Condição.
+
+## 0.125.5 — Fase 6: custos e Prioridade (`regras/custos.mjs`)
+- Custos: ajuste de Mana das Magias (por rank, mínimo, ×2 na Poderosa), redução de Estamina (com @rank e mínimo), pagar com outro recurso (× multiplicador, para cima), o maior acréscimo do medo (Amedrontado/Pânico/Pavor), Ações grátis da Preparação e "recursos suficientes".
+- Prioridade: indicadores P/I, P/A, N/P, quem recebe, lado, quantidade e raio de uma Ação; o registro do combate (registrar, tomar — Ladino —, consumir, Bando) e o limite por turno.
+- Teste `39-regras-custos`: 3.000 operações de registro, 2.000 ajustes de Mana e 2.000 Prioridades de Ação comparados com o código antigo.
+
+**Testar no Foundry:** uma Magia com custo ajustado por Habilidade; uma Ação com redução de Estamina; Amedrontado (+1 Estamina); dar Prioridade a um aliado (P/A), receber P/I de um ataque, usar a Prioridade; o Ladino tomando uma Prioridade; o limite de Prioridades por turno.
