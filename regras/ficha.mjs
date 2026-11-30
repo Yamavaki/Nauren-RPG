@@ -249,11 +249,36 @@ export function naurenAplicarPenalidadeEstresse(acc, estresseAtual) {
   for (const c of ["ataque", "defesa", "movimento"]) acc.somaCondicoes[c] = (acc.somaCondicoes[c] ?? 0) - estresseAtual;
 }
 
-/** Condições (e Estresse) por cima das travas "=": soma no valor travado e explica no tooltip. */
+/**
+ * Bônus Manual (aba Opções) é a palavra final do Mestre (0.125.12). Ele já soma no começo, mas uma trava "=" de um
+ * item (ex.: "Estatísticas Originais (Codex)" travando o Poder de Ataque) passava por cima e o ajuste manual "não
+ * fazia nada". Agora, no fim:
+ *  - "=N" no Bônus Manual trava o campo em N, vencendo qualquer item ou Condição;
+ *  - "+N"/"-N" num campo travado por item soma por cima da trava (como as Condições).
+ */
+export function naurenAplicarBonusManualPorCima(acc, bonus, interpretar) {
+  if (!bonus) return;
+  for (const campo of Object.keys(acc.total)) {
+    const mod = interpretar(bonus[campo]);
+    if (!mod) continue;
+    if (mod.tipo === "fixar") {
+      acc.fixados[campo] = mod.valor;
+      acc.fixadosOrigem[campo] = "Bônus Manual (Opções)";
+      acc.fixadoPorCondicao[campo] = false;
+    } else if (acc.fixados[campo] !== undefined && acc.fixadosOrigem[campo] !== "Bônus Manual (Opções)") {
+      acc.somaManual = acc.somaManual ?? {};
+      acc.somaManual[campo] = (acc.somaManual[campo] ?? 0) + mod.valor;
+    }
+  }
+}
+
+/** Condições (e Estresse) — e o Bônus Manual — por cima das travas "=": soma no valor travado e explica no tooltip. */
 export function naurenSomarCondicoesNasTravas(acc) {
   for (const campo of Object.keys(acc.fixados)) {
     const extra = acc.somaCondicoes[campo] ?? 0;
     if (extra) { acc.fixados[campo] += extra; acc.fixadosOrigem[campo] = `${acc.fixadosOrigem[campo] || "?"} (com Condições ${extra > 0 ? "+" : ""}${extra})`; }
+    const manual = acc.somaManual?.[campo] ?? 0;
+    if (manual) { acc.fixados[campo] += manual; acc.fixadosOrigem[campo] = `${acc.fixadosOrigem[campo] || "?"} (Bônus Manual ${manual > 0 ? "+" : ""}${manual})`; }
   }
 }
 

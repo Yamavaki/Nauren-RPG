@@ -1,7 +1,7 @@
 import "./data/habilidades-monstros.mjs";
 import { naurenAvaliarExpressaoSimples, naurenAvaliarModificadorPreparado, naurenCategoriaPorDados, naurenEscalaPorCategoria, naurenPrepararTextoModificador, naurenResolverPorNivel, naurenResolverPorRank, naurenSubstituirTokens, naurenValorBasePorNivel, naurenValorDoToken } from "./regras/formulas.mjs";
 import { NAUREN_PRIORIDADE_DISPOSICAO, NAUREN_PRIORIDADE_INDICADORES, NAUREN_PRIORIDADE_INDICADORES_ACAO, NAUREN_PRIORIDADE_NOME_LADO, NAUREN_PRIORIDADE_QUEM_RECEBE, NAUREN_PRIORIDADE_SIGLA, naurenResolverPrioridade } from "./regras/custos.mjs";
-import { naurenAplicarBonusMenorAtributo, naurenAplicarPenalidadeEstresse, naurenAtributosTotais, naurenCamposQueAcumulam, naurenCompensacaoExcetoOrigem, naurenCriarAcumulador, naurenExtrasDeRolagem, naurenFatorAcumulos, naurenMaximoDoRecurso, naurenMetaAtributos, naurenPartesDaFicha, naurenRecursoBase, naurenSemPenalidades, naurenSomarCondicoesNasTravas, naurenTooltipsDaFicha, naurenTotaisDeCombate, naurenVidaBase } from "./regras/ficha.mjs";
+import { naurenAplicarBonusManualPorCima, naurenAplicarBonusMenorAtributo, naurenAplicarPenalidadeEstresse, naurenAtributosTotais, naurenCamposQueAcumulam, naurenCompensacaoExcetoOrigem, naurenCriarAcumulador, naurenExtrasDeRolagem, naurenFatorAcumulos, naurenMaximoDoRecurso, naurenMetaAtributos, naurenPartesDaFicha, naurenRecursoBase, naurenSemPenalidades, naurenSomarCondicoesNasTravas, naurenTooltipsDaFicha, naurenTotaisDeCombate, naurenVidaBase } from "./regras/ficha.mjs";
 import { naurenMesmoAndar } from "./modulos/andares.mjs";
 import { naurenKitJanela, naurenKitSistema } from "./modulos/janelas-kit.mjs";
 import { naurenArteInit } from "./modulos/arte-hover.mjs";
@@ -6392,6 +6392,8 @@ class NaurenActor extends Actor {
     const ignoraPenalidadeEstresse = this.items.some(i => (i.type === "habilidade" || i.type === "magia") && i.system.ativo && i.system.ignoraPenalidadeEstresse);
     if ((sys.estressePermanente ?? 0) > 0 && (sys.stress.value ?? 0) < sys.estressePermanente) sys.stress.value = sys.estressePermanente;
     if (!ignoraPenalidadeEstresse) naurenAplicarPenalidadeEstresse(acc, sys.stress.value || 0);
+    // O Bônus Manual é a palavra final do Mestre: "=" vence travas de itens, "+N" soma por cima delas.
+    naurenAplicarBonusManualPorCima(acc, sys.bonus, v => interpretar(v, null));
     naurenSomarCondicoesNasTravas(acc);
 
     // 4) Atributos TOTAIS - é isso que todo o resto usa daqui para frente.

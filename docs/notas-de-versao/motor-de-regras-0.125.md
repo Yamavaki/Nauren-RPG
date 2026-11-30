@@ -88,3 +88,8 @@ Novo também: `tools/eslint.config.mjs`. O empacotamento barra o zip se houver v
 - O máximo dos recursos próprios das classes que dependem da ficha (Energia do Místico, Espírito da Batalha, Espírito Ardiloso, Espírito do Caçador, Pontos de Invenção = @espirito) só era recalculado ao subir de nível ou mexer na Classe. Um Pigmento Azul, Efeito, Condição ou mudança de atributo deixava o máximo velho. Agora recalcula sempre que a ficha ou um item dela muda.
 
 **Testar no Foundry:** num Místico, adicionar/remover um Pigmento Azul (ou mudar Inteligência/Destino) e ver o máximo da Energia acompanhar o Espírito.
+
+## 0.125.12 — Bônus Manual vence travas de itens
+- Fichas com um item que trava valores ("Estatísticas Originais (Codex)" etc., com "=") ignoravam o Bônus Manual da aba Opções naquele campo. Agora o Bônus Manual é a palavra final do Mestre: "=N" trava no N (vence o item), e "+N"/"-N" soma por cima da trava. Condições continuam valendo por cima. A caixinha do campo explica de onde veio ("Travado em 6 por: Estatísticas Originais (Bônus Manual +2)").
+
+**Testar no Foundry:** numa criatura com "Estatísticas Originais", pôr "+2" e depois "=9" no Poder de Ataque do Bônus Manual.

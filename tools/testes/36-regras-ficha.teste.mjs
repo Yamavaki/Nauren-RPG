@@ -82,6 +82,22 @@ export default async function (t) {
   t(m.naurenVidaBase({ calculoVida: "customizado", vidaFormula: "@vitalidade*x", vitalidade: { max: 2 }, nivel: 5 }, { avaliar: () => { throw new Error("x"); } }) === 10, "fórmula de Vida inválida volta para Vitalidade × Nível");
   t(m.naurenRecursoBase({ calculoMana: "customizado", manaFormula: "@espirito*2", espirito: { max: 3 }, vitalidade: { max: 1 } }, "calculoMana", "manaFormula", 3, { avaliar: f => Function(`return ${f}`)() }) === 6, "Mana por fórmula própria (@espirito*2)");
 
+  // 0.125.12: o Bônus Manual (Opções) é a palavra final do Mestre
+  acc = novo();
+  acc.aplicarCampo(acc.total, "poderAtaque", "=6", 1, { type: "habilidade" }, "Estatísticas Originais (Codex)");
+  m.naurenAplicarBonusManualPorCima(acc, { poderAtaque: "+3" }, interpretar);
+  m.naurenSomarCondicoesNasTravas(acc);
+  t(acc.fixados.poderAtaque === 9 && /Bônus Manual \+3/.test(acc.fixadosOrigem.poderAtaque), "Bônus Manual +3 soma por cima de uma trava de item (=6 → 9)");
+  acc = novo();
+  acc.aplicarCampo(acc.total, "poderAtaque", "=6", 1, { type: "habilidade" }, "Estatísticas Originais (Codex)");
+  acc.aplicarCampo(acc.total, "poderAtaque", "-1", 1, { type: "condicao" }, "Enfraquecido");
+  m.naurenAplicarBonusManualPorCima(acc, { poderAtaque: "=10" }, interpretar);
+  m.naurenSomarCondicoesNasTravas(acc);
+  t(acc.fixados.poderAtaque === 9 && /^Bônus Manual/.test(acc.fixadosOrigem.poderAtaque), "Bônus Manual =10 vence a trava do item (e a Condição −1 ainda vale: 9)");
+  acc = novo();
+  m.naurenAplicarBonusManualPorCima(acc, { poderAtaque: "+3" }, interpretar);
+  t(acc.fixados.poderAtaque === undefined && !acc.somaManual, "sem trava, o +3 do Bônus Manual não conta duas vezes (já entrou no começo)");
+
   // a ficha não ficou com cópia das contas
   const principal = fs.readFileSync(new URL("../../nauren.mjs", import.meta.url), "utf8");
   t(!/const aplicarCampo = \(/.test(principal) && !/const paraModo = /.test(principal) && !/function naurenResolverPorRank/.test(principal), "as contas da ficha só existem em regras/ficha.mjs");
