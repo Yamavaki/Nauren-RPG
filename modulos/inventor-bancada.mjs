@@ -264,6 +264,10 @@ function naurenMontarItemDoProjeto(construcao, projeto, actor = null) {
       for (let i = 0; i < n; i++) for (const op of ops) naurenAplicarOperacaoProjeto(dados.system, op, { escolha: projeto.detalhes?.[linha.id] });
     }
   }
+  // 0.125.13: armas com Ataque Pesado (Prótese, Martelo — só a Arma de Fogo não tem) ganham a Ação pronta,
+  // derivada do ataque principal já com todas as melhorias.
+  // (pelo id da fórmula: a construção fica gravada na habilidade de quem já tinha, sem a marca "pesado")
+  if (formula.pesado || ["protese", "martelo"].includes(formula.id)) naurenGarantirAtaquePesado(dados.system);
   // Frascos: catálogo de benefícios (para sorteios como a Cobaia) e nome automático pelos benefícios.
   if (formula.catalogo) {
     dados.system.frasco ??= {};
@@ -282,6 +286,63 @@ function naurenMontarItemDoProjeto(construcao, projeto, actor = null) {
   if (projeto.nome) dados.name = projeto.nome;
   return dados;
 }
+
+/**
+ * Ataque Pesado (livro, Cap. III): +1 de Estamina, 1 dado extra e o dobro do Poder de Ataque no dano.
+ * Feito a partir do ataque principal (acoes[0]) da Arma de Inventor, já com as melhorias da Bancada.
+ * Sem dado no dano (Martelo sem melhoria de dano), só o Poder de Ataque dobra.
+ */
+function naurenFormulaAtaquePesado(formula) {
+  let f = String(formula ?? "");
+  f = f.replace(/(^|[^*\w@])@poderAtaque\b/g, "$12*@poderAtaque");
+  f = f.replace(/(\d*)d(\d+)/i, (m, n, faces) => `${(Number(n) || 1) + 1}d${faces}`);
+  return f;
+}
+function naurenAtaquePesadoDe(acao) {
+  const p = foundry.utils.deepClone(acao);
+  p.nome = "Ataque Pesado";
+  p.tipoAtaque = "pesado";
+  p.custoEstamina = (Number(acao.custoEstamina) || 0) + 1;
+  p.danos = (acao.danos ?? []).map((d, i) => i === 0 ? { ...d, formula: naurenFormulaAtaquePesado(d.formula) } : d);
+  return p;
+}
+/** Põe (ou atualiza) a Ação "Ataque Pesado" logo no fim das Ações, sem mexer nas posições das outras (a Recarga é a 2ª). */
+function naurenGarantirAtaquePesado(sys) {
+  const acoes = sys.acoes ?? [];
+  const principal = acoes[0];
+  if (!principal?.ehAtaque) return false;
+  const novo = naurenAtaquePesadoDe(principal);
+  const i = acoes.findIndex(a => a?.nome === "Ataque Pesado");
+  if (i >= 0) acoes[i] = novo; else acoes.push(novo);
+  sys.acoes = acoes;
+  return true;
+}
+
+/**
+ * 0.125.13: Armas de Inventor já criadas (Prótese, Martelo) ganham o Ataque Pesado, e o Martelo o +2 de Destino
+ * equipado se tiver ficado sem. Roda uma vez por carregamento, só no Mestre.
+ */
+Hooks.once("ready", async () => {
+  if (!game.user?.isGM) return;
+  const atores = new Set(game.actors);
+  for (const cena of game.scenes ?? []) for (const t of cena.tokens ?? []) if (t.actor && !t.actorLink) atores.add(t.actor);
+  for (const a of atores) {
+    for (const it of a.items ?? []) {
+      const proj = it.type === "arma" ? it.getFlag?.("nauren", "projeto") : null;
+      if (!proj || !["protese", "martelo"].includes(proj.formula)) continue;
+      const sys = foundry.utils.deepClone(it.system.toObject?.() ?? it.system);
+      const upd = {};
+      if (!(sys.acoes ?? []).some(x => x?.nome === "Ataque Pesado") && naurenGarantirAtaquePesado(sys)) upd["system.acoes"] = sys.acoes;
+      if (proj.formula === "martelo" && !(sys.efeitosVinculados?.[0]?.modificadores ?? []).some(m => m.campo === "destino")) {
+        const ev = foundry.utils.deepClone(sys.efeitosVinculados ?? []);
+        if (!ev.length) ev.push({ id: "", ativo: true, modificadores: [], condicoesAplicadas: [] });
+        ev[0].modificadores = [...(ev[0].modificadores ?? []), { campo: "destino", valor: "2", porRank: [] }];
+        upd["system.efeitosVinculados"] = ev;
+      }
+      if (Object.keys(upd).length) await it.update(upd).catch(err => console.warn(`Nauren RPG | Não deu para atualizar "${it.name}" de ${a.name}.`, err));
+    }
+  }
+});
 
 /** Teto de vezes de uma linha (fórmula da construção, ex.: "2+(@nivel>=16)"; a linha pode ter o seu "max"). */
 function naurenMaxPorLinha(construcao, linha, actor) {
@@ -707,4 +768,4 @@ function naurenAbrirConstrucaoPorAcao(actor, habilidade, modo, fonteNome = "") {
   return NaurenBancada.abrir(actor, habilidade, { modo: "criar" });
 }
 
-export { NAUREN_ESBOCOS, NAUREN_ICONES_FORMULA, NAUREN_ROTULO_CURTO_MOD, NAUREN_ROTULO_ESCOLHA_PROJETO, NaurenBancada, naurenAbrirConstrucaoPorAcao, naurenAlvoDaRecarga, naurenAplicarOperacaoProjeto, naurenCaminhoProjeto, naurenChaveConstrucao, naurenConstrucaoDe, naurenCustoProjeto, naurenExecutarRecarga, naurenFormulaCriavel, naurenFormulaDoProjeto, naurenGravarProjeto, naurenItemEhDoProjeto, naurenItensDoProjeto, naurenItensDoProjetoPorNome, naurenJuntarFormula, naurenLinhaValeNaFormula, naurenMaxPorLinha, naurenMelhoriasDoProjeto, naurenMontarItemDoProjeto, naurenRecursoDoAtor, naurenRegrasExtras, naurenResumoItemProjeto };
+export { naurenAtaquePesadoDe, naurenFormulaAtaquePesado, naurenGarantirAtaquePesado, NAUREN_ESBOCOS, NAUREN_ICONES_FORMULA, NAUREN_ROTULO_CURTO_MOD, NAUREN_ROTULO_ESCOLHA_PROJETO, NaurenBancada, naurenAbrirConstrucaoPorAcao, naurenAlvoDaRecarga, naurenAplicarOperacaoProjeto, naurenCaminhoProjeto, naurenChaveConstrucao, naurenConstrucaoDe, naurenCustoProjeto, naurenExecutarRecarga, naurenFormulaCriavel, naurenFormulaDoProjeto, naurenGravarProjeto, naurenItemEhDoProjeto, naurenItensDoProjeto, naurenItensDoProjetoPorNome, naurenJuntarFormula, naurenLinhaValeNaFormula, naurenMaxPorLinha, naurenMelhoriasDoProjeto, naurenMontarItemDoProjeto, naurenRecursoDoAtor, naurenRegrasExtras, naurenResumoItemProjeto };

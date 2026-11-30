@@ -93,3 +93,9 @@ Novo também: `tools/eslint.config.mjs`. O empacotamento barra o zip se houver v
 - Fichas com um item que trava valores ("Estatísticas Originais (Codex)" etc., com "=") ignoravam o Bônus Manual da aba Opções naquele campo. Agora o Bônus Manual é a palavra final do Mestre: "=N" trava no N (vence o item), e "+N"/"-N" soma por cima da trava. Condições continuam valendo por cima. A caixinha do campo explica de onde veio ("Travado em 6 por: Estatísticas Originais (Bônus Manual +2)").
 
 **Testar no Foundry:** numa criatura com "Estatísticas Originais", pôr "+2" e depois "=9" no Poder de Ataque do Bônus Manual.
+
+## 0.125.13 — Martelo e Prótese do Inventor com Ataque Pesado
+- Martelo e Prótese de Inventor ganham a Ação "Ataque Pesado" (livro: +1 Estamina, 1 dado extra e o dobro do Poder de Ataque), feita a partir da Marretada/Golpe já com as melhorias da Bancada (ex.: Martelo com Dano ×2 e Mira: Pesado = 3 Estamina, 3d6 + 2×PdA, +2 no ataque). A Arma de Fogo continua sem.
+- Armas já criadas ganham o Ataque Pesado sozinhas ao abrir o mundo (no Mestre); um Martelo antigo que tenha ficado sem o "+2 de Destino equipado" também recebe.
+
+**Testar no Foundry:** abrir o mundo como Mestre; o Martelo do Inventor deve ter "Ataque Pesado"; usar e ver 1 Estamina a mais e o dano maior; equipar o Martelo e ver Destino +2.

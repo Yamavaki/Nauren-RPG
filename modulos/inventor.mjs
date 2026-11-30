@@ -53,9 +53,9 @@ const NAUREN_INVENTOR_CONSTRUCAO = (() => {
     formulas: [
       { id: "fogo", nome: "Arma de Fogo", sub: "Pesada · 16 m · 2 PdE", tipo: "Pesada, duas mãos", esboco: "fogo", base: fogo,
         regra: "Sem Ataque Pesado; não soma Meta-atributos no acerto nem no dano.", dica: "Alvo único a 16 m. 5 usos." },
-      { id: "protese", nome: "Prótese", sub: "Média · 1 m · 1 PdE", tipo: "Média", esboco: "protese", base: protese, equiparAoCriar: true,
+      { id: "protese", nome: "Prótese", sub: "Média · 1 m · 1 PdE", tipo: "Média", esboco: "protese", base: protese, equiparAoCriar: true, pesado: true,
         regra: "Soma o Poder de Ataque no dano, sem dado próprio.", dica: "Alvo único corpo a corpo. 5 usos." },
-      { id: "martelo", nome: "Martelo", sub: "Pesado · 2 m · 2 PdE", tipo: "Pesado", esboco: "martelo", base: martelo, requer: "Nova Fórmula: Martelo",
+      { id: "martelo", nome: "Martelo", sub: "Pesado · 2 m · 2 PdE", tipo: "Pesado", esboco: "martelo", base: martelo, requer: "Nova Fórmula: Martelo", pesado: true,
         regra: "+2 de Destino equipado. 2 usos.", dica: "Engenheiro: Nova Fórmula: Martelo." }
     ],
     categorias: [{ id: "of", nome: "Ofensivas", cor: "#e8836f" }, { id: "df", nome: "Defensivas", cor: "#7fb0e0" }, { id: "sp", nome: "Suporte", cor: "#8fd19e" }],
