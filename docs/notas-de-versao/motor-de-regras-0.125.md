@@ -83,3 +83,8 @@ Novo também: `tools/eslint.config.mjs`. O empacotamento barra o zip se houver v
 - No editor dos Escritos, a tabela ficava espremida (uma letra por linha) porque o editor de tabelas cria a tabela sem largura. Agora ela ocupa a largura da folha, com bordas, cabeçalho e células que quebram linha normalmente — no editor e na leitura.
 
 **Testar no Foundry:** num Escrito, inserir uma tabela (ou abrir o "Placar do Átrio"), digitar nas células e ver como fica em "Ver como fica".
+
+## 0.125.11 — Recursos próprios acompanham a ficha
+- O máximo dos recursos próprios das classes que dependem da ficha (Energia do Místico, Espírito da Batalha, Espírito Ardiloso, Espírito do Caçador, Pontos de Invenção = @espirito) só era recalculado ao subir de nível ou mexer na Classe. Um Pigmento Azul, Efeito, Condição ou mudança de atributo deixava o máximo velho. Agora recalcula sempre que a ficha ou um item dela muda.
+
+**Testar no Foundry:** num Místico, adicionar/remover um Pigmento Azul (ou mudar Inteligência/Destino) e ver o máximo da Energia acompanhar o Espírito.

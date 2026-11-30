@@ -3893,6 +3893,35 @@ Hooks.on("updateItem", (item, changes, options, userId) => {
   }
 });
 
+/**
+ * 0.125.11: o máximo dos recursos próprios (ex.: Energia do Místico = @espirito) acompanha a ficha.
+ * Antes só recalculava ao subir de nível ou mexer na Classe/Subclasse — um Pigmento Azul (+Espírito), Efeito,
+ * Condição ou mudança de atributo deixava a barra com o máximo velho. Agora recalcula (uma vez, logo depois)
+ * sempre que o ator ou um item dele muda. Não entra em laço: a sincronização só grava se o máximo mudou.
+ */
+const naurenRecursosPendentes = new Map();
+function naurenAgendarSincroniaRecursos(actor) {
+  if (!actor || actor.documentName !== "Actor") return;
+  const temDeclarado = actor.items?.some?.(i => (i.type === "subclasse" || i.type === "classe" || i.type === "habilidade") && (i.system?.recursosDeclarados ?? []).length);
+  if (!temDeclarado) return;
+  const chave = actor.uuid;
+  clearTimeout(naurenRecursosPendentes.get(chave));
+  naurenRecursosPendentes.set(chave, setTimeout(() => {
+    naurenRecursosPendentes.delete(chave);
+    naurenSincronizarRecursosCustom(actor).catch(err => console.warn("Nauren RPG | Falha ao recalcular o máximo dos recursos próprios.", err));
+  }, 150));
+}
+for (const gancho of ["createItem", "updateItem", "deleteItem"]) {
+  Hooks.on(gancho, (item, ...resto) => { const userId = resto.at(-1); if (userId !== game.user.id) return; naurenAgendarSincroniaRecursos(item.parent); });
+}
+Hooks.on("updateActor", (actor, changes, options, userId) => {
+  if (userId !== game.user.id) return;
+  // a própria sincronização grava só "system.recursosCustom": isso não muda nenhum máximo, então não precisa recalcular
+  const sys = changes.system ?? {};
+  if (Object.keys(sys).length === 1 && "recursosCustom" in sys && !changes.items) return;
+  naurenAgendarSincroniaRecursos(actor);
+});
+
 /** Tira o ícone (Efeito Ativo) de uma Condição do token - e, com ele, a animação persistente dela. */
 async function naurenRemoverIconeDaCondicao(item) {
   const actor = item.parent;
