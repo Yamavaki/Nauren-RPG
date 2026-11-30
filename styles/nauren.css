@@ -1,5 +1,5 @@
 /* Versão deste arquivo: o sistema confere no "ready" e, se o navegador/Forge tiver guardado um CSS antigo, carrega o novo. */
-:root { --nauren-css-versao: "0.125.9"; }
+:root { --nauren-css-versao: "0.125.10"; }
 /* 
 ===================================================
 1. FUNDO E FONTES GERAIS
@@ -9782,3 +9782,10 @@ label.nce-num { display: flex; flex-direction: column; gap: 3px; font-size: 11px
 .nauren-rpg .nce.nce.nce button.nce-btn.nce-fase.on { border-color: var(--e-ouro); background: color-mix(in srgb, var(--e-ouro) 20%, var(--e-tinta)); }
 .nce-dica-loop { margin-left: 4px; color: #e6c27a; }
 .nce-dica-loop i { color: var(--e-ouro); }
+/* 0.125.10: tabelas nos Escritos (editor e leitura). O editor de tabela do ProseMirror usa "table-layout: fixed" sem largura —
+   a tabela ficava do tamanho mínimo e cada coluna com uma letra por linha. Agora ocupa a largura da folha. */
+:is(.nl-ed-folha, .nl-folha-corpo, .nl-folha) table { width: 100% !important; table-layout: auto !important; border-collapse: collapse; margin: .6em 0; font-size: .95em; }
+:is(.nl-ed-folha, .nl-folha-corpo, .nl-folha) :is(td, th) { min-width: 2.5em; padding: .3em .55em; border: 1px solid color-mix(in srgb, var(--nl-tinta, #333) 25%, transparent); vertical-align: top; word-break: normal; overflow-wrap: break-word; white-space: normal; }
+:is(.nl-ed-folha, .nl-folha-corpo, .nl-folha) th { text-align: left; font-weight: 700; background: color-mix(in srgb, var(--nl-tinta, #333) 8%, transparent); }
+:is(.nl-ed-folha, .nl-folha-corpo, .nl-folha) :is(td, th) > p { margin: 0; }
+:is(.nl-ed-folha, .nl-folha-corpo) .tableWrapper { overflow-x: auto; }

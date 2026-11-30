@@ -78,3 +78,8 @@ Novo também: `tools/eslint.config.mjs`. O empacotamento barra o zip se houver v
 - Ao mudar um campo dentro de uma seção que abre e fecha (ex.: "Bônus manuais" na aba Opções), a ficha se redesenhava com a seção fechada, encolhia e a rolagem caía para cima. Agora as seções abertas continuam abertas e a rolagem fica onde estava.
 
 **Testar no Foundry:** aba Opções → abrir "Bônus manuais" → rolar até "Vida máxima (extra)" → mudar o valor e sair do campo: a seção continua aberta e a ficha não sobe.
+
+## 0.125.10 — Tabelas nos Escritos
+- No editor dos Escritos, a tabela ficava espremida (uma letra por linha) porque o editor de tabelas cria a tabela sem largura. Agora ela ocupa a largura da folha, com bordas, cabeçalho e células que quebram linha normalmente — no editor e na leitura.
+
+**Testar no Foundry:** num Escrito, inserir uma tabela (ou abrir o "Placar do Átrio"), digitar nas células e ver como fica em "Ver como fica".
