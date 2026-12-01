@@ -8,7 +8,7 @@ Leia por inteiro, nesta ordem, antes de escrever qualquer JSON:
 
 1. **Prompt de criação** (balanceamento, como automatizar cada habilidade, as saídas): https://raw.githubusercontent.com/Yamavaki/Nauren-RPG/main/docs/criacao-ia/prompt-criacao-criatura.md
 2. **Guia de campos do JSON** (fonte de verdade de todo campo): https://raw.githubusercontent.com/Yamavaki/Nauren-RPG/main/docs/criacao-ia/guia-criacao-ia.md
-   - Seções essenciais: 3 (Ator), 4 (modificadores), 4.6 a 4.8 (Condições, Peculiaridades, Pigmentos), 5 a 7 (itens, Ações, Gatilhos), 8 (checklist), 11 (`self:`), 14 (ícones), **16.4a, 16.4b e 16.4c (animação e som)**, 17 (borda e lote).
+   - Seções essenciais: 3 (Ator), 4 (modificadores), 4.6 a 4.8 (Condições, Peculiaridades, Pigmentos), 5 a 7 (itens, Ações, Gatilhos), 8 (checklist), 11 (`self:`), 14 (ícones), **16.4a, 16.4b e 16.4c (animação e som)**, 17 (borda e lote), **19 (monstro sem Prioridade e Condições)**.
 3. **Guia de animações** (tabela de cor por elemento, seção 5, e de som, seção 5a): https://raw.githubusercontent.com/Yamavaki/Nauren-RPG/main/docs/animacoes-ia/guia-animacoes-ia.md
 4. **Listas para copiar (não leia tudo de uma vez; procure dentro delas):**
    - caminhos do JB2A que existem na mesa: https://raw.githubusercontent.com/Yamavaki/Nauren-RPG/main/docs/animacoes-ia/jb2a-caminhos.txt
@@ -26,6 +26,7 @@ Se não conseguir abrir algum link, **diga qual** e peça ao usuário para anexa
 - Condições novas que se veem (fogo, veneno, raízes, gelo): `animacaoCondicao.continuo` com a versão **loop**. Emanações: `emanacaoAnimacao.continuo` (aura).
 - Área sem teste de ataque (Ação Anunciada): `ehAtaque: false`, um dado de dano para todos.
 - Números (atributos, Vida, Defesa, dano) pela Parte 1 do prompt; 2 ou mais Pigmentos; `.value` = `.max` nos recursos.
+- **Chefe e elite de nível 5+:** pelo menos uma peça que age **fora do turno** (o grupo raramente dá Prioridade ao monstro) e uma resposta às **Condições** do grupo que não seja imunidade total (guia, seção 19; prompt 2.3).
 - Itens obrigatórios de criatura: Peculiaridades, "Ponto Fraco", "Dar Prioridade", "Perjúrio do Acaso: …", "Categoria N"; `notas` em 5 partes.
 
 ## 3. Entregue

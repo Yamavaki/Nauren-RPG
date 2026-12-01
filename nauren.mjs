@@ -2,6 +2,7 @@ import "./data/habilidades-monstros.mjs";
 import { naurenAvaliarExpressaoSimples, naurenAvaliarModificadorPreparado, naurenCategoriaPorDados, naurenEscalaPorCategoria, naurenPrepararTextoModificador, naurenResolverPorNivel, naurenResolverPorRank, naurenSubstituirTokens, naurenValorBasePorNivel, naurenValorDoToken } from "./regras/formulas.mjs";
 import { NAUREN_PRIORIDADE_DISPOSICAO, NAUREN_PRIORIDADE_INDICADORES, NAUREN_PRIORIDADE_INDICADORES_ACAO, NAUREN_PRIORIDADE_NOME_LADO, NAUREN_PRIORIDADE_QUEM_RECEBE, NAUREN_PRIORIDADE_SIGLA, naurenResolverPrioridade } from "./regras/custos.mjs";
 import { naurenAplicarBonusManualPorCima, naurenAplicarBonusMenorAtributo, naurenAplicarPenalidadeEstresse, naurenAtributosTotais, naurenCamposQueAcumulam, naurenCompensacaoExcetoOrigem, naurenCriarAcumulador, naurenExtrasDeRolagem, naurenFatorAcumulos, naurenMaximoDoRecurso, naurenMetaAtributos, naurenPartesDaFicha, naurenRecursoBase, naurenSemPenalidades, naurenSomarCondicoesNasTravas, naurenTooltipsDaFicha, naurenTotaisDeCombate, naurenVidaBase } from "./regras/ficha.mjs";
+import { naurenContarCondicoesNegativas } from "./regras/condicoes.mjs";
 import { naurenMesmoAndar } from "./modulos/andares.mjs";
 import { naurenKitJanela, naurenKitSistema } from "./modulos/janelas-kit.mjs";
 import { naurenArteInit } from "./modulos/arte-hover.mjs";
@@ -592,6 +593,14 @@ function campoGatilho() {
     excetoComHabilidade: new StringField({ initial: "" }), // ...a não ser que tenha uma destas habilidades (separadas por vírgula)
     profusaoTipo: new StringField({ initial: "" }),        // "entrou em Profusão": "" | ousada | retraida
     alvoInimigoAteMetros: new StringField({ initial: "" }),// o alvo do evento é inimigo e está a até N metros de você
+    // 0.126.0 (monstros sem Prioridade): contar os eventos que passaram nos filtros e só disparar
+    // a partir da N-ésima vez ("aPartirDaVez": a 3ª Condição da rodada escorrega) ou a cada N vezes
+    // ("aCadaVezes": a cada 3 golpes recebidos). A contagem zera no período de "contagemEscopo".
+    aPartirDaVez: new StringField({ initial: "" }),
+    aCadaVezes: new StringField({ initial: "" }),
+    contagemEscopo: new StringField({ initial: "rodada" }), // turno | meuTurno | rodada | cena
+    // 0.126.0: "eu sofri dano" só a partir deste dano (depois de Bloqueio, redução e Escudo). Aceita @tokens.
+    danoMinimo: new StringField({ initial: "" }),
     // Opcional, só pro evento "usoCrescimento": só dispara se a Ação em
     // que o Crescimento foi usado for de CURA (tem "curas[]" ou template
     // persistente de cura) - ex: Forma Sábio dos Matos, Druida: "ao usar
@@ -4341,6 +4350,8 @@ const NAUREN_REFERENCIA_FORMULAS = [
       { token: "@vb", desc: "Valor Base da criatura pelo nível (1-5: 3, 6-10: 4, 11-15: 5, 16-18: 6, 19-20: 10, 21-23: 12, 24-26: 15, 27-29: 18, 30: 22) - a escala do criador de monstros. Ex.: Envenenador = \"@vb-1\"." },
       { token: "@danoCat", desc: "Dado de dano da Categoria (1d6 / 2d8 / 3d10 / 4d12; +1 dado a cada 5 níveis a partir do 6) - é um DADO, use só em fórmulas de dano/cura (ex.: \"@danoCat+@poderAtaque\"); num modificador vira 0." },
       { token: "@meioCat", desc: "Metade do dado da Categoria, arredondando para cima (1d6 / 1d8 / 2d10 / 2d12) - para efeitos secundários, dano em área ou sopros." },
+      { token: "@condicoesEmMim", desc: "Quantas Condições negativas DIFERENTES você tem agora (não conta acúmulos nem buffs). Funciona em qualquer fórmula, inclusive modificador. Ex.: \"Fúria Acorrentada\": Poder de Ataque \"+@condicoesEmMim\"." },
+      { token: "@danoSofrido", desc: "Só em Gatilho \"Eu sofri dano\" (quantidade, filtros e a Ação que ele oferece): o dano que acabou de entrar, depois de Bloqueio e reduções. Ex.: encher uma barra \"Pressão\" com \"@danoSofrido\"." },
       { token: "@estCat", desc: "Estamina extra por ataque da Categoria (+0 / +1 / +2 / +3). Ex.: custo \"1+@estCat\"." },
       { token: "@armaduraCompleta", desc: "1 (verdadeiro) ou 0 (falso) - se você está com Armadura de corpo + Capa + Bota, todas EQUIPADAS ao mesmo tempo (\"Armadura Completa\", Cap. VII do manual). Sempre disponível, não precisa de nenhum toggle ligado." },
       { token: "@atacouNesteTurno", desc: "1 (verdadeiro) ou 0 (falso) - resposta do popup \"Você atacou um inimigo neste turno?\" - só funciona com \"Perguntar Atacou um Inimigo Neste Turno\" ligado nesta Ação." },
@@ -4657,7 +4668,8 @@ function naurenVisaoDoAtor(actor) {
     get rodadaCombate() { return game.combat?.round ?? 0; },
     contarAliados: m => (canvas?.ready ? naurenContarAliadosProximos(actor, m) : 0),
     preparando: !!actor?._naurenPreparando, metaPrep: actor?._naurenMetaPrep,
-    recursosNoInicio: actor?._naurenRecursosNoInicio, contextoGatilho: actor?._naurenContextoGatilho
+    recursosNoInicio: actor?._naurenRecursosNoInicio, contextoGatilho: actor?._naurenContextoGatilho,
+    contarCondicoesNegativas: () => naurenContarCondicoesNegativas(actor?.items ?? [], naurenCondicaoNegativa, naurenEhCondicaoModelo)
   };
 }
 

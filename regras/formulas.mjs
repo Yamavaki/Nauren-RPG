@@ -170,7 +170,7 @@ export function naurenTemArmaduraCompleta(tiposEquipados) {
 /**
  * Valor de um token de fórmula a partir de uma "visão" da ficha (sem Foundry):
  *   { ator: bool, sys, itens (lista com filter/some), tipoAtor, rodadaCombate,
- *     contarAliados(metros), preparando, metaPrep, recursosNoInicio, contextoGatilho }
+ *     contarAliados(metros), preparando, metaPrep, recursosNoInicio, contextoGatilho, contarCondicoesNegativas() }
  * Desconhecido = 0. É a lista oficial de tokens do sistema (a aba "Consultar Fórmulas" documenta).
  */
 export function naurenValorDoToken(nome, v) {
@@ -230,6 +230,10 @@ export function naurenValorDoToken(nome, v) {
     case "magiasNoGrimorio": return itens.filter(i => i.type === "magia" && i.system.ehMagiaDeMago).length;
     // Dano que a penitência acabou de causar (Halo).
     case "danoPenitencia": return Number(v.contextoGatilho?.danoPenitencia) || 0;
+    // 0.126.0: dano que acabou de entrar ("eu sofri dano"), para a quantidade de um gatilho ou a Ação oferecida por ele.
+    case "danoSofrido": return Number(v.contextoGatilho?.danoSofrido) || 0;
+    // 0.126.0: quantas Condições negativas diferentes eu tenho agora (monstro que fica mais perigoso preso, cego, caído...).
+    case "condicoesEmMim": return v.contarCondicoesNegativas ? v.contarCondicoesNegativas() : 0;
     case "armaduraCompleta": return naurenTemArmaduraCompleta(itens.filter(i => i.type === "armadura" && i.system.equipado).map(i => i.system.tipo));
     default:
       // "@recurso_<id>" (atual) e "@recurso_<id>Max" (teto) dos Recursos Customizados.

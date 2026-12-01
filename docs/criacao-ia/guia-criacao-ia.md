@@ -1671,6 +1671,7 @@ combate (os dois Gatilhos gastam do MESMO contador de 3, não 3 cada).
 - [ ] Bando de lacaios (seção 16.1): `flags.nauren.bando.ativo: true`,
       `prototypeToken.actorLink: false`, Vida dividida pelos membros e
       dano/custo das Ações com `@bandoNoAlcance`.
+- [ ] Chefe ou elite de nível 5+: tem **pelo menos uma** peça que age fora do turno e **uma** resposta às Condições do grupo (seção 19), sem imunidade total (no máximo uma imunidade temática).
 - [ ] Nenhum campo de `motion*` foi preenchido sem motivo: o padrão
       `"auto"` já anima bote, recuo, tremida e esquiva sozinho (16.4).
 
@@ -2744,3 +2745,72 @@ Com `senha`, o texto já entra **cifrado** (a senha não fica guardada no item �
 ### 18.6 Modelos prontos
 
 O compêndio **Nauren - Equipamentos** traz modelos de cada formato e um cartaz de cada tipo em cada era (o terminal trancado usa a senha `aurora`). O código-fonte dos modelos está em `modulos/escritos-modelos.mjs` — bom para copiar como exemplo.
+
+---
+
+## 19. Monstro que não recebe Prioridade e que enfrenta Condições (0.126)
+
+**A situação real da mesa.** Um grupo experiente faz corrente de Prioridade: quem recebe Prioridade ataca e passa outra Prioridade a um aliado. O monstro quase nunca recebe Prioridade e só age no próprio turno. Ao mesmo tempo, o grupo empilha Condições (o Ladino deixa Caído e Cego, o Inventor deixa Fragmentado, o Guerreiro aplica as dele). Um chefe que só tem "ataques no meu turno" morre sem ter jogado.
+
+**Regra para a IA:** todo chefe (e toda elite de nível 5+) leva **pelo menos dois** mecanismos que funcionam sem Prioridade:
+1. **um que age fora do turno** (passiva, gatilho, aura, área que fica no mapa, revide); e
+2. **um que lida com as Condições** do grupo, de preferência **usando-as** (devolver, espalhar, virar força), e não ignorando-as.
+
+**Nunca resolva com imunidade total.** Imunidade a tudo é "D&D" e tira a graça do grupo. No máximo **uma** imunidade temática por monstro (Cego em quem não tem olhos), avisada pela narração. Para o resto, use as receitas abaixo: a Condição pega, mas custa caro ao grupo, dura menos ou se volta contra ele.
+
+### 19.1 Campos novos do Gatilho (0.126)
+
+| Campo | O que faz | Exemplo |
+|---|---|---|
+| `"aPartirDaVez": "3"` | Conta os eventos que passaram nos outros filtros e só dispara a partir da 3ª vez | A 3ª Condição da rodada escorrega |
+| `"aCadaVezes": "3"` | Só dispara na 3ª, 6ª, 9ª vez | A cada 3 golpes recebidos, revida |
+| `"contagemEscopo"` | Quando a contagem zera: `"turno"`, `"meuTurno"`, `"rodada"` (padrão), `"cena"` (o combate todo) | |
+| `"danoMinimo": "@vb*3"` | Só em "Eu sofri dano": só dispara se o dano que entrou (depois de Bloqueio e reduções) for pelo menos isso | Golpe grande desperta a fúria |
+| `@danoSofrido` | Na `quantidade` (e na Ação oferecida pelo gatilho): o dano que acabou de entrar | Guardar o dano numa barra |
+| efeito `"devolverCondicaoRecebida"` | Tira de mim a Condição negativa que acabei de receber e aplica em quem a aplicou (mesmos acúmulos; `"quantidade": "todos"` ou um número) | Espelho, 1 vez por combate |
+
+E um termo novo de fórmula para qualquer lugar (modificador, dano, condição do gatilho): **`@condicoesEmMim`** = quantas Condições negativas **diferentes** eu tenho agora (não conta acúmulos nem buffs).
+
+### 19.2 Receitas: lidar com as Condições sem imunidade
+
+| Ideia | JSON |
+|---|---|
+| **Escorregadio:** as 2 primeiras Condições da rodada pegam, da 3ª em diante escorregam | gatilho `euRecebiCondicao` → `removerCondicaoRecebida`, `"quantidade": "todos"`, `"aPartirDaVez": "3"`, `"contagemEscopo": "rodada"` |
+| **Sacudir no turno:** no início do turno, tira 1 acúmulo de uma Condição à escolha | gatilho `inicioTurno` → `removerCondicaoEscolhida` |
+| **Pagar para anular:** anula pagando Estresse ou Estamina | `euRecebiCondicao` → `removerCondicaoRecebida` + `"perguntarPagarEstresse": true` ou `"pagarEstamina": "1"`, com `limiteUsos` |
+| **Aprende com o golpe:** a 2ª vez que recebe Atordoado na cena, anula | `euRecebiCondicao` → `removerCondicaoRecebida`, `"condicaoNomeContem": "Atordoado"`, `"aPartirDaVez": "2"`, `"contagemEscopo": "cena"` |
+| **Espelho:** a 1ª Condição volta para quem aplicou | `euRecebiCondicao` → `devolverCondicaoRecebida`, `"quantidade": "todos"`, `"limiteUsos": "1"`, `"limiteEscopo": "cena"` |
+| **Contágio:** recebe e passa 1 acúmulo a um inimigo a até 3 m (continua com ela) | `euRecebiCondicao` → `copiarCondicaoRecebida`, `"limiteUsos": "1"`, `"limiteEscopo": "rodada"` |
+| **Passar ao lacaio:** joga a Condição num aliado ao lado | `euRecebiCondicao` → `transferirCondicaoRecebida`, `"alcance": "6"`, `"pagarEstamina": "1"` |
+| **Dor que alimenta:** cada Condição nova dá Estamina para o turno dele | `euRecebiCondicao` → `estaminaCombate` `"1"`, `"limiteUsos": "2"`, `"limiteEscopo": "rodada"` |
+| **Fúria acorrentada:** mais forte quanto mais preso | modificador `{ "campo": "poderAtaque", "valor": "+@condicoesEmMim" }` numa Habilidade passiva |
+| **Condição que vira força:** Sangrando, fica Enfurecido | `euRecebiCondicao` + `"condicaoNomeContem": "Sangramento"` → `condicaoEmMim` (Condição própria com +dano) |
+| **Caído, mas levanta irritado** | `euRecebiCondicao` + `"condicaoNomeContem": "Caído"` → `condicaoEmMim` "Facilidade no próximo ataque" |
+| **Punir quem já está mal:** bate mais em quem tem Condições | dano com `@condicoesDistintasAlvo` ou `bonusDanoPorAcumuloUuid` |
+| **Capanga limpa o chefe** | Ação de um aliado com `efeitosNoAlvo: [{ "tipo": "removerAcumulos", "formula": "1" }]` mirando o chefe |
+
+### 19.3 Receitas: agir sem Prioridade
+
+| Ideia | JSON |
+|---|---|
+| **Ira contida:** golpe grande desperta revide | `euSofriDano` → `danoNoAtacante` `"@meioCat"`, `"danoMinimo": "@vb*3"`, `"limiteUsos": "1"`, `"limiteEscopo": "rodada"` |
+| **Contragolpe ritmado:** quem dá o 3º golpe da rodada apanha | `euSofriDano` → `danoNoAtacante` `"@danoCat"`, `"aCadaVezes": "3"`, `"filtroAlcanceAtaque": "corpoACorpo"` |
+| **Barra de Pressão:** o dano sofrido enche uma barra; cheia, explode | `recursosDeclarados` "Pressão" (máx. 30, `condicaoAoAtingirMax` = Condição "Erupção") + gatilho `euSofriDano` → `recursoCustom` "@danoSofrido"; outro gatilho `entrouOuEvoluiuProfusao` → `oferecerAcaoDesteItem` (Ação em área, `naoGeraPrioridade`) |
+| **Fim da rodada é dele:** solta uma Ação no fim de toda rodada | gatilho `fimRodada` → `oferecerAcaoDesteItem` (o Mestre escolhe alvo/área na hora) |
+| **Pulso por rodada** | Emanação `emanacaoEvento: "inicioRodada"` (dano, Estresse, Condição, cura dos aliados) |
+| **Espinhos / pele que queima** | `euSofriDano` → `danoNoAtacante` / `estresseNoAtacante` / `condicaoNoAtacante`, com `filtroAlcanceAtaque` |
+| **Cobra quem passa Prioridade** | Condição aplicada nos jogadores com gatilho `euConcediPrioridade` → `estresse` `"1"` ("o monstro ouve o comando") |
+| **Corta a corrente** | Hesitante (não recebe Prioridade), Emudecido, área persistente que aplica Hesitante, parede (Entidade) que separa além dos 9 m do Dar Prioridade |
+| **Área anunciada** | Ação Anunciada em área: para fugir, o jogador gasta a Prioridade na defesa e não na corrente |
+| **Fases** | `metadeVida` → `condicaoEmMim` (fase 2); `vidaZerou` → `vida` 1 vez por cena (falsa morte) ou `oferecerAcaoDesteItem` (último ato) |
+| **Capangas que vingam** | no chefe, gatilho `aliadoCaiu` → `condicaoEmMim` acumulativa "+1 de dano" |
+| **Turno cheio** | Estamina de chefe alta (`custoEstaminaPorCategoria`) e ações de 1–2: três ações no turno compensam não ter Prioridade |
+
+Prontas no compêndio **Nauren - Habilidades de Monstros** (copie e ajuste): Couro Escorregadio, Reflexo Amaldiçoado, Ferida Contagiosa, Dor que Alimenta, Fúria Acorrentada, Ira Contida, Contragolpe de Casco, além das que já existiam (Vontade Férrea, Transferir Aflição, Recusar o Destino, Defesa Espinhosa).
+
+### 19.4 Como montar um chefe para um grupo forte
+
+1. Leia o grupo: quem dá a corrente, quem aplica Condições, quem tanca (Bloqueio alto), quem cura, quem faz dano em área.
+2. Escolha **1 resposta às Condições** (19.2) e **1–2 coisas fora do turno** (19.3). Não empilhe todas: duas ou três peças bem lidas valem mais que dez.
+3. Deixe **uma janela para o grupo**: Ponto Fraco, uma Condição que funciona (ex.: Couro Escorregadio deixa as 2 primeiras), o espelho que só vale uma vez. O grupo precisa aprender a luta, não bater num muro.
+4. Escreva no **Plano de luta** (notas) como cada peça aparece e o que o grupo pode fazer contra ela.

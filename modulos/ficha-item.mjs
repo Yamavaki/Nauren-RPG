@@ -194,7 +194,8 @@ const NAUREN_GATILHO_EFEITO_OPCOES = {
   oferecerAcaoDesteItem: "Perguntar se quer usar a Ação deste item agora",
   condicaoEmAliadoEscolhido: "Aplicar Condição num aliado que eu escolher (arraste ao lado)",
   virarPaginaGratis: "Virar a página do meu Grimório (sem custo)",
-  copiarCondicaoRecebida: "Copiar 1 acúmulo da Condição recebida para outro inimigo perto"
+  copiarCondicaoRecebida: "Copiar 1 acúmulo da Condição recebida para outro inimigo perto",
+  devolverCondicaoRecebida: "Devolver a Condição recebida a quem a aplicou"
 };
 const NAUREN_REACAO_PRE_ATAQUE_OPCOES = {
   "": "Nenhuma",
@@ -236,10 +237,10 @@ function naurenVisaoGatilho(g) {
   const evento = (NAUREN_GATILHO_EVENTO_OPCOES[g.evento] ?? g.evento ?? "").replace(/ \(.*\)$/, "").toLowerCase();
   const efeito = (NAUREN_GATILHO_EFEITO_OPCOES[tipoEfeito] ?? tipoEfeito).replace(/ \(.*\)$/, "").toLowerCase();
   const limite = String(g.limiteUsos ?? "").trim() ? `, no máximo ${g.limiteUsos} ${NAUREN_GATILHO_LIMITE_ESCOPO[g.limiteEscopo || "turno"]}` : "";
-  const filtros = [g.apenasAtaque && "só ataques", g.soSeCura && "só curas", g.condicaoNecessariaUuid && "com Condição exigida", g.nomeAcaoContem && `Ação contendo "${g.nomeAcaoContem}"`, g.tipoItemUsado && `item do tipo ${g.tipoItemUsado}`, g.filtroAlcanceAtaque && (g.filtroAlcanceAtaque === "distancia" ? "só ataques à distância" : "só ataques corpo a corpo"), g.filtroOrigemAtaque && `só ataques com ${g.filtroOrigemAtaque}`].filter(Boolean);
+  const filtros = [g.apenasAtaque && "só ataques", g.soSeCura && "só curas", g.condicaoNecessariaUuid && "com Condição exigida", g.nomeAcaoContem && `Ação contendo "${g.nomeAcaoContem}"`, g.tipoItemUsado && `item do tipo ${g.tipoItemUsado}`, g.filtroAlcanceAtaque && (g.filtroAlcanceAtaque === "distancia" ? "só ataques à distância" : "só ataques corpo a corpo"), g.filtroOrigemAtaque && `só ataques com ${g.filtroOrigemAtaque}`, String(g.aPartirDaVez ?? "").trim() && `a partir da ${g.aPartirDaVez}ª vez ${NAUREN_GATILHO_LIMITE_ESCOPO[g.contagemEscopo || "rodada"]}`, String(g.aCadaVezes ?? "").trim() && `a cada ${g.aCadaVezes} vezes ${NAUREN_GATILHO_LIMITE_ESCOPO[g.contagemEscopo || "rodada"]}`, String(g.danoMinimo ?? "").trim() && `só com dano ≥ ${g.danoMinimo}`].filter(Boolean);
   return {
     ...g, tipoEfeito, efeitoAlvo, precisaAlvoEfeito, rotuloAlvoEfeito,
-    temFiltros: !!(String(g.limiteUsos ?? "").trim() || g.momentoAcao || g.apenasAtaque || g.soSeCura || g.condicaoNecessariaUuid || g.condicaoFormula || g.itemUsadoUuid || g.nomeAcaoContem || g.tipoItemUsado || g.condicaoDoContextoUuid || g.alcance),
+    temFiltros: !!(String(g.limiteUsos ?? "").trim() || g.momentoAcao || g.apenasAtaque || g.soSeCura || g.condicaoNecessariaUuid || g.condicaoFormula || g.itemUsadoUuid || g.nomeAcaoContem || g.tipoItemUsado || g.condicaoDoContextoUuid || g.alcance || String(g.aPartirDaVez ?? "").trim() || String(g.aCadaVezes ?? "").trim() || String(g.danoMinimo ?? "").trim()),
     resumo: `Quando ${evento}: ${efeito} ${g.quantidade || "1"}${limite}${filtros.length ? ` (${filtros.join(", ")})` : ""}.`
   };
 }

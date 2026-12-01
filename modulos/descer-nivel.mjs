@@ -256,7 +256,7 @@ Hooks.on("updateActor", (actor, changes, options, userId) => {
   if (novaVida !== undefined && vidaAntiga !== undefined) {
     if (novaVida < vidaAntiga && !options?.naurenOrigemCombate) {
       naurenProcessarGatilhos("aliadoSofreuDano", actor).catch(err => console.warn("Nauren RPG | Falha ao processar gatilhos (edição manual - aliado sofreu dano).", err));
-      naurenProcessarGatilhos("euSofriDano", actor).catch(err => console.warn("Nauren RPG | Falha ao processar gatilhos (edição manual - eu sofri dano).", err));
+      naurenProcessarGatilhos("euSofriDano", actor, { danoSofrido: vidaAntiga - novaVida }).catch(err => console.warn("Nauren RPG | Falha ao processar gatilhos (edição manual - eu sofri dano).", err));
     }
     const maxVida = actor.system.vida?.max ?? 0;
     if (maxVida > 0) {

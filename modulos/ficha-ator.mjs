@@ -11275,7 +11275,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
       const { final: danoFinal, escudoConsumido } = await NaurenAlvoHelper.aplicarDanoDireto(token.actor, quantidade);
       const ajustes = []; if (danoFinal !== quantidade) ajustes.push(`reduzido de ${quantidade}`); if (escudoConsumido > 0) ajustes.push(`Escudo absorveu ${escudoConsumido}`);
       linhas.push({ label: token.name, value: `${danoFinal} de dano`, breakdown: ajustes.join(" • ") });
-      naurenProcessarGatilhos("euSofriDano", token.actor, { instancias: 1, origem: "atropelador", atacanteTokenUuid: tokEu?.document?.uuid ?? "" }).catch(() => {});
+      naurenProcessarGatilhos("euSofriDano", token.actor, { danoSofrido: danoFinal, instancias: 1, origem: "atropelador", atacanteTokenUuid: tokEu?.document?.uuid ?? "" }).catch(() => {});
     }
     await naurenPostarCard({ ator: this.actor, titulo: `Dano ao redor de ${tokenAlvo.name}`, icone: "icons/skills/melee/strike-hammer-destructive-blue.webp", fonte: `${item.name} — ${acao.nome}`, linhas });
   }
@@ -13962,7 +13962,7 @@ class NaurenAlvoHelper {
 
     if (decisao.danoFinal > 0) {
       naurenProcessarGatilhos("aliadoSofreuDano", actor, { usouPrioridade: ["bloquear", "esquivar", "esquiva-instintiva"].includes(reacaoDano) }).catch(err => console.warn("Nauren RPG | Falha ao processar gatilhos (aliado sofreu dano).", err));
-      naurenProcessarGatilhos("euSofriDano", actor, { atacanteTokenUuid: pEvento.atacanteTokenUuid, tipoItemUsado: pEvento.tipoItemOrigem ?? "", tipoAlcance: pEvento.tipoAlcanceOrigem ?? "", origemAtaque: pEvento.origemAtaque ?? "", ehAtaque: !!pEvento.houveAtaque }).catch(err => console.warn("Nauren RPG | Falha ao processar gatilhos (eu sofri dano).", err));
+      naurenProcessarGatilhos("euSofriDano", actor, { danoSofrido: decisao.danoFinal, atacanteTokenUuid: pEvento.atacanteTokenUuid, tipoItemUsado: pEvento.tipoItemOrigem ?? "", tipoAlcance: pEvento.tipoAlcanceOrigem ?? "", origemAtaque: pEvento.origemAtaque ?? "", ehAtaque: !!pEvento.houveAtaque }).catch(err => console.warn("Nauren RPG | Falha ao processar gatilhos (eu sofri dano).", err));
     }
 
     let curaFinal = 0;

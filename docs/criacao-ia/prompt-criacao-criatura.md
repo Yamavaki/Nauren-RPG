@@ -216,6 +216,25 @@ As três Funções saem diferentes de verdade. Os pontos são distribuídos pelo
 | Servo que só age quando recebe Prioridade | `system.soAgeEmPrioridade: true` | 16.3 |
 | Dano extra recebido / cura cortada / redução % | modificadores `danoRecebido`, `curaRecebidaPercentual`, `reducaoDanoPercentual`, `reducaoDanoAtaque` | 4 |
 
+
+### 2.3 Monstro sem Prioridade (OBRIGATÓRIO em chefe e elite de nível 5+)
+
+Grupos experientes fazem corrente de Prioridade (um dá Prioridade ao outro, que ataca e passa adiante) e empilham Condições (Caído, Cego, Fragmentado...). O monstro quase nunca recebe Prioridade. Por isso todo chefe leva **pelo menos uma peça que age fora do turno** e **uma resposta às Condições**, e **nunca** imunidade total (no máximo uma imunidade temática). Use o guia, seção 19:
+
+| Ideia | Como fazer |
+|---|---|
+| As 2 primeiras Condições da rodada pegam; da 3ª em diante escorregam | `euRecebiCondicao` → `removerCondicaoRecebida`, `aPartirDaVez: "3"`, `contagemEscopo: "rodada"` |
+| A 1ª Condição volta para quem aplicou | `euRecebiCondicao` → `devolverCondicaoRecebida`, `limiteUsos: "1"`, `limiteEscopo: "cena"` |
+| Recebe a Condição e espalha 1 acúmulo | `euRecebiCondicao` → `copiarCondicaoRecebida` |
+| Cada Condição dá Estamina / mais Poder | `euRecebiCondicao` → `estaminaCombate`; modificador `poderAtaque: "+@condicoesEmMim"` |
+| Golpe grande desperta revide | `euSofriDano` → `danoNoAtacante`, `danoMinimo: "@vb*3"` |
+| A cada 3 golpes na rodada, revida | `euSofriDano` → `danoNoAtacante`, `aCadaVezes: "3"` |
+| Dano sofrido enche uma barra que explode | `recursoCustom` com quantidade `"@danoSofrido"` + `condicaoAoAtingirMax` + `entrouOuEvoluiuProfusao` → `oferecerAcaoDesteItem` |
+| Age no fim de toda rodada | `fimRodada` → `oferecerAcaoDesteItem` |
+| Cobra quem passa Prioridade | Condição nos jogadores com gatilho `euConcediPrioridade` → `estresse` |
+
+Prontas no compêndio: Couro Escorregadio, Reflexo Amaldiçoado, Ferida Contagiosa, Dor que Alimenta, Fúria Acorrentada, Ira Contida, Contragolpe de Casco. Diga no Plano de luta (notas) como cada peça aparece e o que o grupo pode fazer contra ela.
+
 **Condições prontas** (use antes de criar uma nova): Sangramento, Envenenamento, Preso/Agarrado, Cego, Amedrontado, Loucura, Caído, Atordoado, Queimando, Congelando, Lerdeza, Eletrizado, Corroído, Esgotado, Emudecido, Provocado, Debilitado, Exposto, Hesitante, Engolido, Sufocando, Infestado, Putrefato, Fascinado (guia 4.6 e 8b). Condição nova fica dentro da ficha, referida por `self:Nome`.
 
 **O que não automatiza** (fica na descrição, dizendo o que o Mestre faz): Ponto Fraco, efeitos narrativos (mudar o terreno, enganar, conversar), escolhas que dependem de julgamento.

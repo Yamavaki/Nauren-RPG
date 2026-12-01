@@ -712,7 +712,7 @@ function naurenTokenParecido(nome, conhecidos) {
 /** Valor que um termo "da hora" (alvo, área, Bando...) assume só para a prévia. */
 const NAUREN_PREVIA_CONTEXTO = { bandoExtra: 0, bandoNoAlcance: 1, bandoVivos: 1, bandoMembros: 1, membros: 1, membrosIniciais: 1, quantidadeEscolhida: 1, contagemArea: 1 };
 /** Termos que só têm valor na hora do uso (dependem do alvo, da área, da escolha...). */
-const NAUREN_TERMOS_DA_HORA = /^(alvo|vidaAlvo|vidaMaxAlvo|estresseAlvo|condicoesDistintasAlvo|acumulosAlvo|acumulosMeu|estresseMeu|estresseAliados|aliadosNoRaio|inimigosNoRaio|aliados_|bando|membros|prioridadesGeradas|crescimento|quantidadeEscolhida|contagemArea|atacouNesteTurno|euTenhoCondicao|penitenciaAceita|dadoDano|danoRecebido|danoPenitencia|custoManaDaAcao|rodadaCombate)/;
+const NAUREN_TERMOS_DA_HORA = /^(alvo|vidaAlvo|vidaMaxAlvo|estresseAlvo|condicoesDistintasAlvo|acumulosAlvo|acumulosMeu|estresseMeu|estresseAliados|aliadosNoRaio|inimigosNoRaio|aliados_|bando|membros|prioridadesGeradas|crescimento|quantidadeEscolhida|contagemArea|atacouNesteTurno|euTenhoCondicao|penitenciaAceita|dadoDano|danoRecebido|danoPenitencia|danoSofrido|custoManaDaAcao|rodadaCombate)/;
 /**
  * Confere uma fórmula: termos desconhecidos, palavras que o sistema não lê, conta mal formada,
  * e (com ficha) o valor de agora com dados: { vazio, ok, erros[], desconhecidos[], texto, media, min, max, daHora[] }.

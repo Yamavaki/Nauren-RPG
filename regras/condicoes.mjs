@@ -135,3 +135,29 @@ export function naurenImunidadeBate(ref, { alvoNome, alvoUuid, normalizar, docum
   if (/^(Compendium|Actor|Item)\./.test(r)) { try { const d = documentoDoUuid(r); return !!d && normalizar(d.name) === alvoNome; } catch (err) { return false; } }
   return normalizar(r) === alvoNome;
 }
+
+/**
+ * Gatilho com contagem (0.126.0): o evento de número "n" (já contado) dispara?
+ *   aPartir > 1: só a partir da aPartir-ésima vez (1ª e 2ª passam em branco se aPartir = 3);
+ *   aCada > 1: só nas vezes múltiplas de aCada, contadas a partir de "aPartir" (ou da 1ª).
+ * Sem nenhum dos dois (ou com 0/1), sempre dispara.
+ */
+export function naurenContagemDispara(n, aPartir = 0, aCada = 0) {
+  const inicio = aPartir > 1 ? aPartir : 1;
+  if (n < inicio) return false;
+  if (aCada > 1) return (n - inicio + 1) % aCada === 0;
+  return true;
+}
+
+/**
+ * Quantas Condições negativas DIFERENTES uma ficha tem agora (@condicoesEmMim).
+ * "ehNegativa" e "ehModelo" vêm do Foundry (o motor não conhece flags); a Condição precisa estar ativa.
+ */
+export function naurenContarCondicoesNegativas(itens, ehNegativa, ehModelo = () => false) {
+  const nomes = new Set();
+  for (const i of itens ?? []) {
+    if (i?.type !== "condicao" || i.system?.ativo === false || ehModelo(i) || !ehNegativa(i)) continue;
+    nomes.add(String(i.name ?? "").trim().toLowerCase());
+  }
+  return nomes.size;
+}

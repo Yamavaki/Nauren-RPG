@@ -677,6 +677,7 @@ async function naurenAplicarEfeitosPeriodicos(actor, momento) {
   const secondaryLines = [];
   let deltaVida = 0, deltaEstamina = 0, deltaMana = 0;
   let instanciasDano = 0; // cada acúmulo de uma Condição "por acúmulo" é um dano separado
+  let danoSofridoPeriodico = 0; // 0.126.0: o que entrou depois das reduções (@danoSofrido nos gatilhos)
   let danoBrutoPeriodico = 0; // dano das Condições (já com a Redução fixa por acúmulo); percentual e escudo no fim
   const removerDepois = new Set(); // Condições com "remover depois de aplicar" (ex.: Envenenamento)
   const curaParaOrigem = new Map(); // Fase 4 (M05): dano periódico que cura quem aplicou -> actor => { actor, valor, nomes }
@@ -805,6 +806,7 @@ async function naurenAplicarEfeitosPeriodicos(actor, momento) {
     if (escudoConsumido > 0) { escudoAtualizado = escudoRestante; secondaryLines.push({ label: "Escudo", value: `absorveu ${escudoConsumido}`, breakdown: "" }); }
     if (aposPercentual !== danoBrutoPeriodico) secondaryLines.push({ label: "Redução de dano", value: `${danoBrutoPeriodico} → ${aposPercentual}`, breakdown: "percentual" });
     deltaVida -= danoNaVida;
+    danoSofridoPeriodico = aposPercentual;
     await NaurenAlvoHelper.consumirAoSofrerDano(actor, danoBrutoPeriodico).catch(() => {});
   }
   const atualizacao = {};
@@ -827,7 +829,7 @@ async function naurenAplicarEfeitosPeriodicos(actor, momento) {
   }
   if (danoBrutoPeriodico > 0 && instanciasDano > 0) {
     naurenProcessarGatilhos("aliadoSofreuDano", actor, { instancias: instanciasDano, origem: "condicao" }).catch(err => console.warn("Nauren RPG | gatilhos (dano de Condição)", err));
-    naurenProcessarGatilhos("euSofriDano", actor, { instancias: instanciasDano, origem: "condicao" }).catch(err => console.warn("Nauren RPG | gatilhos (dano de Condição)", err));
+    naurenProcessarGatilhos("euSofriDano", actor, { danoSofrido: danoSofridoPeriodico, instancias: instanciasDano, origem: "condicao" }).catch(err => console.warn("Nauren RPG | gatilhos (dano de Condição)", err));
   }
   for (const cond of removerDepois) {
     if (!actor.items.get(cond.id)) continue;

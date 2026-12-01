@@ -11,6 +11,7 @@ import { naurenBordaConfig, naurenBordaDadosPreparados } from "./borda-token.mjs
 import { NAUREN_KIT_JANELA, naurenKitJanela, naurenKitSistema } from "./janelas-kit.mjs";
 import { naurenSistemaEfetivo, naurenRaioEmanacaoComItens } from "./aprimoramentos.mjs";
 import { naurenLog } from "./depuracao.mjs";
+import { naurenContagemDispara } from "../regras/condicoes.mjs";
 /** 0.95: ofertas de gatilho dizem o que aconteceu antes de perguntar. */
 function naurenOfertaPrefixo(item, rotuloEvento) {
   const r = String(rotuloEvento ?? "").replace(/\s*\(.*\)\s*$/, "");
@@ -1923,6 +1924,10 @@ async function naurenHandleQueryDanoColisao({ actorUuid, dano, texto, origemNome
  */
 const naurenDisjuntorGatilhos = new Map();
 const naurenGatilhosPorExecucao = new Set();
+// 0.126.0: contagem de eventos dos gatilhos com "a partir da Nª vez" / "a cada N vezes" (por item).
+const naurenContagemGatilhos = new Map();
+// 0.126.0: "Devolver a Condição recebida": última devolução por par de fichas (evita pingue-pongue entre dois espelhos).
+const naurenDevolucoesRecentes = new Map();
 /** Bênção Solar: reconjuração pendente por ator (a magia, a Ação e o alvo que a dispararam). */
 const naurenReconjurarPendente = new Map();
 async function naurenProcessarGatilhos(tipoEvento, atorEvento, contexto = {}) {
@@ -2010,7 +2015,16 @@ async function naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto =
       if (item.type === "condicao" && naurenEhCondicaoModelo(item)) continue; // modelo guardado na ficha (NPC) não está "em" ninguém
       const usosGatilho = foundry.utils.deepClone(item.getFlag("nauren", "gatilhoUsos") ?? {});
       if (naurenEhCondicaoModelo(item)) continue; // modelo na ficha do NPC: não age nele
-      const gatilhosBatendo = (naurenSistemaEfetivo(candidato, item)?.gatilhos ?? []).map((g, indice) => ({ ...naurenResolverSelfEmObjeto(g, candidato), _indice: indice })).filter(g => {
+      // 0.126.0: contagem de eventos por linha (aPartirDaVez / aCadaVezes), em memória e na flag.
+      const contagemItem = naurenContagemGatilhos.get(item.uuid) ?? foundry.utils.deepClone(item.getFlag("nauren", "gatilhoContagem") ?? {});
+      let contagemMudou = false;
+      const danoSofridoCtx = Math.max(0, Math.round(Number(contexto.danoSofrido) || 0));
+      const comDanoSofrido = v => (typeof v === "string" && v.includes("@danoSofrido")) ? v.replace(/@danoSofrido\b/g, String(danoSofridoCtx)) : v;
+      const gatilhosBatendo = (naurenSistemaEfetivo(candidato, item)?.gatilhos ?? []).map((g, indice) => {
+        const r = { ...naurenResolverSelfEmObjeto(g, candidato), _indice: indice };
+        for (const k of ["quantidade", "condicaoFormula", "danoMinimo", "pagarQuantidade"]) r[k] = comDanoSofrido(r[k]);
+        return r;
+      }).filter(g => {
         if (g.evento !== tipoEvento) return false;
         if (g.apenasAtaque && !contexto.ehAtaque) return false;
         if (g.soSeAcertou && contexto.acertou === false) return false;
@@ -2156,8 +2170,30 @@ async function naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto =
         // Condição do Contexto - só relevante pra "Alguém recebeu uma
         // Condição": filtra por QUAL Condição foi recebida.
         if (g.condicaoDoContextoUuid && contexto.condicaoUuid !== g.condicaoDoContextoUuid) return false;
+        // 0.126.0: dano mínimo sofrido (só em eventos que trazem o dano: "eu sofri dano").
+        if (String(g.danoMinimo ?? "").trim()) {
+          if (contexto.danoSofrido === undefined) return false;
+          let minimo = 0;
+          try { minimo = naurenAvaliarExpressaoSimples(String(g.danoMinimo).replace(/@(\w+)/g, (m, nome) => String(naurenResolverTokenFormula(nome, candidato)))); } catch (err) { minimo = 0; }
+          if (danoSofridoCtx < minimo) return false;
+        }
+        // 0.126.0: contagem (sempre por último: só conta o evento que passou em todos os outros filtros).
+        const aPartir = Math.round(Number(g.aPartirDaVez) || 0), aCada = Math.round(Number(g.aCadaVezes) || 0);
+        if (aPartir > 1 || aCada > 1) {
+          const chaveC = naurenChaveEscopoRelogio(g.contagemEscopo || "rodada", candidato);
+          const reg = contagemItem[g._indice];
+          const n = (reg?.chave === chaveC ? reg.n : 0) + 1;
+          contagemItem[g._indice] = { chave: chaveC, n };
+          contagemMudou = true;
+          if (!naurenContagemDispara(n, aPartir, aCada)) return false;
+        }
         return true;
       });
+      if (contagemMudou) {
+        naurenContagemGatilhos.set(item.uuid, contagemItem);
+        if (naurenContagemGatilhos.size > 300) naurenContagemGatilhos.clear();
+        item.setFlag("nauren", "gatilhoContagem", contagemItem).catch(() => {});
+      }
       if (!gatilhosBatendo.length) continue;
       if (item.system.usaUsosPassiva && (item.system.usosPassivaAtual ?? 0) <= 0) {
         naurenLog(`Nauren RPG | Gatilho "${item.name}" (${tipoEvento}) não disparou: sem usos sobrando.`);
@@ -2374,7 +2410,7 @@ async function naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto =
                 tokAlvoOf.object.setTarget(true, { releaseOthers: true });
               } else if (meuTok && game.user.targets?.has?.(meuTok)) meuTok.setTarget(false, { releaseOthers: false }); // nunca em si mesma por engano
             }
-            candidato._naurenContextoGatilho = { danoPenitencia: Number(contexto.danoPenitencia) || 0 };
+            candidato._naurenContextoGatilho = { danoPenitencia: Number(contexto.danoPenitencia) || 0, danoSofrido: danoSofridoCtx };
             try { await candidato.sheet._executarAcao(item, idxOf); } finally { candidato._naurenContextoGatilho = null; }
             usosPassivaGastar = 0; // a própria Ação já gastou o uso
             concedeuAlgo = true; linhasCard.push({ label: item.name, value: "usada" });
@@ -2389,6 +2425,33 @@ async function naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto =
           if (!esc) continue;
           const nome = await NaurenAlvoHelper.aplicarCondicao(candidato, esc, 1).catch(() => null);
           if (nome) { concedeuAlgo = true; linhasCard.push({ label: "Escolheu", value: nome }); }
+          continue;
+        }
+        if (g.recurso === "devolverCondicaoRecebida") {
+          // 0.126.0 (monstros): a Condição negativa que acabei de receber volta para quem a aplicou (espelho).
+          // "quantidade": acúmulos devolvidos ("todos" = todos os que tenho). Use "limiteUsos" para 1 vez por cena.
+          const condRec = (contexto.condicaoItemId && candidato.items.get(contexto.condicaoItemId))
+            || candidato.items.find(i => i.type === "condicao" && i.system.ativo !== false && (i.getFlag("nauren", "cadeiaRaizUuid") === contexto.condicaoUuid || i.getFlag("nauren", "origemUuid") === contexto.condicaoUuid || i.name === contexto.condicaoNome));
+          if (!condRec || !naurenCondicaoNegativa(condRec)) continue;
+          const docQuem = contexto.atacanteTokenUuid ? await fromUuid(contexto.atacanteTokenUuid).catch(() => null) : null;
+          const quem = docQuem?.actor ?? docQuem;
+          if (!quem || quem.uuid === candidato.uuid || quem.documentName !== "Actor") continue;
+          const raizD = condRec.getFlag("nauren", "cadeiaRaizUuid") || condRec.getFlag("nauren", "origemUuid") || contexto.condicaoUuid;
+          const chaveD = `${raizD}|${[quem.uuid, candidato.uuid].sort().join("|")}`;
+          if (Date.now() - (naurenDevolucoesRecentes.get(chaveD) ?? 0) < 4000) continue; // dois espelhos não ficam jogando a Condição de um para o outro
+          const qD = String(g.quantidade ?? "1").trim().toLowerCase();
+          const acumD = condRec.system.acumulativel ? (condRec.system.acumulos ?? 1) : 1;
+          const nD = (qD === "todos" || qD === "tudo" || !condRec.system.acumulativel) ? acumD : Math.max(1, Math.min(acumD, Math.round(Number(qD) || 1)));
+          naurenDevolucoesRecentes.set(chaveD, Date.now());
+          if (naurenDevolucoesRecentes.size > 200) naurenDevolucoesRecentes.clear();
+          const tokEuD = candidato.getActiveTokens?.(true)?.[0];
+          const conjD = tokEuD?.document?.uuid ?? candidato.uuid;
+          const exD = NaurenAlvoHelper.usuarioExecutor(quem);
+          const nomeD = exD?.id === game.user.id ? await NaurenAlvoHelper.aplicarCondicao(quem, raizD, nD, null, 0, 0, "", "1", "", conjD).catch(() => null)
+            : await exD?.query(NAUREN_QUERY_APLICAR_CONDICAO, { actorUuid: quem.uuid, uuid: raizD, acumulos: nD, conjuradorUuid: conjD }, { timeout: 20000 }).catch(() => null);
+          if (!nomeD) continue;
+          if (nD >= acumD) await condRec.delete().catch(() => {}); else await condRec.update({ "system.acumulos": acumD - nD }).catch(() => {});
+          concedeuAlgo = true; linhasCard.push({ label: `Devolveu a ${quem.name}`, value: condRec.name, breakdown: nD > 1 ? `${nD} acúmulos` : "" });
           continue;
         }
         if (g.recurso === "removerCondicaoRecebida" || g.recurso === "transferirCondicaoRecebida") {
@@ -2996,7 +3059,7 @@ async function naurenProcessarEmanacoes(tipoEvento, atorFonte) {
             // Habilidade do alvo que reaja a "sofrer dano" também dispara
             // a partir do dano desta Emanação.
             naurenProcessarGatilhos("aliadoSofreuDano", alvoActor).catch(() => {});
-            naurenProcessarGatilhos("euSofriDano", alvoActor).catch(() => {});
+            naurenProcessarGatilhos("euSofriDano", alvoActor, { danoSofrido: rEmanacao.final }).catch(() => {});
           }
         }
       } else if (item.system.emanacaoEfeito === "cura") {
@@ -3381,7 +3444,7 @@ async function naurenAplicarEfeitoTemplatePersistenteBase(config, alvoActor, ori
             okNumerico = rTemplate.ok;
             if (okNumerico) {
               naurenProcessarGatilhos("aliadoSofreuDano", alvoActor).catch(() => {});
-              naurenProcessarGatilhos("euSofriDano", alvoActor).catch(() => {});
+              naurenProcessarGatilhos("euSofriDano", alvoActor, { danoSofrido: danoFinal }).catch(() => {});
               naurenGatilhoDanoDeArea(atorOrigemTemplate, config, alvoActor);
             }
           }
