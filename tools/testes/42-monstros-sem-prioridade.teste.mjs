@@ -30,6 +30,8 @@ export default async function (t) {
   t(["aPartirDaVez", "aCadaVezes", "contagemEscopo", "danoMinimo"].every(k => html.includes(`gatilhos.{{index}}.${k}`)), "campos novos na ficha do item (filtros do Gatilho)");
   t(/devolverCondicaoRecebida: "/.test(item) && /g\.recurso === "devolverCondicaoRecebida"/.test(gat), "efeito \"Devolver a Condição recebida\" na lista e no motor dos gatilhos");
   t(/naurenContagemDispara\(n, aPartir, aCada\)/.test(gat) && /gatilhoContagem/.test(gat), "a contagem usa a regra do motor e fica guardada no item");
+  t(/_apenasCandidatoUuid \?\? ""\}`/.test(gat), "0.126.1: o disjuntor de laço conta cada fatia do evento (encaminhada a outro jogador ou assumida pelo Mestre) separada");
+  t(/if \(!naurenCandidatoReageAoEvento\(candidato, tipoEvento, contexto\)\) continue;/.test(gat) && gat.indexOf("naurenCandidatoReageAoEvento(candidato") < gat.indexOf("responsavel.query(NAUREN_QUERY_DISPARAR_EVENTO"), "0.126.1: quem não tem gatilho/script do evento não é processado nem recebe mensagem");
   t(/naurenDevolucoesRecentes/.test(gat), "dois espelhos não ficam devolvendo a mesma Condição um para o outro");
   const ctxDano = [ler("modulos/ficha-ator.mjs"), ler("modulos/relogio-combate.mjs"), gat, ler("modulos/descer-nivel.mjs")].join("\n").match(/naurenProcessarGatilhos\("euSofriDano", [^)]*\)/g) ?? [];
   t(ctxDano.length >= 6 && ctxDano.every(x => /danoSofrido/.test(x)), `todo "eu sofri dano" leva o dano que entrou (${ctxDano.filter(x => /danoSofrido/.test(x)).length}/${ctxDano.length})`);

@@ -58,3 +58,20 @@ O catálogo antigo não muda de versão, então as fichas já feitas não recebe
 - O cenário de dano (r3) continua idêntico ao da 0.124.4.
 
 **Não testado no Foundry de verdade:** a janela do Contágio (escolher o inimigo) com Mestre e jogador em computadores diferentes.
+
+# 0.126.1 — Fim dos avisos falsos de "gatilho entrou em laço"
+
+Numa luta com a cena cheia, apareciam avisos como "Um gatilho de Yasuke Hero entrou em laço e foi interrompido". Não era um laço:
+- Cada Condição aplicada em alguém avisava **todos** os personagens da cena. Até os que não tinham nada que reagisse a isso recebiam o aviso, e cada aviso ia como uma mensagem para a tela do dono.
+- Quando a tela de um jogador demorava a responder, o Mestre assumia o processamento. Cada personagem assumido contava como mais um evento no disjuntor de segurança.
+- Assim, duas ou três Condições numa cena com 8 personagens já passavam do limite de 15 em 2 segundos. O disjuntor cortava e mostrava o aviso. Os gatilhos de verdade, como os do Empíreo e o Doutor da Peste, podiam ser cortados junto.
+
+**Agora:**
+- Só é processado, e só recebe a mensagem, quem tem um gatilho ou um script para aquele evento. Isso também diminui a conversa entre as telas a cada Condição aplicada.
+- O disjuntor conta cada personagem separado, e continua pegando laços de verdade (um gatilho que provoca o próprio evento).
+
+**Testado:**
+- 592 verificações automáticas.
+- Simulador: Empíreo, Ladino Egoísta, motor de regras e caminhos de dano. Os cards são idênticos aos da 0.126.0 (528 cards).
+
+**Não testado no Foundry de verdade:** a luta com vários jogadores conectados, que é onde o aviso aparecia.

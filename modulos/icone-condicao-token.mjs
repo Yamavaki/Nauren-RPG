@@ -1,6 +1,6 @@
 /* Nauren RPG — Ícone da Condição no token. Separado do nauren.mjs na 0.94.31. */
 import { NAUREN_CM_PECS, NAUREN_QUERY_APLICAR_CONDICAO, NAUREN_QUERY_DISPARAR_EVENTO, NAUREN_QUERY_ITEM_MESTRE, NaurenConcessaoHelper, NaurenProgressaoHelper, calcularVidaBase, naurenAtaqueBasicoNaReacao, naurenAvaliarExpressaoSimples, naurenBotoesDirecaoGrimorio, naurenCondicaoNegativa, naurenContarAliadosProximos, naurenDescricaoParaChat, naurenDeslocarToken, naurenDisposicaoDoAtor, naurenEhCondicaoModelo, naurenEhItem, naurenEscolherCorDaPintura, naurenEscolherPontoNoMapa, naurenFormulaComTokensDoAtor, naurenFormulaParaTexto, naurenGrimorio, naurenInterpretarModificador, naurenInterpretarModificadorComDado, naurenItemCorrespondeAoAlvo, naurenMedirDistanciaBordas, naurenModsAcima, naurenMontarDescricao, naurenMoverGrimorio, naurenMoverTokenPara, naurenNomeDeToken, naurenNomeDoRecurso, naurenOperarRecursoViaMestre, naurenOperarRegistroPrioridade, naurenPostarCard, naurenRecarregarUsos, naurenRecursoDoAtor, naurenResolverPorNivel, naurenResolverPorRank, naurenResolverSelfEmObjeto, naurenResolverTokenFormula, naurenRollToBreakdownText, naurenRotuloToken, naurenTemEstado, naurenTextoRolagem, naurenUsosExtrasPara, naurenUsuarioResponsavel, naurenUuidPorSeed } from "../nauren.mjs";
-import { naurenScriptsNoEvento } from "./itens-scripts.mjs";
+import { naurenScriptsNoEvento, naurenAtorTemScriptDoEvento } from "./itens-scripts.mjs";
 import { naurenColideParede, naurenMesmoAndar, naurenNoAndarDaRegiao, naurenTokensDoAndar } from "./andares.mjs";
 import { NAUREN_GATILHO_EVENTO_OPCOES, naurenChaveEscopoRelogio, naurenNotificarGanhoPerda } from "./ficha-item.mjs";
 import { NAUREN_HAB_MONSTROS_VERSAO } from "../data/habilidades-monstros.mjs";
@@ -1931,7 +1931,10 @@ const naurenDevolucoesRecentes = new Map();
 /** Bênção Solar: reconjuração pendente por ator (a magia, a Ação e o alvo que a dispararam). */
 const naurenReconjurarPendente = new Map();
 async function naurenProcessarGatilhos(tipoEvento, atorEvento, contexto = {}) {
-  const chave = `${tipoEvento}|${atorEvento?.uuid ?? ""}`;
+  // 0.126.1: um evento entregue em fatias (um candidato por vez: encaminhado a outro jogador, ou o Mestre
+  // assumindo quando a tela do jogador não responde) conta por candidato. Antes, um único evento numa cena
+  // cheia contava uma vez por personagem e o disjuntor acusava "laço" no meio de uma luta normal.
+  const chave = `${tipoEvento}|${atorEvento?.uuid ?? ""}|${contexto?._apenasCandidatoUuid ?? ""}`;
   const agora = Date.now();
   const reg = naurenDisjuntorGatilhos.get(chave);
   if (!reg || agora - reg.inicio > 2000) naurenDisjuntorGatilhos.set(chave, { inicio: agora, n: 1, avisado: false });
@@ -1940,6 +1943,19 @@ async function naurenProcessarGatilhos(tipoEvento, atorEvento, contexto = {}) {
     return;
   }
   return naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto);
+}
+/** 0.126.1: o personagem tem algum item com gatilho deste evento, ou um script que reage a ele? */
+function naurenCandidatoReageAoEvento(candidato, tipoEvento, contexto = {}) {
+  if (!candidato?.items) return false;
+  for (const item of candidato.items) {
+    if (!["habilidade", "peculiaridade", "magia", "condicao", "efeito"].includes(item.type) || !item.system?.usaGatilhos) continue;
+    if (contexto._soCondicoes && item.type !== "condicao") continue;
+    if (item.type !== "condicao" && !item.system.ativo) continue;
+    let gs = item.system.gatilhos ?? [];
+    try { gs = naurenSistemaEfetivo(candidato, item)?.gatilhos ?? gs; } catch (err) { /* usa os do item */ }
+    if (gs.some(g => g?.evento === tipoEvento)) return true;
+  }
+  return !contexto._soCondicoes && naurenAtorTemScriptDoEvento(candidato, tipoEvento);
 }
 async function naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto = {}) {
   if (!atorEvento || !canvas?.ready) return;
@@ -1985,6 +2001,9 @@ async function naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto =
   for (const { actor: candidato, token: tokenCandidato } of candidatos) {
     // Encaminhamento recebido de outra máquina: processa SÓ o candidato indicado.
     if (contexto._apenasCandidatoUuid && candidato?.uuid !== contexto._apenasCandidatoUuid) continue;
+    // 0.126.1: quem não tem gatilho nem script para este evento não reage: nem processa, nem é
+    // encaminhado à tela do jogador (antes, toda Condição aplicada mandava uma mensagem a cada dono da cena).
+    if (!naurenCandidatoReageAoEvento(candidato, tipoEvento, contexto)) continue;
     // O Mestre também é dono de tudo, mas quando o personagem tem um jogador conectado é ele quem
     // decide o que o gatilho pergunta (ex.: Esquiva Elegante - para onde se mover depois de esquivar).
     const outroResponsavel = candidato?.isOwner && game.user.isGM && !contexto._apenasCandidatoUuid && !contexto._mestreAssume

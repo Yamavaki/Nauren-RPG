@@ -532,6 +532,14 @@ function passaFiltros(item, s, contexto, { ignorarEquipado = false } = {}) {
   if (naurenEhCondicaoModelo(item)) return false;
   return true;
 }
+/** 0.126.1: o personagem tem algum script ligado que reage a este evento? (evita trabalho e rede à toa) */
+export function naurenAtorTemScriptDoEvento(ator, tipoEvento) {
+  if (!ator?.items || !naurenScriptsLigados()) return false;
+  for (const item of ator.items) for (const s of naurenScriptsDoItem(item)) {
+    if (s.ligado && (s.quando === tipoEvento || DO_ITEM[s.quando] === tipoEvento)) return true;
+  }
+  return false;
+}
 /** Chamado pelo processamento de gatilhos do sistema, para cada personagem que pode reagir ao evento. */
 export async function naurenScriptsNoEvento(tipoEvento, ator, contexto = {}, quem = null) {
   if (!ator?.items || !naurenScriptsLigados()) return;
