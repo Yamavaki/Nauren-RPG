@@ -4,7 +4,7 @@ import { NAUREN_ATRIBUTOS_CLASSE_LIVRO, naurenPerfisSugestaoClasse, naurenMelhor
 import { naurenDistanciasDosTipos } from "./movimento-tipos.mjs";
 import { naurenSimplificarFormulaDeDados } from "../regras/formulas.mjs";
 import { naurenAcumulosAjustados, naurenAcumulosSomados, naurenAtingiuLimiarDeEvolucao, naurenCruzouLimiar, naurenDivisaoPorLimiar, naurenImunidadeBate, naurenReaplicacaoDeCondicao } from "../regras/condicoes.mjs";
-import { naurenBonusModoExtra, naurenContagemParaBonus, naurenCriticoMinimo, naurenDentroDaDeflexao, naurenDobrarDados, naurenEhCritico, naurenEhFalhaCritica, naurenFormulaComBonusModo, naurenFormulaD20, naurenIndiceDaRolagemUsada, naurenJuntarPartesAtaque, naurenLinhaModoExtra, naurenModoDaSoma, naurenNumeroModo, naurenSomaModo, naurenTipoNaturalExtremo } from "../regras/ataque.mjs";
+import { naurenBonusModoExtra, naurenContagemParaBonus, naurenCriticoMinimo, naurenDentroDaDeflexao, naurenDobrarDados, naurenEhCritico, naurenEhFalhaCritica, naurenFormulaComBonusModo, naurenFormulaD20, naurenIndiceDaRolagemUsada, naurenJuntarPartesAtaque, naurenLinhaModoExtra, naurenModoDaSoma, naurenNumeroModo, naurenSomaModo, naurenSomarNaRolagemUsada, naurenTipoNaturalExtremo } from "../regras/ataque.mjs";
 import { naurenAjustesDoDano, naurenCuraRecebida, naurenDanoAposPercentual, naurenDanoDireto, naurenDividirComEscudo } from "../regras/dano.mjs";
 import { naurenAspectosAntesDoAtaque, naurenOferecerMantis, naurenValorMarcaDoCacador } from "./cacador-espirito.mjs";
 import { naurenTirarDadosDaFormula } from "./poesia-ghurua.mjs";
@@ -15625,10 +15625,12 @@ class NaurenAlvoHelper {
           // Bônus no Contra-Ataque (ex.: Defesa Atacante, +1d4 em Guarda Defensiva) - rolado agora e mostrado no card.
           const bonusCA = await NaurenAlvoHelper._resolverBonusComDadoPopup(actor, "contraAtaque");
           if (bonusCA.total) {
-            escolhasContraAtaque.bonusAtaqueAdhoc = (escolhasContraAtaque.bonusAtaqueAdhoc || 0) + bonusCA.total;
             breakdownAtaque.push({ label: "Bônus no Contra-Ataque", value: `${bonusCA.total >= 0 ? "+" : ""}${bonusCA.total} (${bonusCA.partes.join(", ")})` });
           }
-          const totalTeste = d20Result.rolls[d20Result.usedIndex].total + (escolhasContraAtaque.bonusAtaqueAdhoc || 0);
+          // O ajuste digitado no popup (texto, aceita dado) JÁ foi rolado dentro do d20Result (_montarFormulaAtaque):
+          // aqui só entra o Bônus no Contra-Ataque. Antes (até a 0.126.1) ele era colado de novo no total: 15 e "2" davam "152".
+          const d20ResultExibido = naurenSomarNaRolagemUsada(d20Result, bonusCA.total);
+          const totalTeste = d20ResultExibido.rolls[d20ResultExibido.usedIndex].total;
 
           // Limiar de Deflexão: soma o ajuste de QUEM contra-ataca (agora)
           // com o ajuste que o ATACANTE ORIGINAL já tinha escolhido no
@@ -15663,23 +15665,10 @@ class NaurenAlvoHelper {
 
           // Publica o card de rolagem do Contra-Ataque no mesmo formato de
           // um ataque comum, com um indicador claro de que se trata de uma
-          // reação e não de uma ação espontânea. O total MOSTRADO precisa
-          // refletir o bônus pontual escolhido no popup (bug corrigido:
-          // antes o ajuste só entrava em "totalTeste", usado na comparação
-          // de Deflexão e no texto narrativo - o card em si mostrava o
-          // roll puro, sem o ajuste, deixando os dois números
-          // divergentes pro jogador). Clona só o roll USADO, sem alterar
-          // "d20Result" original (usado em outros lugares, ex:
-          // notificação de natural extremo pra Graça/Perjúrio).
-          let d20ResultExibido = d20Result;
-          if (escolhasContraAtaque.bonusAtaqueAdhoc) {
-            d20ResultExibido = {
-              ...d20Result,
-              rolls: d20Result.rolls.map((r, i) => i === d20Result.usedIndex ? { ...r, total: r.total + escolhasContraAtaque.bonusAtaqueAdhoc } : r)
-            };
-            const manualCA = escolhasContraAtaque.bonusAtaqueAdhoc - (bonusCA.total || 0);
-            if (manualCA) breakdownAtaque.push({ label: "Ajuste manual (Contra-Ataque)", value: `${manualCA > 0 ? "+" : ""}${manualCA}` });
-          }
+          // reação e não de uma ação espontânea. O total mostrado é o mesmo
+          // usado na comparação ("d20ResultExibido"); "d20Result" fica
+          // intacto pra notificação de natural extremo (Graça/Perjúrio).
+          if (escolhasContraAtaque.bonusAtaqueAdhoc) breakdownAtaque.push({ label: "Ajuste manual (Contra-Ataque)", value: String(escolhasContraAtaque.bonusAtaqueAdhoc) });
           await sheet._postRollCard({
             title: `Contra-Ataque — ${armaEscolhida.name}`,
             icon: armaEscolhida.img,
