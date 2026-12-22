@@ -424,9 +424,12 @@
    "1d6"
   ],
   "efeitoDanoBonusFontes": [
+   "Bônus Manual (Opções) +2",
    "Fúria Acumulada (Efeito) +3"
   ],
-  "efeitoCuraBonusFontes": [],
+  "efeitoCuraBonusFontes": [
+   "Bônus Manual (Opções) +1"
+  ],
   "bonusAtaqueDados": [
    "1d4"
   ],

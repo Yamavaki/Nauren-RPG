@@ -59,6 +59,21 @@ export default async function (t) {
   t(m.naurenDentroDaDeflexao(12, 12, 0) && m.naurenDentroDaDeflexao(14, 12, 2) && !m.naurenDentroDaDeflexao(15, 12, 2), "Deflexão: empate, ou diferença até o Limiar");
   t(m.naurenJuntarPartesAtaque(["0", "2", "1d4"]) === "2 + 1d4" && m.naurenJuntarPartesAtaque(["0"]) === "0" && m.naurenJuntarPartesAtaque(["3", "2"]) === "3 + 2", "fórmula de ataque sem \"0 +\" quando não há atributo");
 
+  // 0.126.2: Contra-Ataque. O ajuste digitado na janela já entra na fórmula rolada; por fora só soma o Bônus no Contra-Ataque
+  const { NaurenActorSheet } = await import("../../modulos/ficha-ator.mjs");
+  const folha = new NaurenActorSheet();
+  Object.defineProperty(folha, "actor", { value: { system: { atributosTotais: {}, bonusAtaqueTotal: 0 }, items: [] } });
+  folha._getAtributoValue = () => 3; folha._resolverPorRank = () => null; folha._labelAtributo = () => "Poder de Ataque";
+  const alvosAntes = globalThis.game.user.targets; globalThis.game.user.targets = new Set();
+  const formulaCom = ajuste => { folha._definirAjustesPreAcaoManualmente({ bonusAtaqueAdhoc: ajuste }); return folha._montarFormulaAtaque({}, { ataqueDados: [] }).formula; };
+  t(formulaCom("2") === "3 + 2" && formulaCom("1d4") === "3 + 1d4" && formulaCom("") === "3", "Contra-Ataque: o ajuste digitado entra uma vez na fórmula do ataque");
+  globalThis.game.user.targets = alvosAntes;
+  const rolado = { usedIndex: 1, rolls: [{ total: 9 }, { total: 15 }] };
+  const somado = m.naurenSomarNaRolagemUsada(rolado, 3);
+  t(somado.rolls[1].total === 18 && somado.rolls[0].total === 9 && rolado.rolls[1].total === 15 && m.naurenSomarNaRolagemUsada(rolado, 0) === rolado, "Bônus no Contra-Ataque soma só na rolagem que valeu, sem mudar a original");
+  const srcCA = fs.readFileSync(new URL("../../modulos/ficha-ator.mjs", import.meta.url), "utf8");
+  t(!/total \+ \(?escolhasContraAtaque\.bonusAtaqueAdhoc/.test(srcCA) && !/bonusAtaqueAdhoc \|\| 0\) \+/.test(srcCA), "Contra-Ataque: o ajuste digitado (texto) não é colado de novo no total (15 e \"2\" davam \"152\")");
+
   // a ficha não ficou com cópias
   const ficha = fs.readFileSync(new URL("../../modulos/ficha-ator.mjs", import.meta.url), "utf8");
   t(!/function naurenBonusModoExtra/.test(ficha) && !/rollA\.total >= rollB\.total/.test(ficha) && !/Number\(n\) \* 2\}d/.test(ficha), "a ficha usa as contas do motor (sem cópia própria)");

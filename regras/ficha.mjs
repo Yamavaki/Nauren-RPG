@@ -144,9 +144,11 @@ export function naurenCriarAcumulador({ interpretar, resolverPorRank }) {
     } else {
       for (const chave in alvoTotal) acc.aplicarCampo(alvoTotal, chave, campos[chave], multiplicador, itemFonte, origem);
     }
-    if (campos.danoBonus) acc.danoBonusTotal += campos.danoBonus;
+    // Nas Opções estes dois são TEXTO ("2", "+2", "@destino"): passam pelo interpretar como os outros campos
+    // (0.126.2: somados crus, viravam texto colado). Sem multiplicador: o campo fixo do item nunca contou acúmulos.
+    acc.aplicarCampo(alvoTotal, "danoBonus", campos.danoBonus, 1, itemFonte, origem);
+    acc.aplicarCampo(alvoTotal, "curaBonus", campos.curaBonus, 1, itemFonte, origem);
     if (campos.danoDado) acc.danoDados.push(campos.danoDado);
-    if (campos.curaBonus) acc.curaBonusTotal += campos.curaBonus;
     if (campos.curaDado) acc.curaDados.push(campos.curaDado);
     if (campos.ataqueDado) acc.ataqueDados.push(campos.ataqueDado);
   };

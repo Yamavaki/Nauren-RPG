@@ -70,6 +70,13 @@ export function naurenIndiceDaRolagemUsada(modo, totalA, totalB) {
   return 0;
 }
 
+/** Soma um bônus rolado à parte (ex.: Bônus no Contra-Ataque) só na rolagem que valeu, sem mudar o resultado original. */
+export function naurenSomarNaRolagemUsada(d20Result, bonus) {
+  const n = Number(bonus) || 0;
+  if (!n) return d20Result;
+  return { ...d20Result, rolls: d20Result.rolls.map((r, i) => i === d20Result.usedIndex ? { ...r, total: r.total + n } : r) };
+}
+
 /** Crítico Mínimo desta rolagem: o da ficha, + o ajuste da Ação, − o que o Grupo concede. */
 export function naurenCriticoMinimo(critMinTotal, ajuste = 0, ajusteGrupo = 0) {
   return (critMinTotal ?? 20) + ajuste - ajusteGrupo;

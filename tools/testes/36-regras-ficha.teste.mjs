@@ -98,6 +98,28 @@ export default async function (t) {
   m.naurenAplicarBonusManualPorCima(acc, { poderAtaque: "+3" }, interpretar);
   t(acc.fixados.poderAtaque === undefined && !acc.somaManual, "sem trava, o +3 do Bônus Manual não conta duas vezes (já entrou no começo)");
 
+  // 0.126.2: Bônus de Dano/Cura das Opções é TEXTO na ficha e precisa virar número antes de somar ("2" + 1 dava "21")
+  const { ator, item } = await import("./fichas-falsas.mjs");
+  const { NaurenActorSheet } = await import("../../modulos/ficha-ator.mjs");
+  const extras = (bonus, opcoes = {}) => {
+    const a = ator("Bônus das Opções", { ...opcoes, system: { bonus, ...(opcoes.system ?? {}) } });
+    NaurenActor.prototype.prepareDerivedData.call(a);
+    const r = NaurenActorSheet.prototype._getBonusDanoCuraDeEfeitos.call({ actor: a }, "arma");
+    return { dano: r.efeitoDanoBonus, cura: r.efeitoCuraBonus, fontes: a.system.efeitoDanoBonusFontes };
+  };
+  const furia = () => [item("efeito", "Fúria", { ativo: true, modificadores: [{ campo: "danoBonus", valor: "+1", porRank: [] }, { campo: "curaBonus", valor: "+1", porRank: [] }] })];
+  let e = extras({ danoBonus: "2", curaBonus: "2" });
+  t(e.dano === 2 && e.cura === 2, `Bônus de Dano/Cura "2" nas Opções soma 2 (deu ${JSON.stringify([e.dano, e.cura])})`);
+  t(e.fontes.join() === "Bônus Manual (Opções) +2", "o card mostra de onde veio o Bônus de Dano das Opções");
+  e = extras({ danoBonus: "2", curaBonus: "+2" }, { items: furia() });
+  t(e.dano === 3 && e.cura === 3, `Bônus das Opções 2 + Efeito +1 = 3, não 21 (deu ${JSON.stringify([e.dano, e.cura])})`);
+  e = extras({ danoBonus: "+2" }, { system: { stress: { value: 1, max: 2 } } });
+  t(e.dano === 1, `Bônus de Dano "+2" com 1 de Estresse = 1, não NaN (deu ${JSON.stringify(e.dano)})`);
+  e = extras({ danoBonus: "-3", curaBonus: "@destino+1" });
+  t(e.dano === -3 && e.cura === 3, `Bônus das Opções aceita "-3" e "@destino+1", como os outros campos (deu ${JSON.stringify([e.dano, e.cura])})`);
+  e = extras({ danoBonus: "", curaBonus: "0" });
+  t(e.dano === 0 && e.cura === 0 && e.fontes.length === 0, "Bônus de Dano/Cura vazio ou \"0\" não muda nada");
+
   // a ficha não ficou com cópia das contas
   const principal = fs.readFileSync(new URL("../../nauren.mjs", import.meta.url), "utf8");
   t(!/const aplicarCampo = \(/.test(principal) && !/const paraModo = /.test(principal) && !/function naurenResolverPorRank/.test(principal), "as contas da ficha só existem em regras/ficha.mjs");
