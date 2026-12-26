@@ -1,7 +1,7 @@
 /* Nauren RPG — Ficha do Ator (NaurenActorSheet). Separado do nauren.mjs na 0.94.22. */
 import { naurenAcoesGratisPrimeiraRodada, naurenCustoComAjuste, naurenCustoReduzido, naurenMaiorAcrescimo, naurenQuantidadeDaReducao, naurenQuantidadePagaComOutroRecurso, naurenRecursosSuficientes } from "../regras/custos.mjs";
 import { naurenDissiparEfeitoInimigo, naurenRecursoDoEspirito } from "./entidades-campo.mjs";
-import { NAUREN_ATRIBUTOS_CLASSE_LIVRO, naurenPerfisSugestaoClasse, naurenMelhorDistribuicao, naurenFormatarNumero, naurenLerNumero, naurenItemValeAgora, ARMA_TIPOS, ATRIBUTOS_BONUS, CALCULO_DADOS_DESTINO_OPCOES, CALCULO_ESTAMINA_COMBATE_OPCOES, CALCULO_MANA_OPCOES, CALCULO_VIDA_OPCOES, MODOS_ROLAGEM, NAUREN_CAMPOS_ACIMA_AUTOMATICOS, NAUREN_CAMPOS_ACIMA_GERAIS, NAUREN_CAMPOS_ANALISE_CRIATIVA, NAUREN_CAMPOS_MODIFICADOR_OPCOES, NAUREN_FASE_MODIFICADOR, NAUREN_NOMES_ATRIBUTO_CURTO, NAUREN_PODEROSA_EFEITOS, NAUREN_QUERY_APLICAR_CONDICAO, NAUREN_QUERY_APLICAR_CONDICAO_ECO, NAUREN_QUERY_AREA_AO_CRIAR, NAUREN_QUERY_BESTA_INICIAL, NAUREN_QUERY_CRIAR_ITEM, NAUREN_QUERY_DANO_COLISAO, NAUREN_QUERY_DOMAR, NAUREN_QUERY_ITEM_MESTRE, NAUREN_QUERY_MANIPULAR, NAUREN_QUERY_REACAO_PRE_ATAQUE, NAUREN_REACAO_RESISTIR_OPCOES, NAUREN_REFERENCIA_FORMULAS, NAUREN_ROTULO_FASE_MODIFICADOR, NaurenBarrasEditor, NaurenConcessaoHelper, NaurenCriadorMonstro, NaurenGrupoHelper, NaurenHudCombate, NaurenHudRecursosEditor, NaurenProgressaoHelper, RECURSOS_ALVO, USOS_RESET_LABEL, USOS_RESET_POR_COMBATE, naurenAbrirBorda, naurenAbrirConstrucaoPorAcao, naurenAbrirEnquadramento, naurenAcaoEhCura, naurenAcaoEhGolpe, naurenAcaoSemCustoEstaminaMana, naurenAgindoForaDoTurno, naurenAjusteCriticoDoGrupo, naurenAjusteCustoManaMagia, naurenAlcanceEmMetros, naurenAliadosAte, naurenAlvoDaRecarga, naurenAlvosSaoVelhos, naurenAncoraDuracaoAtual, naurenAnotarModsRecebidosNoCard, naurenAnotarNoRegistro, naurenApagarItensSeExistirem, naurenAplicarAcalanto, naurenAplicarEfeitoSimples, naurenGanharPalavra, naurenArmarPoderosa, naurenAtacouNoTurnoAtual, naurenAtualizarCondicaoPresenca, naurenAtualizarItemViaMestre, naurenAvaliarExpressaoSimples, naurenAvisarEstrelaDoArcoIris, naurenAvisarSeLinkBloqueado, naurenBandoCfg, naurenBandoChave, naurenBandoMembros, naurenBandoNoAlcance, naurenBeneficiosDoEstado, naurenBonusAcimaContra, naurenBordaPreviaDataUrl, naurenBordaPreviaDoAtor, naurenBotoesDeFormula, naurenBotoesDirecaoGrimorio, naurenBreakdownSimples, naurenBuscarMascotesDe, naurenCalcularEmpurrao, naurenCategoriaDaArma, naurenCategoriaEquipamento, naurenCelulasNaArea, naurenChaveEscopoRelogio, naurenChaveFlagSegura, naurenChecarCondicaoAoAtingirMax, naurenClamparRecursosAoMaximo, naurenCombatenteEhDoAtor, naurenCompensacoesContraOrigem, naurenConcederPrioridadePeloCard, naurenConcederRecurso, naurenConcederRecursoAoAtacante, naurenCondicaoNegativa, naurenCondicoesAtivas, naurenCondicoesLigadasA, naurenCongelarNoNivel, naurenConsumirUsoDaHabilidade, naurenContarAliadosProximos, naurenContextoInvencoes, naurenCriarFrascoEspecial, naurenCriarInvocacoes, naurenCriarItemNoAtor, naurenCronometroNoDialog, naurenDescricaoParaChat, naurenDeslocarToken, naurenDiferencaDesfazer, naurenDispararEventoNoDono, naurenDisposicaoDoAtor, naurenEfeitoComSubst, naurenEhCondicaoModelo, naurenEhGolpeEspiritual, naurenEhItem, naurenEquipamentoGasta, NAUREN_CATEGORIAS_EQUIPAMENTO, naurenEmpurrarToken, naurenEquipamentoRecomendado, naurenEscalaPorCategoria, naurenEscolherCorDaPintura, naurenEscolherEfeitoPoderosa, naurenEscolherFrasco, naurenEscolherPeculiaridade, naurenEscolherPontoNoMapa, naurenEstiloEnquadramento, naurenEstresseDosAliados, naurenEstudoNoAlvo, naurenExecutarRecarga, naurenFaceD20, naurenFontesDeModificadores, naurenFormulaComTokensDoAtor, naurenFormulaParaTexto, naurenFotoCenaDesfazer, naurenFotografarModsRecebidos, naurenFrascoParaPacote, naurenGastarRecursoSimples, naurenGrimorio, naurenGuardarD20Roubado, naurenHandleQueryAreaAoCriar, naurenHandleQueryBestaInicial, naurenHandleQueryDanoColisao, naurenHandleQueryDomar, naurenHandleQueryItemMestre, naurenHandleQueryManipular, naurenHandleQueryReacaoPreAtaque, naurenHudAlvos, naurenIdentificadorTurnoAtual, naurenInterpretarModificador, naurenInterpretarModificadorComDado, naurenItemCorrespondeAoAlvo, naurenItemEhDoProjeto, naurenItensDoProjetoPorNome, naurenLimiteOfensivoBase, naurenLimiteVagaDefesa, naurenLimparMeusAlvos, naurenMaisDadosPoderosa, naurenMapearStrings, naurenMarcarAlvosAgora, naurenMedirDistanciaBordas, naurenMestreDaMesa, naurenMetrosEmpurrao, naurenModsAcima, naurenMontarDescricao, naurenMontarSelecaoPrioridade, naurenMoverGrimorio, naurenMoverTokenPara, naurenMoverTokenViaMestre, naurenMovimentoSaldo, naurenMunicoesCompativeis, naurenNivelDeOrigemNaClasse, naurenNomeDeToken, naurenNomeDoRecurso, naurenNomeNormalizado, naurenNomeParaUuid, naurenNomeRecurso, naurenNotificarGanhoPerda, naurenOferecerAcovardar, naurenOferecerDestino, naurenOperarEntidade, naurenOperarEstudo, naurenOperarRecursoViaMestre, naurenOperarRegistroPrioridade, naurenOrdemListaMagias, naurenPersonagensEmCena, naurenPesoOfensivo, naurenPesoOfensivoEquipado, naurenPontoDentroDaRegiao, naurenPostarCard, naurenPostarDescricaoNoChat, naurenPreparacaoUsadas, naurenPrepararModificador, naurenPresosPorArmadilha, naurenPrioridadesGeradas, naurenProcessarFrascoNoAlvo, naurenProcessarGatilhos, naurenRaizDaEvolucao, naurenReacoesPagasDano, naurenReacoesPagasDefesa, naurenReaplicarUpgradesDeSubclasse, naurenRecarregarUsos, naurenReconciliarTodosOsItens, naurenReconjurarPendente, naurenRecursoDoAtor, naurenRecursoEstaTravado, naurenRegistrarAtaqueNoTurno, naurenRegistrarUsoTorre, naurenRegistroParaExport, naurenRegistroParaFicha, naurenRegraVagasDefesa, naurenRegrasExtras, naurenReordenarGrimorio, naurenResolverPorNivel, naurenResolverPorRank, naurenResolverPrioridade, naurenResolverSelf, naurenResolverSelfEmObjeto, naurenResolverTokenFormula, naurenResumoDaAcao, naurenRolagemAuditada, naurenRollToBreakdownText, naurenRotuloToken, naurenSincronizarCriativasDoLadino, naurenSincronizarGrimorio, naurenSincronizarRecursosCustom, naurenSomarEfeitoPermanente, naurenSubstituirTokensDeContexto, naurenTemEstado, naurenTempoReacao, naurenTextoFrascoEspecial, naurenTextoHistoricoDestino, naurenTextoModificador, naurenTextoRolagem, naurenTimeoutReacaoMs, naurenTipoAlcanceAdivinhado, naurenTipoAlcanceDaAcao, naurenTiposEstudoDoAtor, naurenTokenElegivelPorDisposicao, naurenTransferirRecursoDoAlvo, naurenTravaDaAcao, naurenUltimoAtacante, naurenUmaVezMarcar, naurenUmaVezRecusa, naurenUsoDisponivel, naurenUsosExtrasPara, naurenUsosPassivaMax, naurenUuidEhEsteToken, naurenUuidPorSeed, naurenVagaDefesa, naurenValorEstudo, resumoCondicao, resumoCor, resumoEfeito } from "../nauren.mjs";
+import { NAUREN_ATRIBUTOS_CLASSE_LIVRO, naurenPerfisSugestaoClasse, naurenMelhorDistribuicao, naurenFormatarNumero, naurenLerNumero, naurenItemValeAgora, ARMA_TIPOS, ATRIBUTOS_BONUS, CALCULO_DADOS_DESTINO_OPCOES, CALCULO_ESTAMINA_COMBATE_OPCOES, CALCULO_MANA_OPCOES, CALCULO_VIDA_OPCOES, MODOS_ROLAGEM, NAUREN_CAMPOS_ACIMA_AUTOMATICOS, NAUREN_CAMPOS_ACIMA_GERAIS, NAUREN_CAMPOS_ANALISE_CRIATIVA, NAUREN_CAMPOS_MODIFICADOR_OPCOES, NAUREN_FASE_MODIFICADOR, NAUREN_NOMES_ATRIBUTO_CURTO, NAUREN_PODEROSA_EFEITOS, NAUREN_QUERY_APLICAR_CONDICAO, NAUREN_QUERY_APLICAR_CONDICAO_ECO, NAUREN_QUERY_AREA_AO_CRIAR, NAUREN_QUERY_BESTA_INICIAL, NAUREN_QUERY_CRIAR_ITEM, NAUREN_QUERY_DANO_COLISAO, NAUREN_QUERY_DOMAR, NAUREN_QUERY_ITEM_MESTRE, NAUREN_QUERY_MANIPULAR, NAUREN_QUERY_REACAO_PRE_ATAQUE, NAUREN_REACAO_RESISTIR_OPCOES, NAUREN_REFERENCIA_FORMULAS, NAUREN_ROTULO_FASE_MODIFICADOR, NaurenBarrasEditor, NaurenConcessaoHelper, NaurenCriadorMonstro, NaurenGrupoHelper, NaurenHudCombate, NaurenHudRecursosEditor, NaurenProgressaoHelper, RECURSOS_ALVO, USOS_RESET_LABEL, USOS_RESET_POR_COMBATE, naurenAbrirBorda, naurenAbrirConstrucaoPorAcao, naurenAbrirEnquadramento, naurenAcaoEhCura, naurenAcaoEhGolpe, naurenAcaoSemCustoEstaminaMana, naurenAgindoForaDoTurno, naurenAjusteCriticoDoGrupo, naurenAjusteCustoManaMagia, naurenAlcanceEmMetros, naurenAliadosAte, naurenAlvoDaRecarga, naurenAlvosSaoVelhos, naurenAncoraDuracaoAtual, naurenAnotarModsRecebidosNoCard, naurenAnotarNoRegistro, naurenApagarItensSeExistirem, naurenAplicarAcalanto, naurenAplicarEfeitoSimples, naurenGanharPalavra, naurenArmarPoderosa, naurenAtacouNoTurnoAtual, naurenAtualizarCondicaoPresenca, naurenAtualizarItemViaMestre, naurenAvaliarExpressaoSimples, naurenAvisarEstrelaDoArcoIris, naurenAvisarSeLinkBloqueado, naurenBandoCfg, naurenBandoChave, naurenBandoMembros, naurenBandoNoAlcance, naurenBeneficiosDoEstado, naurenBonusAcimaContra, naurenBordaPreviaDataUrl, naurenBordaPreviaDoAtor, naurenBotoesDeFormula, naurenBotoesDirecaoGrimorio, naurenBreakdownSimples, naurenBuscarMascotesDe, naurenCalcularEmpurrao, naurenCategoriaDaArma, naurenCategoriaEquipamento, naurenCelulasNaArea, naurenChaveEscopoRelogio, naurenChaveFlagSegura, naurenChecarCondicaoAoAtingirMax, naurenClamparRecursosAoMaximo, naurenCombatenteEhDoAtor, naurenCompensacoesContraOrigem, naurenConcederPrioridadePeloCard, naurenConcederRecurso, naurenConcederRecursoAoAtacante, naurenCondicaoNegativa, naurenCondicoesAtivas, naurenCondicoesLigadasA, naurenCongelarNoNivel, naurenConsumirUsoDaHabilidade, naurenContarAliadosProximos, naurenContextoInvencoes, naurenCriarFrascoEspecial, naurenCriarInvocacoes, naurenCriarItemNoAtor, naurenCronometroNoDialog, naurenDescricaoParaChat, naurenDeslocarToken, naurenDiferencaDesfazer, naurenDispararEventoNoDono, naurenDisposicaoDoAtor, naurenEfeitoComSubst, naurenEhCondicaoModelo, naurenEhGolpeEspiritual, naurenEhItem, naurenEquipamentoGasta, NAUREN_CATEGORIAS_EQUIPAMENTO, naurenEmpurrarToken, naurenEquipamentoRecomendado, naurenEscalaPorCategoria, naurenEscolherCorDaPintura, naurenEscolherEfeitoPoderosa, naurenEscolherFrasco, naurenEscolherPeculiaridade, naurenEscolherPontoNoMapa, naurenEstiloEnquadramento, naurenEstresseDosAliados, naurenEstudoNoAlvo, naurenExecutarRecarga, naurenFaceD20, naurenFontesDeModificadores, naurenFormulaComTokensDoAtor, naurenFormulaParaTexto, naurenFotoCenaDesfazer, naurenFotografarModsRecebidos, naurenFrascoParaPacote, naurenGastarRecursoSimples, naurenGrimorio, naurenGuardarD20Roubado, naurenHandleQueryAreaAoCriar, naurenHandleQueryBestaInicial, naurenHandleQueryDanoColisao, naurenHandleQueryDomar, naurenHandleQueryItemMestre, naurenHandleQueryManipular, naurenHandleQueryReacaoPreAtaque, naurenHudAlvos, naurenIdentificadorTurnoAtual, naurenInterpretarModificador, naurenInterpretarModificadorComDado, naurenItemCorrespondeAoAlvo, naurenItemEhDoProjeto, naurenItensDoProjetoPorNome, naurenLimiteOfensivoBase, naurenLimiteVagaDefesa, naurenLimparMeusAlvos, naurenMaisDadosPoderosa, naurenMapearStrings, naurenMarcarAlvosAgora, naurenMedirDistanciaBordas, naurenMestreDaMesa, naurenMetrosEmpurrao, naurenModsAcima, naurenMontarDescricao, naurenMontarSelecaoPrioridade, naurenMoverGrimorio, naurenMoverTokenPara, naurenMoverTokenViaMestre, naurenMovimentoSaldo, naurenMunicoesCompativeis, naurenNivelDeOrigemNaClasse, naurenNomeDeToken, naurenNomeDoRecurso, naurenNomeNormalizado, naurenNomeParaUuid, naurenNomeRecurso, naurenNotificarGanhoPerda, naurenOferecerAcovardar, naurenOferecerDestino, naurenOperarEntidade, naurenOperarEstudo, naurenOperarRecursoViaMestre, naurenOperarRegistroPrioridade, naurenOrdemListaMagias, naurenPersonagensEmCena, naurenPesoOfensivo, naurenPesoOfensivoEquipado, naurenPontoDentroDaRegiao, naurenPostarCard, naurenPostarDescricaoNoChat, naurenPreparacaoUsadas, naurenPrepararModificador, naurenPresosPorArmadilha, naurenPrioridadesGeradas, naurenProcessarFrascoNoAlvo, naurenProcessarGatilhos, naurenRaizDaEvolucao, naurenReacoesPagasDano, naurenReacoesPagasDefesa, naurenReaplicarUpgradesDeSubclasse, naurenRecarregarUsos, naurenReconciliarTodosOsItens, naurenReconjurarPendente, naurenRecursoDoAtor, naurenRecursoEstaTravado, naurenRegistrarAtaqueNoTurno, naurenRegistrarUsoTorre, naurenRegistroParaExport, naurenRegistroParaFicha, naurenRegraVagasDefesa, naurenRegrasExtras, naurenReordenarGrimorio, naurenResolverPorNivel, naurenResolverPorRank, naurenResolverPrioridade, naurenResolverSelf, naurenResolverSelfEmObjeto, naurenTokensDele, naurenResolverTokenFormula, naurenResumoDaAcao, naurenRolagemAuditada, naurenRollToBreakdownText, naurenRotuloToken, naurenSincronizarCriativasDoLadino, naurenSincronizarGrimorio, naurenSincronizarRecursosCustom, naurenSomarEfeitoPermanente, naurenSubstituirTokensDeContexto, naurenTemEstado, naurenTempoReacao, naurenTextoFrascoEspecial, naurenTextoHistoricoDestino, naurenTextoModificador, naurenTextoRolagem, naurenTimeoutReacaoMs, naurenTipoAlcanceAdivinhado, naurenTipoAlcanceDaAcao, naurenTiposEstudoDoAtor, naurenTokenElegivelPorDisposicao, naurenTransferirRecursoDoAlvo, naurenTravaDaAcao, naurenUltimoAtacante, naurenUmaVezMarcar, naurenUmaVezRecusa, naurenUsoDisponivel, naurenUsosExtrasPara, naurenUsosPassivaMax, naurenUuidEhEsteToken, naurenUuidPorSeed, naurenVagaDefesa, naurenValorEstudo, resumoCondicao, resumoCor, resumoEfeito } from "../nauren.mjs";
 import { naurenDistanciasDosTipos } from "./movimento-tipos.mjs";
 import { naurenSimplificarFormulaDeDados } from "../regras/formulas.mjs";
 import { naurenInteracoesAoReceber, naurenMaxAcumulosRemoviveis, naurenAcumulosAjustados, naurenAcumulosSomados, naurenAtingiuLimiarDeEvolucao, naurenCruzouLimiar, naurenDivisaoPorLimiar, naurenImunidadeBate, naurenReaplicacaoDeCondicao } from "../regras/condicoes.mjs";
@@ -437,6 +437,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
   #poderosaAtual = null;          // efeitos da Conjuração Poderosa aplicados na magia desta execução
   #poderosaEscolhaAtual = null;   // efeito escolhido ao usar a Ação "Conjuração Poderosa"
   #acertoExtraEfeitos = [];
+  #dificuldadeEfeitos = 0; // "o ataque sai com Dificuldade" (efeitosEmAtaques)
   #criticoEfeitos = 0;
   #beneficiosAtual = [];
 
@@ -981,6 +982,8 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
 
   /** Tipo do ataque: básico (ataque comum da arma), pesado ou especial (ataque de habilidade/magia). */
   _tipoDoAtaque(item, acao) {
+    // 0.128: no monstro o golpe mora numa Habilidade; o nome da Ação diz se é o básico ou o pesado.
+    if (this.actor?.type === "npc" && item?.type === "habilidade" && /ataque (pesado|básico)/i.test(acao?.nome ?? "")) return /pesado/i.test(acao.nome) ? "pesado" : "basico";
     return item?.type === "arma"
       ? (/pesad/i.test(acao?.nome ?? "") ? "pesado" : "basico")
       : (/pesad/i.test(acao?._nomeAtaqueDaArma ?? "") ? "pesado" : "especial");
@@ -2617,6 +2620,16 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     const origemCond = item.system.conjuradorUuid ? (() => { try { return fromUuidSync(item.system.conjuradorUuid); } catch (err) { return null; } })() : null;
     const atorOrigem = origemCond?.actor ?? origemCond;
     if (atorOrigem && atorOrigem !== this.actor && atorOrigem.items?.some?.(i => i.type === "habilidade" && naurenEhItem(i, "Sombra e Luz") && i.system.ativo !== false)) extraSombra = 1;
+    // 0.128: "as Condições que você causa são mais difíceis de remover" (Sapatos do Performante, Cortes Profanadores).
+    let primeiraFonte = null;
+    if (atorOrigem && atorOrigem !== this.actor) for (const i of atorOrigem.items ?? []) {
+      if (!(i.system?.minhasCondicoesCustamMais > 0) || i.system.ativo === false) continue;
+      if (i.system.minhasCondicoesSoPrimeira) {
+        if (!game.combat || i.getFlag("nauren", "primeiraRemocao") === game.combat.id) continue;
+        primeiraFonte = i;
+      }
+      extraSombra += i.system.minhasCondicoesCustamMais;
+    }
     // Condição negativa sem custo configurado: 1 de Estamina (regra da mesa).
     const negativaSemCusto = !item.system.custoParaRemoverRecurso && naurenCondicaoNegativa(item);
     const recurso = item.system.custoParaRemoverRecurso || ((extraSombra || negativaSemCusto) ? "estamina" : "");
@@ -2654,6 +2667,11 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     }).catch(() => null);
     if (!escolha || escolha === "cancelar") return false;
     if (acumulosTem > 1) this._acumulosARemover = qtd;
+    if (primeiraFonte) {
+      const dadosP = { "flags.nauren.primeiraRemocao": game.combat.id };
+      if (primeiraFonte.isOwner) await primeiraFonte.update(dadosP);
+      else await game.users.activeGM?.query(NAUREN_QUERY_ITEM_MESTRE, { tipo: "atualizarItem", itemUuid: primeiraFonte.uuid, dados: dadosP }, { timeout: 15000 }).catch(() => null);
+    }
     if (escolha === "pagar") await NaurenAlvoHelper._aplicarRecursoNoAlvo(this.actor, recurso, quantidade * qtd);
     this._ultimaRemocaoPaga = escolha === "pagar" ? { recurso, quantidade: quantidade * qtd } : null;
     // 0.109.10: Remover Condição (paga) é uma ação: aciona as Condições de "usei uma Ação" (Alvejado), antes de sair.
@@ -5770,7 +5788,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     // dentro da área de Terra Mágica soma dois níveis de facilidade, que
     // já cancelam com uma dificuldade eventual do outro lado).
     const paraNumeroModo = naurenNumeroModo;
-    let somaModoDoAlvo = paraNumeroModo(modoAlvoRecebido) + (localBonus.facilidadeBuffConjuracao ? 1 : 0) + (acao?.condensarFacilidade ? 1 : 0);
+    let somaModoDoAlvo = paraNumeroModo(modoAlvoRecebido) + (localBonus.facilidadeBuffConjuracao ? 1 : 0) + (acao?.condensarFacilidade ? 1 : 0) - this.#dificuldadeEfeitos;
     // 0.94: "ataques CONTRA mim feitos numa Prioridade" (ex.: Arma de Inventor - Dificuldade em Prioridade).
     if (this.#emPrioridadeAtual) somaModoDoAlvo += paraNumeroModo(alvoMarcado?.actor?.system?.vantagemContagem?.ataqueRecebidoPrioridade ?? (alvoMarcado?.actor?.system?.vantagemAtaqueRecebidoPrioridadeModo || "normal"));
     // Fase 4 (M05): Condições cujos modificadores não valem contra quem as aplicou (ex.: Provocado
@@ -6959,6 +6977,16 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     }
     if (this._acaoGratis?.acertoAutomatico && acao.ehAtaque) acao = { ...acao, ehAtaque: false, _acertoAutomatico: this._acaoGratis.fonte };
     if (this._acaoGratis?.semPrioridade) acao = { ...acao, naoGeraPrioridade: true, _semPrioridadeFonte: this._acaoGratis.fonte };
+    // 0.128: Esgrima Arcana — Poder de Magia no lugar do Poder de Ataque, no teste e no dano.
+    if (acao.ehAtaque || (acao.danos ?? []).length) {
+      const trocaAt = this.actor.items.find(i => ["habilidade", "efeito", "condicao"].includes(i.type) && i.system.atributoDosAtaques && i.system.ativo !== false && !naurenEhCondicaoModelo(i));
+      const paraAt = trocaAt?.system.atributoDosAtaques;
+      if (paraAt && paraAt !== "poderAtaque" && ((acao.ehAtaque && (acao.atributoAtaque || "poderAtaque") === "poderAtaque") || JSON.stringify(acao.danos ?? []).includes("@poderAtaque"))) {
+        acao = { ...acao, atributoAtaque: acao.ehAtaque && (acao.atributoAtaque || "poderAtaque") === "poderAtaque" ? paraAt : acao.atributoAtaque,
+          danos: JSON.parse(JSON.stringify(acao.danos ?? []).replace(/@poderAtaque\b/g, `@${paraAt}`)) };
+        this.#beneficiosAtual.push({ label: trocaAt.name, value: `usa ${ATRIBUTOS_BONUS[paraAt] ?? paraAt} no ataque` });
+      }
+    }
     if (this._acaoGratis?.motivo) this.#beneficiosAtual.push({ label: "Sem custo", value: this._acaoGratis.motivo });
     if (JSON.stringify(acao).includes('"self:')) acao = naurenResolverSelfEmObjeto(acao, this.actor);
     // Estamina extra da Categoria (ver campoAcao > custoEstaminaPorCategoria): entra no custo
@@ -7480,7 +7508,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     {
       // Estudos (Ladino): efeitos armados contra o alvo marcado.
       this.#estudoAtual = null;
-      this.#acertoExtraEfeitos = [];
+      this.#acertoExtraEfeitos = []; this.#dificuldadeEfeitos = 0;
       this.#criticoEfeitos = 0;
       const umAlvoSo = (game.user.targets?.size ?? 0) === 1;
       if ((acao.ehAtaque || acao.danoDiretoSemTeste) && !umAlvoSo && naurenEstudoNoAlvo(Array.from(game.user.targets ?? [])[0]?.actor, this.actor)) {
@@ -7716,6 +7744,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
               partes.push(`+${nD} dado(s) da arma${ea.multiplicarPorInformacoes ? ` (${inf} informações)` : ""}`);
             }
             if (Number(ea.criticoMaisFacil) > 0) { this.#criticoEfeitos += Number(ea.criticoMaisFacil); partes.push(`crítico ${ea.criticoMaisFacil} mais fácil`); }
+            if (ea.dificuldadeNoAtaque) { this.#dificuldadeEfeitos += 1; partes.push("com Dificuldade"); }
             if (ea.perguntarEstresse) partes.push("pagou 1 Estresse");
             if (ea.semCusto) { acao = naurenAcaoSemCustoEstaminaMana(acao); partes.push("sem custo de Estamina"); }
             if (ea.ignoraBloqueio) { acao = { ...acao, _ignoraBloqueio: true }; partes.push("não pode ser bloqueado"); }
@@ -10576,7 +10605,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     // usou a Ação - o mesmo número vale para todos os alvos da área (como o dano e os gastos de recurso).
     for (const c of condicoes) {
       const f = String(c.acumulosFormula ?? "").trim();
-      if (!f) continue;
+      if (!f || /@dele_/i.test(f)) continue; // 0.128: "@dele_loucura" é contado em cada alvo
       try {
         const roll = await new Roll(this._substituirAtributosNaFormula(f, acao)).evaluate();
         if (game.dice3d) await game.dice3d.showForRoll(roll, game.user, true);
@@ -10800,7 +10829,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
     }
 
     // Conceder Habilidade ao Alvo (ex.: Matilha) também precisa chegar ao alvo.
-    const temAlgoParaAplicar = !!acao.bebeFrasco || !!acao.usaFrascoDoInventario || !!(acao.efeitosNoAlvo ?? []).length || !!this.#escudoParaAlvoAtual || info.danoParaAlvo > 0 || info.curaParaAlvo > 0 || condicoes.length > 0 || gastosRecurso.length > 0 || info.ehAtaque || acao.usaDarPrioridade || acao.usaTemplate || !!acao.concederHabilidadeAoAlvoUuid || (acao.usaMoverEscolhendo && acao.moverQuem === "alvo") || !!acao.usaConcederBeneficios;
+    const temAlgoParaAplicar = !!acao.usaEmpurrar || !!acao.bebeFrasco || !!acao.usaFrascoDoInventario || !!(acao.efeitosNoAlvo ?? []).length || !!this.#escudoParaAlvoAtual || info.danoParaAlvo > 0 || info.curaParaAlvo > 0 || condicoes.length > 0 || gastosRecurso.length > 0 || info.ehAtaque || acao.usaDarPrioridade || acao.usaTemplate || !!acao.concederHabilidadeAoAlvoUuid || (acao.usaMoverEscolhendo && acao.moverQuem === "alvo") || !!acao.usaConcederBeneficios;
     if (!temAlgoParaAplicar) return vazio;
 
     // 1) Resolve a lista de alvos
@@ -10979,7 +11008,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
       // Condição ou Estresse junto do popup de reação da Cura.
       permiteRemoverCondicaoOuEstresse: !!acao.penitenciaRemoverCondicaoOuEstresse && !!acao.penitenciaAceitaAgora,
       ignoraBloqueio: !!acao._ignoraBloqueio,
-      bonusPorAcumulo: acao.bonusDanoPorAcumuloUuid ? { uuid: acao.bonusDanoPorAcumuloUuid, valor: Number(acao.bonusDanoPorAcumuloValor) || 0, fonte: item.name } : null,
+      bonusPorAcumulo: acao.bonusDanoPorAcumuloUuid ? { uuid: acao.bonusDanoPorAcumuloUuid, valor: Number(acao.bonusDanoPorAcumuloValor) || 0, dado: /^\s*\d*d\d+\s*$/i.test(String(acao.bonusDanoPorAcumuloValor ?? "")) ? String(acao.bonusDanoPorAcumuloValor).trim() : "", fonte: item.name } : null,
       morteInstantanea: (acao._morte20 !== undefined && info.naturalVinte) ? (this.actor.system.vida?.value ?? 0) + acao._morte20 : null,
       curaExcedenteCondicaoUuid: acao.curaExcedenteCondicaoUuid || "",
       remocoesExtras: acao.penitenciaAceitaAgora ? Math.max(0, Math.round(Number(acao.penitenciaRemocoesExtras) || 0)) : 0,
@@ -11007,6 +11036,7 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
       empurrarColisaoDano: acao.usaEmpurrar ? String(acao.empurrarColisaoDano || "").replace(/@(?!dadoDano\b)(\w+)/g, (m, nome) => String(naurenResolverTokenFormula(nome, this.actor) ?? 0)) : "",
       empurrarColisaoJaSomada: this.#colisaoPrevistaAtual,
       empurrarColisaoAmbos: !!acao.empurrarColisaoAmbos,
+      empurrarColisaoCondicaoUuid: acao.usaEmpurrar && acao.empurrarColisaoCondicaoUuid ? (naurenResolverSelf(acao.empurrarColisaoCondicaoUuid, this.actor) || acao.empurrarColisaoCondicaoUuid) : "",
       empurrarOrigemPonto: empurrarOrigemPonto,
       // Movimento forçado no alvo (empurrar, puxar ou "mover cada alvo"): o alvo vê na reação e pode resistir.
       movimentoNoAlvo: this._descreverMovimentoNoAlvo(item, acao, rankAtual),
@@ -11222,8 +11252,11 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
       }
       if (info.ehAtaque && r.acertou !== null) {
         if (tokenDoc.actor && tokenDoc.disposition !== (this.actor.getActiveTokens?.(true)?.[0]?.document?.disposition ?? tokenDoc.disposition)) naurenRegistrarAtaqueNoTurno(this.actor);
-        naurenProcessarGatilhos(r.acertou ? "euAcerteiAtaque" : "euErreiAtaque", this.actor, { origemScript: this._naurenOrigemScript ?? "", alvoUuid: tokenDoc.actor?.uuid ?? "", alvoTokenUuid: tokenDoc.uuid, itemUsadoUuid: item?.uuid ?? "", acaoNome: acao?.nome ?? "", modoAtaque: info.modoAtaque ?? "normal" })
+        naurenProcessarGatilhos(r.acertou ? "euAcerteiAtaque" : "euErreiAtaque", this.actor, { itemNome: item?.name ?? "", tipoItemUsado: item?.type ?? "", origemScript: this._naurenOrigemScript ?? "", alvoUuid: tokenDoc.actor?.uuid ?? "", alvoTokenUuid: tokenDoc.uuid, itemUsadoUuid: item?.uuid ?? "", acaoNome: acao?.nome ?? "", modoAtaque: info.modoAtaque ?? "normal", evitou: !!r.evitou })
           .catch(err => console.warn("Nauren RPG | Falha ao processar gatilhos (acerto/erro de ataque).", err));
+        // 0.128: o alvo Bloqueou com sucesso (Esgrima Karlov).
+        if (r.evitou && r.reacao === "bloquear") naurenProcessarGatilhos("meuAtaqueFoiBloqueado", this.actor, { itemNome: item?.name ?? "", tipoItemUsado: item?.type ?? "", alvoUuid: tokenDoc.actor?.uuid ?? "", alvoTokenUuid: tokenDoc.uuid, acaoNome: acao?.nome ?? "" })
+          .catch(err => console.warn("Nauren RPG | Falha ao processar gatilhos (ataque bloqueado).", err));
         // "aliadoAcertouAtaque": mesma lógica de "aliadoSofreuDano", mas
         // pro momento em que EU acerto - útil pra Habilidades que reagem
         // a "um aliado acertou um ataque" (ex: Motivação, do Empíreo).
@@ -11286,6 +11319,10 @@ class NaurenActorSheet extends foundry.applications.api.HandlebarsApplicationMix
         const nomeR = acao.recursoPorAlvoAtingido.startsWith("recursoCustom:")
           ? ((this.actor.system.recursosCustom ?? []).find(x => x.id === acao.recursoPorAlvoAtingido.slice(14))?.nome ?? acao.recursoPorAlvoAtingido)
           : (naurenNomeDoRecurso(null, acao.recursoPorAlvoAtingido));
+        if (acao.recursoPorAlvoReduzEstresse) { // 0.128: e tira 1 de Estresse por alvo (Agonia Santa)
+          const esA = this.actor.system.stress?.value ?? 0, tiraE = Math.min(esA, inimigosR.length);
+          if (tiraE) { await this.actor.update({ "system.stress.value": esA - tiraE }); this.#beneficiosAtual.push({ label: "Estresse", value: `−${tiraE}`, breakdown: `${inimigosR.length} inimigo(s) atingido(s)` }); }
+        }
         this.#beneficiosAtual.push({ label: `${nomeR} recuperada`, value: `+${ganhoR}`, breakdown: `${inimigosR.length} inimigo(s) atingido(s) × ${acao.recursoPorAlvoAtingidoQtd || "1"}${acao.recursoPorAlvoSoSeAtacou ? " (atacou neste turno)" : ""}` });
       }
     }
@@ -14151,14 +14188,31 @@ class NaurenAlvoHelper {
       linhas.push(`${c.name}: ${v > 0 ? "+" : ""}${v} de dano`);
     }
     // Piromancia (Mago): + dano por acúmulo de uma Condição NESTE alvo.
-    if (p.bonusPorAcumulo?.valor && (p.dano ?? 0) > 0) {
+    if ((p.bonusPorAcumulo?.valor && (p.dano ?? 0) > 0) || p.bonusPorAcumulo?.dado) {
       const condB = actor.items.find(i => i.type === "condicao" && (i.getFlag("core", "sourceId") === p.bonusPorAcumulo.uuid || i.getFlag("nauren", "cadeiaRaizUuid") === p.bonusPorAcumulo.uuid));
       const acumB = condB ? (condB.system.acumulativel ? Math.max(1, condB.system.acumulos ?? 1) : 1) : 0;
       if (acumB > 0) {
-        const extraB = acumB * p.bonusPorAcumulo.valor;
+        // 0.128: o valor pode ser dado: "1d10" por acúmulo (Surto Amarelo).
+        let extraB = acumB * p.bonusPorAcumulo.valor;
+        if (p.bonusPorAcumulo.dado) { const [nB, fB] = p.bonusPorAcumulo.dado.toLowerCase().split("d"); const rB = await new Roll(`${(Number(nB) || 1) * acumB}d${fB}`).evaluate(); if (game.dice3d) await game.dice3d.showForRoll(rB, game.user, true); extraB = rB.total; }
         p = { ...p, dano: (p.dano ?? 0) + extraB, danoMaximoAlternativo: p.danoMaximoAlternativo ? p.danoMaximoAlternativo + extraB : p.danoMaximoAlternativo };
         linhas.push(`${p.bonusPorAcumulo.fonte}: +${extraB} de dano (${acumB} × ${condB.name})`);
       }
+    }
+    // 0.128: pagar para reduzir o dano (Resistente, Cavaleiro Gigante): escolhe UM custo; pergunta antes da reação.
+    for (const fonteR of (p.dano ?? 0) > 0 ? actor.items.filter(i => ["habilidade", "efeito", "condicao"].includes(i.type) && i.system.ativo !== false && String(i.system.pagarReduzirDano?.formula ?? "").trim() && !naurenEhCondicaoModelo(i)) : []) {
+      const corteR = Math.max(0, Math.round(naurenInterpretarModificador(fonteR.system.pagarReduzirDano.formula, actor, fonteR)?.valor ?? 0));
+      const opcoesR = (fonteR.system.pagarReduzirDano.custos ?? []).map(c => { const [rec, q] = String(c).split(":"); return { rec, q: Math.max(1, Number(q) || 1) }; })
+        .filter(o => (actor.system[o.rec]?.value ?? 0) >= o.q);
+      if (!corteR || !opcoesR.length) continue;
+      const escR = await foundry.applications.api.DialogV2.wait({ ...NK.NAUREN_KIT_JANELA, window: { title: `${fonteR.name} — ${actor.name}` },
+        content: `<p>${actor.name} vai sofrer <b>${p.dano}</b> de dano. Pagar para reduzir em <b>${corteR}</b>?</p>`,
+        buttons: [...opcoesR.map((o, i) => ({ action: `r${i}`, label: `Pagar ${o.q} de ${naurenNomeDoRecurso(actor, o.rec)}` })), { action: "nao", label: "Não pagar", default: true }], rejectClose: false }).catch(() => null);
+      const opR = /^r\d+$/.test(String(escR ?? "")) ? opcoesR[Number(String(escR).slice(1))] : null;
+      if (!opR) continue;
+      await actor.update({ [`system.${opR.rec}.value`]: Math.max(0, (actor.system[opR.rec]?.value ?? 0) - opR.q) });
+      p = { ...p, dano: Math.max(0, p.dano - corteR), danoMaximoAlternativo: p.danoMaximoAlternativo ? Math.max(0, p.danoMaximoAlternativo - corteR) : p.danoMaximoAlternativo };
+      linhas.push(`${fonteR.name}: −${corteR} de dano (pagou ${opR.q} de ${naurenNomeDoRecurso(actor, opR.rec)})`);
     }
     // Olhar Culposo (Empíreo): consome um Olho Maligno para reduzir o ataque em 1d10 (10 em Profusão Retraída).
     if (p.houveAtaque) {
@@ -14215,10 +14269,12 @@ class NaurenAlvoHelper {
         linhas.push("Tiro Mortal: 20 natural contra um alvo mais fraco - morreu instantaneamente");
       }
       // Fase 4: "Fui alvo de um teste de ataque" - acertando ou não.
-      await naurenProcessarGatilhos("fuiAlvoDeAtaque", actor, { atacanteTokenUuid: p.atacanteTokenUuid, ehAtaque: true, ataqueTotal: p.ataqueTotal, acertou, tipoAlcance: p.tipoAlcanceOrigem ?? "", origemAtaque: p.origemAtaque ?? "" })
+      let ataqueEmPrioridade = false;
+      try { const dAt = p.atacanteTokenUuid ? fromUuidSync(p.atacanteTokenUuid) : null; ataqueEmPrioridade = !!(game.combat?.started && dAt && naurenAgindoForaDoTurno(dAt.actor ?? dAt)); } catch (err) { ataqueEmPrioridade = false; }
+      await naurenProcessarGatilhos("fuiAlvoDeAtaque", actor, { emPrioridade: ataqueEmPrioridade, atacanteTokenUuid: p.atacanteTokenUuid, ehAtaque: true, ataqueTotal: p.ataqueTotal, acertou, tipoAlcance: p.tipoAlcanceOrigem ?? "", origemAtaque: p.origemAtaque ?? "" })
         .catch(err => console.warn("Nauren RPG | Falha ao processar gatilhos (fui alvo de ataque).", err));
       if (acertou) {
-        await naurenProcessarGatilhos("fuiAtingidoPorAtaque", actor, { atacanteTokenUuid: p.atacanteTokenUuid, ehAtaque: true, ataqueTotal: p.ataqueTotal, acertou, tipoAlcance: p.tipoAlcanceOrigem ?? "", origemAtaque: p.origemAtaque ?? "" })
+        await naurenProcessarGatilhos("fuiAtingidoPorAtaque", actor, { emPrioridade: ataqueEmPrioridade, atacanteTokenUuid: p.atacanteTokenUuid, ehAtaque: true, ataqueTotal: p.ataqueTotal, acertou, tipoAlcance: p.tipoAlcanceOrigem ?? "", origemAtaque: p.origemAtaque ?? "" })
           .catch(err => console.warn("Nauren RPG | Falha ao processar gatilhos (fui atingido por ataque).", err));
       }
       // Dano Máximo por Margem (ver campoAcao > usaDanoMaximoPorMargem,
@@ -14571,7 +14627,9 @@ class NaurenAlvoHelper {
       // chat (dado rolado e fórmula, não só o total).
       let acumulosFinal = c.acumulos;
       if (c.acumulosFormula) {
-        const rollAcumulos = await new Roll(c.acumulosFormula).evaluate();
+        const porAlvo = /@dele_/i.test(c.acumulosFormula);
+        const rollAcumulos = await new Roll(naurenTokensDele(c.acumulosFormula, actor)).evaluate();
+        if (porAlvo && rollAcumulos.total <= 0) continue; // sem a Condição contada, não recebe nada
         if (game.dice3d) await game.dice3d.showForRoll(rollAcumulos, game.user, true);
         acumulosFinal = Math.max(1, rollAcumulos.total);
         linhas.push(`Acúmulos: ${naurenRollToBreakdownText(rollAcumulos)} = ${acumulosFinal}`);
@@ -14679,6 +14737,15 @@ class NaurenAlvoHelper {
       if (mov) {
         const verbo = p.empurrarDirecao === "puxar" ? "Puxado" : "Empurrado";
         linhas.push(`${verbo} ${mov.metrosMovidos}m${mov.metrosMovidos < mov.metrosPedidos ? ` (de ${mov.metrosPedidos}m)` : ""}`);
+        if (mov.colidiuCom && p.empurrarColisaoCondicaoUuid) {
+          const outroC = p.empurrarColisaoAmbos && mov.colidiuCom !== "parede" ? mov.colidiuCom?.actor : null;
+          for (const aC of [actor, outroC].filter(Boolean)) {
+            const exC = NaurenAlvoHelper.usuarioExecutor(aC);
+            const nC = !exC || exC.id === game.user.id ? await NaurenAlvoHelper.aplicarCondicao(aC, p.empurrarColisaoCondicaoUuid, 1).catch(() => null)
+              : await exC.query(NAUREN_QUERY_APLICAR_CONDICAO, { actorUuid: aC.uuid, uuid: p.empurrarColisaoCondicaoUuid, acumulos: 1 }, { timeout: 20000 }).catch(() => null);
+            if (nC) linhas.push(aC === actor ? `Recebeu ${nC} (colisão)` : `${aC.name} recebeu ${nC} (colisão)`);
+          }
+        }
         if (mov.colidiuCom && p.empurrarColisaoDano) {
           const jaSomada = p.empurrarColisaoJaSomada;
           let rollColisao = null;
@@ -16112,8 +16179,13 @@ class NaurenAlvoHelper {
   /** Cura Recebida reduzida em % (modificador "curaRecebidaPercentual", ex.: Putrefato = 100). */
   static ajustarCuraRecebida(actor, cura) {
     const pct = actor?.system?.curaRecebidaPercentualTotal ?? 0;
-    if (!pct || !(cura > 0)) return { cura, cortada: 0 };
-    const final = naurenCuraRecebida(cura, pct).cura;
+    // 0.128: "a próxima cura recebida perde N" (Veneno Bestial): vale uma vez e a Condição sai.
+    const menos = cura > 0 ? Array.from(actor?.items ?? []).filter(i => i.type === "condicao" && i.system.ativo !== false && String(i.system.curaRecebidaAMenos ?? "").trim() && !naurenEhCondicaoModelo(i)) : [];
+    const corte = menos.reduce((t, i) => t + Math.max(0, Math.round(naurenInterpretarModificador(i.system.curaRecebidaAMenos, actor, i)?.valor ?? 0)), 0);
+    if (menos.length && actor.isOwner) setTimeout(() => actor.deleteEmbeddedDocuments("Item", menos.map(i => i.id).filter(id => actor.items.get(id))).catch(() => {}), 0);
+    if ((!pct && !corte) || !(cura > 0)) return { cura, cortada: 0 };
+    const final = Math.max(0, naurenCuraRecebida(cura, pct).cura - corte);
+    if (corte && !pct) return { cura: final, cortada: cura - final, fontes: menos.map(i => i.name) };
     const fontes = (actor.items ?? []).filter(i => ["condicao", "efeito"].includes(i.type) && (i.type === "efeito" ? i.system.ativo : i.system.ativo !== false)
       && (i.system.modificadores ?? []).some(m => m.campo === "curaRecebidaPercentual")).map(i => i.name);
     return { cura: final, cortada: cura - final, fontes };

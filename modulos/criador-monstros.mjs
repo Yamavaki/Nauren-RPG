@@ -138,9 +138,11 @@ async function naurenSemearTudo() {
   const efeitosGuardas = await naurenSemearEfeitosGuardas(packs.efeitos);
   await naurenSemearPigmentos(packs.pigmentos);
   await naurenSemearEquipamentos(packs.equipamentos).catch(err => console.error("Nauren RPG | Falha ao criar os Equipamentos.", err));
+  await import("./codex-inventariun.mjs").then(m => m.naurenSemearCodexInventariun(packs.equipamentos, packs.condicoes)).catch(err => console.error("Nauren RPG | Falha ao criar os itens do Códex Inventariun.", err));
   await naurenSemearEscritos(packs.equipamentos).catch(err => console.error("Nauren RPG | Falha ao criar os Escritos.", err));
   await naurenSemearMascotes(packs.mascotes, packs.condicoes);
   await naurenSemearBestiario(packs.monstros, packs.condicoes, packs.pigmentos);
+  await import("./codex-juramentum.mjs").then(m => m.naurenSemearCodexJuramentum(packs.monstros, packs.condicoes, packs.equipamentos)).catch(err => console.error("Nauren RPG | Falha ao criar os Cavaleiros do Códex Juramentum.", err));
   const habilidadesGuerreiro = await naurenSemearHabilidadesGuerreiro(packs.habilidades, packs.condicoes, efeitosGuardas);
   await naurenSemearClasseGuerreiro(packs.classes, habilidadesGuerreiro, uuidDarPrioridade, efeitosGuardas);
   await naurenSemearSubclasseGuerreiro(packs.subclasses, packs.habilidades, packs.condicoes, uuidDarPrioridade, armasModelo);

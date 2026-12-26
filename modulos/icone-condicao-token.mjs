@@ -1,6 +1,6 @@
 /* Nauren RPG — Ícone da Condição no token. Separado do nauren.mjs na 0.94.31. */
 import { naurenNomeNormalizado, naurenRecursoDoEspirito } from "./entidades-campo.mjs";
-import { NAUREN_CM_PECS, NAUREN_QUERY_APLICAR_CONDICAO, NAUREN_QUERY_DISPARAR_EVENTO, NAUREN_QUERY_ITEM_MESTRE, NaurenConcessaoHelper, NaurenProgressaoHelper, calcularVidaBase, naurenAtaqueBasicoNaReacao, naurenAvaliarExpressaoSimples, naurenBotoesDirecaoGrimorio, naurenCondicaoNegativa, naurenContarAliadosProximos, naurenDescricaoParaChat, naurenDeslocarToken, naurenDisposicaoDoAtor, naurenEhCondicaoModelo, naurenEhItem, naurenEscolherCorDaPintura, naurenEscolherPontoNoMapa, naurenFormulaComTokensDoAtor, naurenFormulaParaTexto, naurenGrimorio, naurenInterpretarModificador, naurenInterpretarModificadorComDado, naurenItemCorrespondeAoAlvo, naurenMedirDistanciaBordas, naurenModsAcima, naurenMontarDescricao, naurenMoverGrimorio, naurenMoverTokenPara, naurenNomeDeToken, naurenNomeDoRecurso, naurenOperarRecursoViaMestre, naurenOperarRegistroPrioridade, naurenPostarCard, naurenRecarregarUsos, naurenRecursoDoAtor, naurenResolverPorNivel, naurenResolverPorRank, naurenResolverSelfEmObjeto, naurenResolverTokenFormula, naurenRollToBreakdownText, naurenRotuloToken, naurenTemEstado, naurenTextoRolagem, naurenUsosExtrasPara, naurenUsuarioResponsavel, naurenUuidPorSeed } from "../nauren.mjs";
+import { NAUREN_CM_PECS, NAUREN_QUERY_APLICAR_CONDICAO, NAUREN_QUERY_DISPARAR_EVENTO, NAUREN_QUERY_ITEM_MESTRE, NaurenConcessaoHelper, NaurenProgressaoHelper, calcularVidaBase, naurenAtaqueBasicoNaReacao, naurenAvaliarExpressaoSimples, naurenBotoesDirecaoGrimorio, naurenCondicaoNegativa, naurenContarAliadosProximos, naurenDescricaoParaChat, naurenDeslocarToken, naurenDisposicaoDoAtor, naurenEhCondicaoModelo, naurenEhItem, naurenEscolherCorDaPintura, naurenEscolherPontoNoMapa, naurenFormulaComTokensDoAtor, naurenFormulaParaTexto, naurenGrimorio, naurenInterpretarModificador, naurenInterpretarModificadorComDado, naurenItemCorrespondeAoAlvo, naurenMedirDistanciaBordas, naurenModsAcima, naurenMontarDescricao, naurenMoverGrimorio, naurenMoverTokenPara, naurenNomeDeToken, naurenNomeDoRecurso, naurenOperarRecursoViaMestre, naurenOperarRegistroPrioridade, naurenPostarCard, naurenRecarregarUsos, naurenRecursoDoAtor, naurenResolverPorNivel, naurenResolverPorRank, naurenResolverSelfEmObjeto, naurenTokensDele, naurenResolverTokenFormula, naurenRollToBreakdownText, naurenRotuloToken, naurenTemEstado, naurenTextoRolagem, naurenUsosExtrasPara, naurenUsuarioResponsavel, naurenUuidPorSeed } from "../nauren.mjs";
 import { naurenScriptsNoEvento, naurenAtorTemScriptDoEvento } from "./itens-scripts.mjs";
 import { naurenColideParede, naurenMesmoAndar, naurenNoAndarDaRegiao, naurenTokensDoAndar } from "./andares.mjs";
 import { NAUREN_GATILHO_EVENTO_OPCOES, naurenChaveEscopoRelogio, naurenNotificarGanhoPerda } from "./ficha-item.mjs";
@@ -2148,6 +2148,8 @@ async function naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto =
         if (g.soSemPrioridade && contexto.usouPrioridade) return false;
         if (g.soAtaque && !contexto.ehAtaque) return false;
         if (g.condicaoNomeContem && !String(contexto.condicaoNome ?? "").toLowerCase().includes(String(g.condicaoNomeContem).toLowerCase())) return false;
+        if (g.soEmPrioridade && !contexto.emPrioridade) return false;
+        if (g.soSeValeu && contexto.evitou) return false;
         if (g.soSemFacilidade && contexto.modoAtaque === "vantagem") return false;
         if (g.semEstadoNome && naurenTemEstado(candidato, g.semEstadoNome)) {
           const excecoes = String(g.excetoComHabilidade ?? "").split(",").map(x => x.trim()).filter(Boolean);
@@ -2262,6 +2264,19 @@ async function naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto =
         const linhasAntes = linhasCard.length;
         const concedeuAntes = concedeuAlgo;
         do {
+        // 0.128: pagar para o gatilho valer (Base Firme: 1 PdE e 1 de Espírito; Defesa Arcana: 1 de Receptáculo). Os efeitos abaixo já cobram do jeito deles.
+        if (g.pagarRecurso && !["copiarCondicaoRecebida", "recuperarUsoEscolhido", "removerCondicaoRecebida", "transferirCondicaoRecebida"].includes(g.recurso)) {
+          const custosG = [[g.pagarRecurso === "estamina" ? "estaminaCombate" : g.pagarRecurso, Math.max(1, Math.round(Number(g.pagarQuantidade) || 1))]];
+          if (Number(g.pagarEstamina) > 0) custosG.unshift(["estaminaCombate", Math.round(Number(g.pagarEstamina))]);
+          const recsG = custosG.map(([spec, q]) => ({ spec, q, rec: naurenRecursoDoAtor(candidato, spec) }));
+          if (recsG.some(x => (x.rec?.valor ?? 0) < x.q)) continue;
+          const txtG = recsG.map(x => `${x.q} de ${x.rec?.nome ?? x.spec}`).join(" e ");
+          const pagaG = await foundry.applications.api.DialogV2.confirm({ ...NAUREN_KIT_JANELA, window: { title: item.name }, content: naurenOfertaPrefixo(item, rotuloEvento) + `<p>Pagar <b>${txtG}</b> para usar <b>${item.name}</b>?</p>`,
+            yes: { label: `Pagar ${txtG}` }, no: { label: "Não" }, rejectClose: false }).catch(() => false);
+          if (!pagaG) continue;
+          for (const x of recsG) await naurenConcederRecurso(candidato, x.spec, String(-x.q), item);
+          linhasCard.push({ label: "Pagou", value: txtG });
+        }
         // Recurso à escolha (ex.: Raiva - Determinação ou Ofuscação): o dono escolhe qual recebe.
         if (g.recursoAlternativo) {
           const nomeRec = r => { if (String(r ?? "").startsWith("condicaoEmMim:")) { try { return fromUuidSync(String(r).slice(14))?.name ?? "Condição"; } catch (err) { return "Condição"; } }
@@ -2418,6 +2433,13 @@ async function naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto =
           let idxOf = tipoProf ? listaAcoes.findIndex(a => String(a.nome ?? "").toLowerCase().includes(tipoProf)) : 0;
           if (g.acaoOferecidaNome) idxOf = listaAcoes.findIndex(a => String(a.nome ?? "").toLowerCase().includes(String(g.acaoOferecidaNome).toLowerCase()));
           if (idxOf < 0) idxOf = 0;
+          // 0.128: "*" = pergunta qual das Ações do item (Favorecido: 3 de Espírito ou 3 Dados de Destino).
+          if (g.acaoOferecidaNome === "*") {
+            const escA = await foundry.applications.api.DialogV2.wait({ ...NAUREN_KIT_JANELA, window: { title: item.name }, content: naurenOfertaPrefixo(item, rotuloEvento) + "<p>Escolha uma:</p>",
+              buttons: [...listaAcoes.map((a, i) => ({ action: `a${i}`, label: a.nome })), { action: "nao", label: "Nenhuma" }], rejectClose: false }).catch(() => null);
+            if (!/^a\d+$/.test(String(escA ?? ""))) continue;
+            idxOf = Number(String(escA).slice(1));
+          }
           const acaoOf = listaAcoes[idxOf];
           if (!acaoOf) continue;
           // Reações a penitência (Halo, Penitência Desesperada) só valem quando a penitência causou dano.
@@ -2435,7 +2457,7 @@ async function naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto =
           if (tokAlvoOf?.documentName === "Actor") tokAlvoOf = tokAlvoOf.getActiveTokens?.(true, true)?.[0] ?? null;
           if (tokAlvoOf && (tokAlvoOf.actor ?? tokAlvoOf) === candidato) tokAlvoOf = null;
           const porque = { penitenciaAceita: `sua penitência causou ${contexto.danoPenitencia} de dano`, euAcerteiCritico: "você acertou um crítico", aliadoAcertouCritico: `${atorEvento?.name ?? "um aliado"} acertou um crítico` }[tipoEvento] ?? "";
-          const usar = g.acaoOferecidaDireto || await foundry.applications.api.DialogV2.confirm({ ...NAUREN_KIT_JANELA, window: { title: item.name },
+          const usar = g.acaoOferecidaDireto || g.acaoOferecidaNome === "*" || await foundry.applications.api.DialogV2.confirm({ ...NAUREN_KIT_JANELA, window: { title: item.name },
             content: naurenOfertaPrefixo(item, rotuloEvento) + `<p>${porque ? `${porque.charAt(0).toUpperCase()}${porque.slice(1)}${tokAlvoOf ? ` em <b>${tokAlvoOf.name}</b>` : ""}. ` : ""}Usar <b>${acaoOf.nome || item.name}</b> agora?</p>`, yes: { label: "Usar" }, no: { label: "Agora não" }, rejectClose: false }).catch(() => false);
           if (usar) {
             if (acaoOf.modoAlvo === "selecionado") {
@@ -2797,6 +2819,7 @@ async function naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto =
           concedeuAlgo = true; // sempre "consome" (ex: Usos Passivos), mesmo em falha - é o ATO de rolar que gasta, não o resultado.
           let aplicou = null;
           if (sucesso && g.efeitoUuid) aplicou = await NaurenAlvoHelper.aplicarCondicao(candidato, g.efeitoUuid, 1).catch(() => null);
+          if (sucesso && g.recursoNoSucesso === "vidaCheia") { const vM = candidato.system.vida; const ganhoV = Math.max(0, (vM?.max ?? 0) - (vM?.value ?? 0)); if (ganhoV) await candidato.update({ "system.vida.value": vM.max }); linhasCard.push({ label: "Vida", value: `+${ganhoV} (cheia)` }); aplicou ??= "Vida cheia"; }
           if (sucesso && g.reconjurarMesmaMagia && contexto.itemUsadoUuid && contexto.execucaoId)
             naurenReconjurarPendente.set(candidato.uuid, { semCusto: !!g.reconjurarSemCusto, execucaoId: contexto.execucaoId, itemUsadoUuid: contexto.itemUsadoUuid, alvoTokenUuid: contexto.alvoTokenUuid ?? "", fonte: item.name, condicaoNome: aplicou ?? "" });
           if (!sucesso && g.condicaoSeFalharUuid) { const nF = await NaurenAlvoHelper.aplicarCondicao(candidato, g.condicaoSeFalharUuid, 1).catch(() => null); if (nF) linhasCard.push({ label: "Recebeu", value: nF }); }
@@ -2810,21 +2833,34 @@ async function naurenProcessarGatilhosInterno(tipoEvento, atorEvento, contexto =
         // padrão - ex: Cristal Genesis: "ao usar Crescimento, +1 Mana
         // Máxima durante o combate" reaproveita a MESMA Condição
         // acumulável que Temporada de Crescimento usa.
+        // 0.128: Graça do Destino para o grupo (Amuleto de Ouro Puro).
+        if (g.recurso === "gracaDoDestino") {
+          const { NaurenGrupoHelper } = await import("./relogio-condicoes.mjs");
+          const qG = Math.max(1, Math.round(naurenInterpretarModificador(String(g.quantidade || "1"), candidato, item)?.valor ?? 1));
+          const gruposG = NaurenGrupoHelper.gruposAtivos().filter(x => !(x.system.membros ?? []).length || x.system.membros.some(m => m.actorUuid === candidato.uuid));
+          for (const gr of gruposG) await NaurenGrupoHelper.ajustar(gr, "graca", qG);
+          concedeuAlgo = true;
+          linhasCard.push({ label: "Graça do Destino", value: `+${qG} para o grupo`, breakdown: gruposG.length ? gruposG.map(x => x.name).join(", ") : "sem Grupo cadastrado: anote na mesa" });
+          continue;
+        }
         // 0.127: o efeito vai para quem está em volta (Transformações do Druida: Caído, Congelando, +PdE aos aliados).
         if (String(g.emAreaMetros ?? "").trim() && (g.recurso.startsWith("condicaoEmMim:") || ["vida", "mana", "estaminaCombate", "dadosDestino", "estresse", "poolEspirito"].includes(g.recurso))) {
           const meu = candidato.getActiveTokens?.(true)?.[0];
           const raioG = Number(naurenInterpretarModificador(String(g.emAreaMetros), candidato, item)?.valor) || 0;
           if (!meu || !raioG) continue;
-          const qtdG = Math.round((await naurenInterpretarModificadorComDado(String(g.quantidade || "1"), candidato, item))?.valor ?? 1);
+          const qtdFixa = /@dele_/i.test(String(g.quantidade ?? "")) ? 0 : Math.round((await naurenInterpretarModificadorComDado(String(g.quantidade || "1"), candidato, item))?.valor ?? 1);
           const uuidG = g.recurso.startsWith("condicaoEmMim:") ? g.recurso.slice(14).trim() : "";
           const quem = naurenTokensDoAndar(meu).filter(t => t !== meu && t.actor && !t.actor.getFlag?.("nauren", "entidade") && (t.actor.system?.vida?.value ?? 1) > 0
             && (g.emAreaLado === "aliados" ? t.document.disposition === meu.document.disposition : t.document.disposition !== meu.document.disposition && t.document.disposition !== 0)
             && naurenMedirDistanciaBordas(meu, t) <= raioG + 0.01);
+          const qDele = /@dele_/i.test(String(g.quantidade ?? "")); // 0.128: a quantidade conta os acúmulos de cada um (Rasgar Pele: "@dele_sangramento+@dele_hemorragia")
           for (const t of quem) {
+            const qtdG = qDele ? Math.round((await naurenInterpretarModificadorComDado(naurenTokensDele(g.quantidade, t.actor), candidato, item))?.valor ?? 0) : qtdFixa;
+            if (qDele && !qtdG) continue;
             const exG = NaurenAlvoHelper.usuarioExecutor(t.actor);
             if (uuidG) {
-              const nG = exG?.id === game.user.id ? await NaurenAlvoHelper.aplicarCondicao(t.actor, uuidG, qtdG).catch(() => null)
-                : await exG?.query(NAUREN_QUERY_APLICAR_CONDICAO, { actorUuid: t.actor.uuid, uuid: uuidG, acumulos: qtdG }, { timeout: 20000 }).catch(() => null);
+              const nG = exG?.id === game.user.id ? await NaurenAlvoHelper.aplicarCondicao(t.actor, uuidG, qtdG, null, 0, 0, "", "1", "", candidato.uuid).catch(() => null)
+                : await exG?.query(NAUREN_QUERY_APLICAR_CONDICAO, { actorUuid: t.actor.uuid, uuid: uuidG, acumulos: qtdG, conjuradorUuid: candidato.uuid }, { timeout: 20000 }).catch(() => null);
               if (nG) { concedeuAlgo = true; linhasCard.push({ label: naurenNomeDeToken(t), value: nG }); }
             } else {
               const campoG = { vida: "vida", mana: "mana", estaminaCombate: "estaminaCombate", dadosDestino: "dadosDestino", estresse: "stress" }[g.recurso];
@@ -3036,6 +3072,15 @@ async function naurenProcessarEmanacoesSobre(atorAlvo) {
       const raio = naurenRaioEmanacaoComItens(item, parseFloat(item.system.emanacaoRaio) || 0);
       let d = Infinity; try { d = naurenMedirDistanciaBordas(t, meuTok); } catch (err) { d = Infinity; }
       if (d > raio + 0.01) continue;
+      const uAtiva = item.system.emanacaoAtivaSePorCondicaoUuid; // 0.128: a aura só existe com a Condição no dono (Máscara de Bronze)
+      if (uAtiva && !t.actor.items.some(i => i.type === "condicao" && i.system.ativo && [i.getFlag("core", "sourceId"), i.getFlag("nauren", "cadeiaRaizUuid"), i.getFlag("nauren", "seedUuid")].includes(uAtiva))) continue;
+      if (item.system.emanacaoEvitarCom) {
+        const [recE, qE] = String(item.system.emanacaoEvitarCom).split(":");
+        const dadosE = { actorUuid: atorAlvo.uuid, custo: Math.max(1, Number(qE) || 1), nomeArea: item.name, recurso: recE };
+        const exE = NaurenAlvoHelper.usuarioExecutor(atorAlvo) ?? game.users.activeGM;
+        const evitou = !exE || exE.id === game.user.id ? await naurenHandleQueryResistirArea(dadosE) : await exE.query(NAUREN_QUERY_RESISTIR_AREA, dadosE, { timeout: 30000 }).catch(() => false);
+        if (evitou) { await naurenPostarCard({ ator: atorAlvo, titulo: item.name, icone: item.img, fonte: `Emanação de ${t.name}`, linhas: [{ label: "Resistiu", value: `−${dadosE.custo} de ${naurenNomeDoRecurso(atorAlvo, recE)}` }] }).catch(() => {}); continue; }
+      }
       const linhas = [];
       if (item.system.emanacaoEfeito === "condicao" && item.system.emanacaoCondicaoUuid) {
         const ac = Math.max(1, Math.round((await naurenInterpretarModificadorComDado(item.system.emanacaoCondicaoAcumulos || "1", t.actor))?.valor ?? 1));
@@ -3431,13 +3476,14 @@ async function naurenHandleQueryAreaAoCriar({ regionUuid, icone }) {
   return true;
 }
 const NAUREN_QUERY_RESISTIR_AREA = "nauren.resistirArea";
-async function naurenHandleQueryResistirArea({ actorUuid, custo, nomeArea }) {
+async function naurenHandleQueryResistirArea({ actorUuid, custo, nomeArea, recurso = "estaminaCombate" }) {
   const d = await fromUuid(actorUuid).catch(() => null);
   const a = d?.actor ?? d;
-  if (!a || (a.system.estaminaCombate?.value ?? 0) < custo) return false;
-  const sim = await foundry.applications.api.DialogV2.confirm({ ...naurenKitJanela(a), window: { title: nomeArea }, content: `<p><b>${a.name}</b> está em <b>${nomeArea}</b>. Gastar <b>${custo} Estamina</b> para resistir?</p>`,
-    yes: { label: `Resistir (−${custo} Estamina)` }, no: { label: "Não" }, rejectClose: false }).catch(() => false);
-  if (sim) await a.update({ "system.estaminaCombate.value": (a.system.estaminaCombate?.value ?? 0) - custo });
+  if (!a || (a.system[recurso]?.value ?? 0) < custo) return false;
+  const nomeR = recurso === "estaminaCombate" ? "Estamina" : naurenNomeDoRecurso(a, recurso);
+  const sim = await foundry.applications.api.DialogV2.confirm({ ...naurenKitJanela(a), window: { title: nomeArea }, content: `<p><b>${a.name}</b> está em <b>${nomeArea}</b>. Gastar <b>${custo} ${nomeR}</b> para resistir?</p>`,
+    yes: { label: `Resistir (−${custo} ${nomeR})` }, no: { label: "Não" }, rejectClose: false }).catch(() => false);
+  if (sim) await a.update({ [`system.${recurso}.value`]: (a.system[recurso]?.value ?? 0) - custo });
   return !!sim;
 }
 async function naurenAplicarEfeitoTemplatePersistente(config, alvoActor, origemAtorUuid, valoresPreRolados = null, tokenDoc = null, nomeAcao = "") {

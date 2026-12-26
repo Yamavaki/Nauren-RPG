@@ -2846,3 +2846,32 @@ Todas são genéricas: servem em Habilidade, Magia, Condição ou monstro. Hoje 
 - `soEmPrioridade`; `ataqueNosAdjacentesDepois`: depois do salto, oferece essa Ação do item, grátis, contra cada inimigo adjacente.
 - `empurrarPeloMovimentoDoAlvo`: puxa ou empurra no máximo o Movimento do próprio alvo. `dissiparEfeito`: encerra uma área ou Condição de um inimigo no alcance. `encerraGrupoEmMim`: sai de uma forma ou postura.
 - Área no mapa: `templatePersistenteEfeitosExtras` (mais de um efeito por tique), `templatePersistentePresencaSe` (a Condição de Presença só vale se a fórmula der verdadeiro), `templatePersistenteCondicaoPorMetro` (1 acúmulo por metro andado dentro). Na Condição de Presença, `@dono_<token>` é o valor de quem conjurou.
+
+## 21. Peças novas da 0.128 (Códex Inventariun e Juramentum)
+
+Preenchidas por JSON. Exemplos prontos: os 7 Cavaleiros do Bestiário (pasta "Códex Juramentum") e os 15 itens de "Nauren - Equipamentos" (pasta "Códex Inventariun").
+
+**Habilidade, Efeito ou Condição**
+- `atributoDosAtaques: "poderMagia"`: todo ataque com PdA passa a usar esse atributo no teste e no dano (Esgrima Arcana).
+- `pagarReduzirDano: { "formula": "10", "custos": ["estaminaCombate:1", "mana:1"] }`: ao sofrer dano, a janela oferece pagar UM dos custos para reduzir N (Resistente).
+- `minhasCondicoesCustamMais: 1`: remover uma Condição causada por ele custa +1. Com `minhasCondicoesSoPrimeira: true`, só a primeira de cada combate.
+- `efeitosEmAtaques[].dificuldadeNoAtaque: true`: o ataque sai com Dificuldade.
+- Emanação: `emanacaoEvitarCom: "dadosDestino:1"` (com `emanacaoEvento: "inicioTurnoNaArea"`) pergunta se o alvo paga para não sofrer; `emanacaoAtivaSePorCondicaoUuid` liga a aura só enquanto o dono tiver a Condição.
+
+**Condição**
+- `curaRecebidaAMenos: "5"`: a próxima cura perde 5 e a Condição sai.
+
+**Gatilho**
+- `pagarRecurso` + `pagarQuantidade` (e `pagarEstamina`) agora valem em qualquer efeito: a janela pergunta antes e cobra.
+- `soEmPrioridade: true` em `fuiAlvoDeAtaque`/`fuiAtingidoPorAtaque`: só contra ataque feito numa Prioridade.
+- `soSeValeu: true` em `euAcerteiAtaque`: não conta se o alvo Bloqueou ou Esquivou. Evento novo `meuAtaqueFoiBloqueado`.
+- Com `emAreaMetros`, a quantidade aceita `@dele_<condição>`: os acúmulos que cada um tem (`"@dele_sangramento+@dele_hemorragia"`).
+- `rolarLimiar` com `recursoNoSucesso: "vidaCheia"`. `oferecerAcaoDesteItem` com `acaoOferecidaNome: "*"` pergunta qual das Ações. Recurso `gracaDoDestino`: Graça do Destino para o grupo.
+- "Ao ganhar Estresse": evento `estresseAtingiu` com `limiarEstresse: "1"`.
+
+**Ação**
+- `condicoesAplicadas[].acumulosFormula: "@dele_loucura"`: acúmulos iguais aos que cada alvo tem da outra Condição.
+- `bonusDanoPorAcumuloUuid` + `bonusDanoPorAcumuloValor: "1d10"`: agora aceita dado, por acúmulo de cada alvo (dano base pode ser `"0"`).
+- `empurrarColisaoCondicaoUuid`: Condição em quem colide. `recursoPorAlvoReduzEstresse`: tira 1 de Estresse por alvo atingido.
+- **Ação em 2 etapas:** duas Ações no mesmo item ("X: Etapa 1", "X: Etapa 2") e o gatilho `euUseiAcao` (`nomeAcaoContem: "Etapa 1"`, `umaVezPorAcao: true`) → `oferecerAcaoDesteItem` com `acaoOferecidaNome: "Etapa 2"`, `acaoOferecidaGratis` e `acaoOferecidaDireto`.
+- No monstro, dê ao golpe os nomes "...: Ataque Básico" e "...: Ataque Pesado": é por eles que os bônus de ataque pesado reconhecem o golpe.
