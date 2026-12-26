@@ -354,11 +354,14 @@ Condições do próprio sistema).
 | Atordoado | Sim | É atacado com facilidade; sem Prioridades; evolui pra Desacordado |
 | Desacordado | Sim | Evolução de Atordoado — Defesa trava em 10, todo dano recebido é crítico e máximo |
 | Envenenamento | Sim | Dano igual ao total de acúmulos, início de cada rodada |
-| Sangramento | Sim | 1 de dano por acúmulo, início de rodada; evolui pra Hemorragia aos 5 acúmulos |
-| Hemorragia | Sim | Evolução de Sangramento — mesmo dano, mas a cada TURNO (não só rodada) |
+| Sangramento | Sim | 1 de dano por acúmulo, início de cada turno; evolui pra Hemorragia aos 5 acúmulos |
+| Hemorragia | Sim | Evolução de Sangramento — 5 de dano por acúmulo, no início de cada turno |
 | Fragmentado | Sim | -1 de Defesa por acúmulo |
-| Queimando | Sim | 1d4 de dano no início de cada turno |
-| Congelando | Sim | -1 de Movimento e -1 de Estamina Máxima por acúmulo |
+| Queimando | Sim | 1d4 de dano por acúmulo no início de cada turno. Cada acúmulo recebido tira 1 de Congelando; com Molhado, os dois se anulam |
+| Congelando | Sim | Por acúmulo: -1 de Movimento e +1 de dano sofrido de armas corpo a corpo. Tira Queimando; em quem está Molhado entra com +1. Com 10, vira 1 de Hipotermia |
+| Hipotermia | Sim | Evolução de Congelando — 10 de dano e -1 de Estamina no início de cada turno |
+| Molhado | — | 2 rodadas; sozinho não faz nada, mas aumenta Congelando e Eletrificado e anula Queimando |
+| Eletrificado | Sim | Com 10 acúmulos: 10 de dano e Atordoado. Em quem está Molhado entra com +1 |
 | Lerdeza | Sim | -1m de Movimento por acúmulo |
 
 Se a ideia da habilidade **não bate com nenhuma destas**, aí sim crie uma
@@ -2276,7 +2279,7 @@ e não se repete na ficha.
 ## Nomes das Condições do sistema (para `self:Nome`)
 
 Use `self:` + o nome. A busca ignora maiúsculas e acentos e aceita uma parte de um nome com barra (`self:Preso` acha "Preso/Agarrado"). Nomes exatos:
-Alvejado, Preso/Agarrado, Caído, Cego, Amedrontado, Pânico, Pavor, Atordoado, Desacordado, Envenenamento, Sangramento, Hemorragia, Fragmentado, Queimando, Congelando, Lerdeza, Paralisado, Desarmado, Retardado, Invisível, Levitando, Esgotado, Emudecido, Provocado, Debilitado, Exposto, Hesitante, Engolido, Sufocando, Infestado, Putrefato, Fascinado.
+Alvejado, Preso/Agarrado, Caído, Cego, Amedrontado, Pânico, Pavor, Atordoado, Desacordado, Envenenamento, Sangramento, Hemorragia, Fragmentado, Queimando, Congelando, Hipotermia, Molhado, Eletrificado, Lerdeza, Paralisado, Desarmado, Retardado, Invisível, Levitando, Esgotado, Emudecido, Provocado, Debilitado, Exposto, Hesitante, Engolido, Sufocando, Infestado, Putrefato, Fascinado.
 Condições próprias da criatura: crie-as como itens `condicao` na própria ficha, com `flags.nauren.modelo = true`, e referencie com `self:<nome da sua Condição>`.
 Campos que NÃO existem (são ignorados): `estresse` no ator (o campo é `stress`). `categoriaMonstro` EXISTE (1 a 4) e deve ser preenchido em toda criatura.
 
@@ -2814,3 +2817,32 @@ Prontas no compêndio **Nauren - Habilidades de Monstros** (copie e ajuste): Cou
 2. Escolha **1 resposta às Condições** (19.2) e **1–2 coisas fora do turno** (19.3). Não empilhe todas: duas ou três peças bem lidas valem mais que dez.
 3. Deixe **uma janela para o grupo**: Ponto Fraco, uma Condição que funciona (ex.: Couro Escorregadio deixa as 2 primeiras), o espelho que só vale uma vez. O grupo precisa aprender a luta, não bater num muro.
 4. Escreva no **Plano de luta** (notas) como cada peça aparece e o que o grupo pode fazer contra ela.
+
+## 20. Peças novas da 0.127 (livro 1.1)
+
+Todas são genéricas: servem em Habilidade, Magia, Condição ou monstro. Hoje são preenchidas por JSON; as Condições que reagem a outras têm editor na ficha do item.
+
+**Fórmulas**
+- `@meu_<condição>`: quantos acúmulos de uma Condição EU tenho (sem acento, espaço vira `_`). Ex.: `"1d8+@poderMagia+@meu_crescimento"`. Condição que não acumula vale 1.
+- Modificador `danoDado` com `"auto*N"`: N dados do tamanho do maior dado do ataque (ex.: `"auto*@meu_furia"`).
+
+**Condição**
+- `interacoes: [{ "com": "Molhado", "extra": 1, "remover": "todos", "cancelar": false }]`: o que acontece quando ela chega em quem já tem a outra. `remover`: `"todos"`, `"acumulos"` (1 por 1) ou um número.
+- `danoRecebidoExtraFormula` + `danoRecebidoExtraSoOrigem` (`arma`, `magia`, `corpoACorpo`, `armaCorpoACorpo`...): dano a mais sofrido.
+- `multiplicaDano`: multiplica o dano que o portador causa. `magiasDanoMaximo` e `magiasMetadeDoCusto`: para as magias dele.
+- `custoExtraContraMim`: Estamina a mais para inimigos mirarem só nele. `ataqueRecebidoPerguntar`: pergunta se usa o ajuste neste ataque.
+- `duracaoModo: "viradaRodada"`: acaba na virada da rodada.
+
+**Gatilho**
+- `emAreaMetros` + `emAreaLado` (`inimigos`/`aliados`): `condicaoEmMim`, `vida`, `mana`, `estaminaCombate`, `estresse`... vão para quem está em volta. Ex.: ao se transformar, todo inimigo a 4 m cai.
+- `nomeAcaoContem: "!Texto"`: todas as Ações, menos as que têm esse texto no nome.
+- `oferecerAcaoDesteItem` com `acaoOferecidaNome`, `acaoOferecidaGratis` e `acaoOferecidaDireto`: qual Ação, sem custo, sem perguntar.
+- `rolarLimiar` com `condicaoSeFalharUuid` e `reconjurarSemCusto`. `soEmOutro`: o alvo do evento não pode ser você.
+- evento `inimigoCaiu`; efeito `darEstaminaAoAlvo`; recurso `poolEspirito` (Mana ou a barra da Classe ligada ao Espírito).
+
+**Ação**
+- `exigeCondicaoEmMimNome` + `exigeCondicaoEmMimMinimo`: exige N acúmulos em você; `consumirAcumulosExigidos` gasta N deles.
+- `exigeFormula` + `exigeFormulaTexto`: só dá para usar se a fórmula der verdadeiro.
+- `soEmPrioridade`; `ataqueNosAdjacentesDepois`: depois do salto, oferece essa Ação do item, grátis, contra cada inimigo adjacente.
+- `empurrarPeloMovimentoDoAlvo`: puxa ou empurra no máximo o Movimento do próprio alvo. `dissiparEfeito`: encerra uma área ou Condição de um inimigo no alcance. `encerraGrupoEmMim`: sai de uma forma ou postura.
+- Área no mapa: `templatePersistenteEfeitosExtras` (mais de um efeito por tique), `templatePersistentePresencaSe` (a Condição de Presença só vale se a fórmula der verdadeiro), `templatePersistenteCondicaoPorMetro` (1 acúmulo por metro andado dentro). Na Condição de Presença, `@dono_<token>` é o valor de quem conjurou.

@@ -4,7 +4,7 @@ import { naurenAndarParaToken, naurenMesmoAndar } from "./andares.mjs";
 import { naurenCaminhoImagemSubclasse, naurenGarantirEfeitoDeSubclasse, naurenGarantirHabilidadeDeClasse, naurenGarantirHabilidadeDeSubclasse, naurenGarantirItemNoPack, naurenObterOuCriarPacks } from "./compendios.mjs";
 import { NAUREN_ESBOCOS, NAUREN_ROTULO_CURTO_MOD, NaurenBancada, naurenChaveConstrucao, naurenConstrucaoDe, naurenFormulaCriavel, naurenItensDoProjeto, naurenMelhoriasDoProjeto, naurenRecursoDoAtor, naurenResumoItemProjeto } from "./inventor-bancada.mjs";
 import { NAUREN_QUERY_ITEM_MESTRE, naurenCondicaoNegativa, naurenEhCondicaoModelo, naurenEhItem, naurenNomeBate, naurenNomeNormalizado, naurenOperarRecursoViaMestre, naurenResolverSelf, naurenSomarEfeitoPermanente, naurenUsosExtrasPara } from "./entidades-campo.mjs";
-import { NAUREN_CAMPOS_MODIFICADOR_OPCOES, naurenFormulaComTokensDoAtor, naurenInterpretarModificador, naurenMedirDistanciaBordas, naurenPostarCard, naurenResolverPorNivel, naurenTextoRolagem } from "../nauren.mjs";
+import { NAUREN_QUERY_APLICAR_CONDICAO, NAUREN_CAMPOS_MODIFICADOR_OPCOES, naurenFormulaComTokensDoAtor, naurenInterpretarModificador, naurenMedirDistanciaBordas, naurenPostarCard, naurenResolverPorNivel, naurenTextoRolagem } from "../nauren.mjs";
 import { NAUREN_KIT_JANELA } from "./janelas-kit.mjs";
 import { naurenConcederRecurso, naurenProcessarGatilhos } from "./icone-condicao-token.mjs";
 import { NaurenAlvoHelper } from "./ficha-ator.mjs";
@@ -301,10 +301,10 @@ async function naurenSemearInventorSubclasses(packs) {
     frascoMods: { bonus: "@rank", resumo: "+@rank nos benefícios e nos colaterais" },
     descricao: D("Passiva. +1 nos efeitos dos benefícios dos seus Frascos, e também +1 nos efeitos colaterais. Para cada ponto além do 1º, +1 nos dois.", "dados ganham +rank (1d6 vira 1d6+1) e Condições ganham +rank acúmulos, nos benefícios e nos colaterais; o card mostra \"+N nos efeitos\".") });
   const verde = await hab("habilidade-inventor-elixir-verde", "Elixir Verde", "icons/consumables/potions/bottle-bulb-corked-green.webp", {
-    acoes: [{ ...NP, nome: "Preparar Elixir Verde", criaFrasco: { nome: "Elixir Verde", img: "icons/consumables/potions/bottle-bulb-corked-green.webp", semColateral: true, umaVezChave: "elixir-verde",
-      efeitos: [{ nome: "Vitalidade", rotulo: "Vitalidade permanente", tipo: "permanente", campo: "vitalidade", formula: "1d4", efeitoNome: "Elixir Verde" }],
-      descricao: "Aumenta a Vitalidade de quem beber em 1d4 permanentemente. Cada personagem só pode receber uma vez.", manual: "o Pigmento (50 Florins)." } }],
-    descricao: D("Passiva. Uma vez por personagem. Requisito: Pigmento (50 Florins). Aumenta o meta-atributo Vitalidade de quem ingerir este Elixir em 1d4, permanentemente.", "\"Preparar Elixir Verde\" põe o frasco na mochila; ao beber, um Efeito permanente soma a Vitalidade. Quem já bebeu um não ganha de novo (card avisa).", "os Florins do Pigmento.") });
+    acoes: [{ ...NP, nome: "Preparar Elixir Verde", criaFrasco: { nome: "Elixir Verde", img: "icons/consumables/potions/bottle-bulb-corked-green.webp", semColateral: true, umaVezChave: "elixir-verde", vezesMax: 2,
+      efeitos: [{ nome: "Vitalidade", rotulo: "Vitalidade permanente", tipo: "permanente", campo: "vitalidade", formula: "1", efeitoNome: "Elixir Verde" }],
+      descricao: "Aumenta a Vitalidade de quem beber em 1, permanentemente. Cada personagem pode receber até 2 vezes.", manual: "o Pigmento (100 Florins)." } }],
+    descricao: D("Passiva. Até 2 vezes por personagem. Requisito: Pigmento (100 Florins). Aumenta o meta-atributo Vitalidade de quem ingerir este Elixir em 1, permanentemente.", "\"Preparar Elixir Verde\" põe o frasco na mochila; ao beber, um Efeito permanente soma a Vitalidade. Quem já bebeu dois não ganha de novo (card avisa).", "os Florins do Pigmento.") });
   const crescimento = await hab("habilidade-inventor-elixir-de-crescimento", "Elixir de Crescimento", "icons/consumables/potions/bottle-circular-corked-labeled-green.webp", {
     descricao: D("Passiva. Novo benefício para seus Frascos (6 PdI): aumenta a Categoria em 1 e dobra os Pontos de Vida máximos por 1 cena. Ao final, reduz a Vida máxima permanentemente em 1d4.", "a linha \"Crescimento\" aparece no Alambique; o fim da cena e a perda permanente saem sozinhos com card.") });
   const dependencia = await hab("habilidade-inventor-dependencia-alquimica", "Dependência Alquímica", "icons/consumables/potions/bottle-round-flask-fumes-purple.webp", {
@@ -333,9 +333,9 @@ async function naurenSemearInventorSubclasses(packs) {
     usaGatilhos: true, gatilhos: [{ evento: "alguemRecebeuCondicao", recurso: "copiarCondicaoRecebida", alvoInimigoAteMetros: "3", pagarRecurso: "recursoCustom:pdi", pagarQuantidade: "1", quantidade: "1" }],
     descricao: D("Ação especial (N/P). Quando um inimigo a até 3 m de você recebe uma Condição, você pode gastar 1 PdI para aplicar 1 acúmulo da mesma Condição a outro inimigo dentro do alcance.", "quando isso acontece aparece a pergunta com os outros inimigos a até 3 m; escolhendo um, cobra 1 PdI e aplica.") });
   const remedio = await hab("habilidade-inventor-remedio-nao-testado", "Remédio Não Testado", "icons/consumables/potions/potion-bottle-labeled-medicine-capped-red-black.webp", {
-    acoes: [{ ...NP, nome: "Preparar Remédio Não Testado", criaFrasco: { nome: "Remédio Não Testado", img: "icons/consumables/potions/potion-bottle-labeled-medicine-capped-red-black.webp", semColateral: true, umaVezChave: "remedio-nao-testado", escolherPeculiaridade: true,
-      efeitos: [], descricao: "Frasco especial sem efeito colateral: quem beber recebe a Peculiaridade escolhida pelo Inventor, para sempre. Uma vez por personagem.", manual: "o Pigmento (50 Florins)." } }],
-    descricao: D("Passiva. Uma vez por personagem. Requisito: Pigmento (50 Florins). Um Frasco especial sem efeito colateral: quem o consome recebe 1 Peculiaridade permanente.", "\"Preparar Remédio Não Testado\" pede a Peculiaridade (à escolha do Inventor) e põe o frasco na mochila; ao beber, a Peculiaridade entra na ficha. Quem já tomou um não ganha de novo.", "os Florins do Pigmento.") });
+    acoes: [{ ...NP, nome: "Preparar Remédio Não Testado", criaFrasco: { nome: "Remédio Não Testado", img: "icons/consumables/potions/potion-bottle-labeled-medicine-capped-red-black.webp", semColateral: true, umaVezChave: "remedio-nao-testado", vezesMax: 2, escolherPeculiaridade: true,
+      efeitos: [], descricao: "Frasco especial sem efeito colateral: quem beber recebe a Peculiaridade escolhida pelo Inventor, para sempre. Até 2 vezes por personagem.", manual: "o Pigmento (50 Florins)." } }],
+    descricao: D("Passiva. Até 2 vezes por personagem. Requisito: Pigmento (50 Florins). Um Frasco especial sem efeito colateral: quem o consome recebe 1 Peculiaridade permanente.", "\"Preparar Remédio Não Testado\" pede a Peculiaridade (à escolha do Inventor) e põe o frasco na mochila; ao beber, a Peculiaridade entra na ficha. Quem já tomou dois não ganha de novo.", "os Florins do Pigmento.") });
   const cirurgia = await hab("habilidade-inventor-cirurgia-sinistra", "Cirurgia Sinistra", "icons/commodities/biological/organ-heart-black.webp", {
     acoes: [{ nome: "Cirurgia Sinistra", custoEstamina: 0, alcance: "1m", modoAlvo: "selecionado", modoAlvoTravado: true, naoGeraPrioridade: true, prioridadeIndicador: "NP",
       efeitosNoAlvo: [{ nome: "Cirurgia Sinistra", tipo: "pontosAtributo", formula: "1d4", efeitoNome: "", umaVezChave: "cirurgia-sinistra" }, { nome: "Cirurgia Sinistra", tipo: "estressePermanente", valor: 1 }] }],
@@ -596,7 +596,7 @@ async function naurenFrascoParaPacote(usuario, item, acao, escolhido = null) {
     if (q <= 0 && !escolhido.system.manterAoZerar) await escolhido.delete(); else await escolhido.update({ "system.quantidade": q });
   }
   return { nome: fonte.name, efeitos: f.efeitos, beneficios: Number(f.beneficios) || f.efeitos.length, colateral: f.colateral ?? null, catalogo: f.catalogo ?? [],
-    bonus, semColateral, notas, usuarioUuid: usuario.uuid, usuarioNome: usuario.name, umaVezChave: f.umaVezChave || "" };
+    bonus, semColateral, notas, usuarioUuid: usuario.uuid, usuarioNome: usuario.name, umaVezChave: f.umaVezChave || "", vezesMax: Number(f.vezesMax) || 1 };
 }
 
 /** Rola uma fórmula (com bônus e maximizar) e devolve { total, texto }. */
@@ -626,16 +626,19 @@ function naurenEfeitoComSubst(ef, subst = {}) {
 }
 
 /** 0.94.3: "uma vez por personagem" (Elixir Verde, Remédio Não Testado, Cirurgia Sinistra). Devolve a linha de recusa ou "" se pode. */
-function naurenUmaVezRecusa(actor, chave, nome = "") {
+// 0.127: a marca guarda QUANTAS vezes (as antigas guardavam a data: contam como 1).
+function naurenVezesRecebidas(marca) { return !marca ? 0 : marca > 1000 ? 1 : Number(marca) || 1; }
+function naurenUmaVezRecusa(actor, chave, nome = "", maximo = 1) {
   if (!chave || !actor) return "";
-  const feitos = actor.getFlag?.("nauren", "umaVez") ?? {};
-  return feitos[chave] ? `${nome || chave}: ${actor.name} já recebeu isto (uma vez por personagem), sem efeito` : "";
+  const vezes = naurenVezesRecebidas((actor.getFlag?.("nauren", "umaVez") ?? {})[chave]);
+  const max = Math.max(1, Number(maximo) || 1);
+  return vezes >= max ? `${nome || chave}: ${actor.name} já recebeu isto (${max === 1 ? "uma vez" : `até ${max} vezes`} por personagem), sem efeito` : "";
 }
 
 async function naurenUmaVezMarcar(actor, chave) {
   if (!chave || !actor) return;
   const feitos = foundry.utils.deepClone(actor.getFlag?.("nauren", "umaVez") ?? {});
-  feitos[chave] = Date.now();
+  feitos[chave] = naurenVezesRecebidas(feitos[chave]) + 1;
   await actor.setFlag("nauren", "umaVez", feitos).catch(() => {});
 }
 
@@ -653,6 +656,7 @@ async function naurenAplicarEfeitoSimples(actor, ef, ctx = {}) {
       if (rec && r.total > 0 && (rec.max ?? 0) <= 0 && spec !== "estresse") return `${nome || rec.nome}: ${actor.name} não usa ${rec.nome} (máximo 0), nada muda`;
       const antes = spec === "estresse" ? (actor.system.stress?.value ?? 0) : (rec?.valor ?? 0);
       const mudou = await naurenConcederRecurso(actor, spec, String(r.total), null);
+      if (spec === "estresse" && r.total < 0 && !mudou) return ""; // sem Estresse para tirar: nada a mostrar
       const rot = NAUREN_ROTULO_RECURSO_FRASCO[spec] ?? rec?.nome ?? spec;
       const depois = spec === "estresse" ? (actor.system.stress?.value ?? 0) : (naurenRecursoDoAtor(actor, spec)?.valor ?? antes + mudou);
       return `${nome || rot}: ${r.total >= 0 ? "+" : ""}${r.total} de ${rot} (${r.texto}) → ${antes} para ${depois}`;
@@ -660,6 +664,7 @@ async function naurenAplicarEfeitoSimples(actor, ef, ctx = {}) {
     case "condicao": {
       const uuid = typeof ef.uuid === "string" && ef.uuid.startsWith("self:") ? naurenResolverSelf(ef.uuid, actor) : ef.uuid;
       if (!uuid) return `${nome}: Condição não encontrada`;
+      const ligadoA = ef.ligarAoAlvo ? (Array.from(game.user?.targets ?? [])[0]?.document?.uuid ?? "") : ""; // 0.127: "origem" = o alvo da Ação (sai se ele cair)
       if (ef.rank) {
         const rank = Math.max(1, Number(ef.rank) || 1) + bonus;
         const origem = await fromUuid(uuid).catch(() => null);
@@ -702,10 +707,28 @@ async function naurenAplicarEfeitoSimples(actor, ef, ctx = {}) {
       let res = null;
       if (origem?.type === "condicao" && !origem.system.acumulativel && origem.system.evolutiva) {
         for (let i = 0; i < n; i++) res = await NaurenAlvoHelper.aplicarCondicao(actor, uuid, 1); // cada acúmulo a mais evolui (Atordoado → Desacordado)
-      } else res = await NaurenAlvoHelper.aplicarCondicao(actor, uuid, n);
+      } else res = await NaurenAlvoHelper.aplicarCondicao(actor, uuid, n, null, 0, Math.max(0, Math.round(Number(ef.duracaoExtra) || 0)), "", "1", "", ligadoA);
       const recebida = res ?? origem?.name ?? "";
       const cabA = nome && !naurenNomeNormalizado(recebida).startsWith(naurenNomeNormalizado(nome)) ? `${nome}: ` : "";
       return `${cabA}recebeu ${recebida}${/^\d+$/.test(String(ef.acumulos ?? "1")) && !bonus ? "" : ` (${r.texto})`}${ef.texto ? ` — ${ef.texto}` : ""}`;
+    }
+    case "condicaoEscolherAliado": {
+      // 0.127: Condição em mim ou num aliado da cena, à escolha (Acovardar). "excetoAlvo": quem está marcado não pode.
+      const euT = actor.getActiveTokens?.(true)?.[0];
+      const marcados = new Set(Array.from(game.user?.targets ?? []).map(t => t.actor?.uuid));
+      const opcoesA = euT ? (canvas?.tokens?.placeables ?? []).filter(t => t.actor && !t.actor.getFlag?.("nauren", "entidade") && t.document.disposition === euT.document.disposition && !(ef.excetoAlvo && marcados.has(t.actor.uuid))) : [];
+      const origemA = await fromUuid(ef.uuid).catch(() => null);
+      if (!origemA || !opcoesA.length) return `${nome}: ninguém para receber`;
+      let quemA = opcoesA[0];
+      if (opcoesA.length > 1) {
+        const escA = await foundry.applications.api.DialogV2.wait({ ...NAUREN_KIT_JANELA, window: { title: ctx.fonte || nome },
+          content: `<p>Quem recebe <b>${origemA.name}</b>?</p>`, buttons: opcoesA.map(t => ({ action: t.id, label: t === euT ? "Eu" : t.document.name, default: t === euT })), rejectClose: false }).catch(() => null);
+        quemA = opcoesA.find(t => t.id === escA) ?? euT;
+      }
+      const exA = NaurenAlvoHelper.usuarioExecutor(quemA.actor);
+      const okA = exA?.id === game.user.id ? await NaurenAlvoHelper.aplicarCondicao(quemA.actor, ef.uuid, 1, null, 0, 0, "", "1", "", euT.document.uuid)
+        : await exA?.query(NAUREN_QUERY_APLICAR_CONDICAO, { actorUuid: quemA.actor.uuid, uuid: ef.uuid, acumulos: 1, conjuradorUuid: euT.document.uuid }, { timeout: 20000 }).catch(() => null);
+      return `${nome || origemA.name}: ${okA ? `${quemA.document.name} recebeu ${origemA.name}` : "não foi aplicado (nenhum Mestre conectado?)"}`;
     }
     case "removerAcumulos": {
       const r = await naurenFrascoRolar(ef.formula ?? "1", actor, { bonus, maximizar });
@@ -857,8 +880,8 @@ async function naurenCriarFrascoEspecial(actor, spec, escolha = null, fonteItem 
   if (spec.escolherPeculiaridade && escolha?.uuid) { efeitos.push({ nome: "Peculiaridade", rotulo: `Peculiaridade: ${escolha.nome}`, tipo: "peculiaridade", uuid: escolha.uuid }); nome = `${nome} (${escolha.nome})`; }
   base.name = nome;
   if (spec.img) base.img = spec.img;
-  base.system.frasco = { efeitos, beneficios: efeitos.length, colateral: NAUREN_FRASCO_COLATERAL, semColateral: !!spec.semColateral, umaVezChave: spec.umaVezChave || "" };
-  base.system.descricao = naurenMontarDescricao({ regra: spec.descricao || `${nome}: Frasco especial${spec.semColateral ? " sem efeito colateral" : ""}${spec.umaVezChave ? "; cada personagem só pode receber uma vez" : ""}.`,
+  base.system.frasco = { efeitos, beneficios: efeitos.length, colateral: NAUREN_FRASCO_COLATERAL, semColateral: !!spec.semColateral, umaVezChave: spec.umaVezChave || "", vezesMax: Number(spec.vezesMax) || 1 };
+  base.system.descricao = naurenMontarDescricao({ regra: spec.descricao || `${nome}: Frasco especial${spec.semColateral ? " sem efeito colateral" : ""}${spec.umaVezChave ? `; cada personagem só pode receber ${Number(spec.vezesMax) > 1 ? `até ${spec.vezesMax} vezes` : "uma vez"}` : ""}.`,
     automatico: "beber (1 PdE) aplica tudo e mostra no card; quem já recebeu antes não ganha nada de novo.", manual: spec.manual || "" });
   foundry.utils.setProperty(base, "flags.nauren.frascoEspecial", fonteItem?.name ?? true);
   // 0.94.39: Frasco especial não divide os usos de Os Frascos (é uma vez por personagem, sem limite por cena).
@@ -869,7 +892,7 @@ async function naurenCriarFrascoEspecial(actor, spec, escolha = null, fonteItem 
 
 function naurenTextoFrascoEspecial(it) {
   const fr = it?.system?.frasco ?? {};
-  return [(fr.efeitos ?? []).map(e => naurenTextoEfeitoFrasco(e)).join(" · "), fr.semColateral ? "sem colateral" : "", fr.umaVezChave ? "uma vez por personagem" : ""].filter(Boolean).join(" · ");
+  return [(fr.efeitos ?? []).map(e => naurenTextoEfeitoFrasco(e)).join(" · "), fr.semColateral ? "sem colateral" : "", fr.umaVezChave ? (Number(fr.vezesMax) > 1 ? `até ${fr.vezesMax} vezes por personagem` : "uma vez por personagem") : ""].filter(Boolean).join(" · ");
 }
 
 /** Lado de quem bebe: benefícios, efeitos de quem bebe e o colateral (com Perfume). */
@@ -882,7 +905,7 @@ async function naurenProcessarFrascoNoAlvo(actor, f) {
   linhas.push(`${f.nome}${f.usuarioNome && f.usuarioNome !== actor.name ? ` (dado por ${f.usuarioNome})` : ""}${maximizar ? ` · ${maxMod.item.name}: tudo no máximo` : ""}`);
   // 0.94.3: Frascos especiais "uma vez por personagem" (Elixir Verde, Remédio Não Testado).
   if (f.umaVezChave) {
-    const recusa = naurenUmaVezRecusa(actor, f.umaVezChave, f.nome);
+    const recusa = naurenUmaVezRecusa(actor, f.umaVezChave, f.nome, f.vezesMax);
     if (recusa) { linhas.push(recusa); return linhas; }
     await naurenUmaVezMarcar(actor, f.umaVezChave);
   }

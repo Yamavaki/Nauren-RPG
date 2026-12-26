@@ -235,7 +235,7 @@ Grupos experientes fazem corrente de Prioridade (um dá Prioridade ao outro, que
 
 Prontas no compêndio: Couro Escorregadio, Reflexo Amaldiçoado, Ferida Contagiosa, Dor que Alimenta, Fúria Acorrentada, Ira Contida, Contragolpe de Casco. Diga no Plano de luta (notas) como cada peça aparece e o que o grupo pode fazer contra ela.
 
-**Condições prontas** (use antes de criar uma nova): Sangramento, Envenenamento, Preso/Agarrado, Cego, Amedrontado, Loucura, Caído, Atordoado, Queimando, Congelando, Lerdeza, Eletrizado, Corroído, Esgotado, Emudecido, Provocado, Debilitado, Exposto, Hesitante, Engolido, Sufocando, Infestado, Putrefato, Fascinado (guia 4.6 e 8b). Condição nova fica dentro da ficha, referida por `self:Nome`.
+**Condições prontas** (use antes de criar uma nova): Sangramento, Envenenamento, Preso/Agarrado, Cego, Amedrontado, Loucura, Caído, Atordoado, Queimando, Congelando, Hipotermia, Molhado, Eletrificado, Lerdeza, Eletrizado, Corroído, Esgotado, Emudecido, Provocado, Debilitado, Exposto, Hesitante, Engolido, Sufocando, Infestado, Putrefato, Fascinado (guia 4.6 e 8b). Condição nova fica dentro da ficha, referida por `self:Nome`.
 
 **O que não automatiza** (fica na descrição, dizendo o que o Mestre faz): Ponto Fraco, efeitos narrativos (mudar o terreno, enganar, conversar), escolhas que dependem de julgamento.
 

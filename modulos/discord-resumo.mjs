@@ -85,6 +85,10 @@ function naurenResumoDoCartao(html) {
 }
 
 
+/** O item deixa roubar Prioridade de inimigos? Cheque Mate (livro 1.1, resistir custa rank + 1); Oportunista ao Extremo (antigo, rank). */
+function naurenRoubaDeInimigo(o) {
+  return o.type === "habilidade" && o.system.ativo !== false && (o.system.regrasExtras?.roubaDeInimigo || naurenEhItem(o, "Oportunista ao Extremo"));
+}
 /** Tomar uma Prioridade concedida pelo card (ex.: Oportunismo). */
 async function naurenTomarPrioridadePeloCard(message, { ladraoUuid, itemId, paraUuid }) {
   const ladrao = await fromUuid(ladraoUuid).catch(() => null);
@@ -94,14 +98,14 @@ async function naurenTomarPrioridadePeloCard(message, { ladraoUuid, itemId, para
   // Oportunista ao Extremo: roubando de um INIMIGO, ele pode resistir pagando Estamina (1 × rank).
   const vitimaDoc = await fromUuid(paraUuid).catch(() => null);
   const vitimaAtor = vitimaDoc?.actor ?? vitimaDoc;
-  const extremo = ladrao.items.find(o => o.type === "habilidade" && naurenEhItem(o, "Oportunista ao Extremo") && o.system.ativo !== false);
+  const extremo = ladrao.items.find(o => o.type === "habilidade" && naurenRoubaDeInimigo(o));
   if (extremo && vitimaAtor && naurenDisposicaoDoAtor(vitimaAtor) !== naurenDisposicaoDoAtor(ladrao)) {
-    const custo = Math.max(1, extremo.system.rankAtual || 1);
+    const custo = Math.max(1, (extremo.system.rankAtual || 1) + (Number(extremo.system.regrasExtras?.resistirRouboMais) || 0));
     const executor = NaurenAlvoHelper.usuarioExecutor(vitimaAtor) ?? game.users.activeGM;
     const dadosR = { vitimaUuid: vitimaAtor.uuid, custo, ladraoNome: ladrao.name };
     const resistiu = executor?.id === game.user.id ? await naurenHandleQueryResistirRoubo(dadosR) : await executor?.query(NAUREN_QUERY_RESISTIR_ROUBO, dadosR, { timeout: 30000 }).catch(() => false);
     if (resistiu) {
-      naurenPostarCard({ ator: ladrao, titulo: item.name, icone: item.img, fonte: "Prioridade", linhas: [{ label: "Roubo impedido", value: `${vitimaAtor.name} gastou ${custo} Estamina`, breakdown: "Oportunista ao Extremo" }] });
+      naurenPostarCard({ ator: ladrao, titulo: item.name, icone: item.img, fonte: "Prioridade", linhas: [{ label: "Roubo impedido", value: `${vitimaAtor.name} gastou ${custo} Estamina`, breakdown: extremo.name }] });
       return;
     }
   }
@@ -119,7 +123,7 @@ async function naurenTomarPrioridadePeloCard(message, { ladraoUuid, itemId, para
   });
   { const tokL = ladrao.isToken ? ladrao.token : ladrao.getActiveTokens?.(true)?.[0]?.document; if (tokL) naurenMotionEmTodos("prioridade", { token: tokL.uuid }); }
   await naurenProcessarGatilhos("recebeuPrioridade", ladrao, { motivo: "tomada", itemNome: item.name }).catch(() => {});
-  await naurenProcessarGatilhos("euRoubeiPrioridade", ladrao, { vitimaUuid: paraUuid, itemNome: item.name }).catch(() => {});
+  await naurenProcessarGatilhos("euRoubeiPrioridade", ladrao, { vitimaUuid: paraUuid, origemAtorUuid: paraUuid, itemNome: item.name }).catch(() => {});
   if (vitima) await naurenDispararEventoNoDono(vitima, "minhaPrioridadeFoiRoubada", { ladraoUuid, itemNome: item.name });
 }
 
@@ -218,7 +222,7 @@ async function naurenConcederPrioridadePeloCard(message, uuids = []) {
       for (const it of ator.items) {
         let modo = it.type === "habilidade" && it.system.ativo !== false ? it.system.tomaPrioridade : "";
         // Oportunista ao Extremo: o Oportunismo também rouba de inimigos.
-        if (modo && ator.items.some(o => o.type === "habilidade" && naurenEhItem(o, "Oportunista ao Extremo") && o.system.ativo !== false)) modo = "qualquer";
+        if (modo && ator.items.some(o => o.type === "habilidade" && naurenRoubaDeInimigo(o))) modo = "qualquer";
         if (!modo || (modo !== "qualquer" && modo !== relacao) || !naurenUsoDisponivel(it)) continue;
         prio.tomar.push({ ladraoUuid: ator.uuid, ladraoNome: naurenNomeDeToken(t), itemId: it.id, itemNome: it.name, paraUuid: e.paraUuid, paraNome: e.paraNome });
       }

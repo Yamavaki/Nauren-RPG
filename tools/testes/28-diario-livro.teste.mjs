@@ -1,7 +1,7 @@
 // 0.122.2: diário "Regras do Livro" com o texto inteiro do livro.
 export default async function (t) {
   const { NAUREN_LIVRO_PAGINAS: P, NAUREN_LIVRO_VERSAO: V } = await import("../../data/livro-regras.mjs");
-  t(V === "0.9.1", "versão do livro 0.9.1");
+  t(V === "1.1", "versão do livro 1.1");
   t(P.length >= 20 && P.every(p => p.nome && p.html.startsWith('<div class="nauren-regras">')), "páginas montadas");
   const nomes = P.map(p => p.nome).join(" | ");
   for (const c of ["Druida", "Guerreiro", "Ladino", "Místico", "Caçador", "Mago", "Sacerdote", "Empíreo", "Inventor"]) t(nomes.includes(`Classe — ${c}`), `página da classe ${c}`);
@@ -13,7 +13,7 @@ export default async function (t) {
   t(!/\\\+/.test(tudo), "sem barras de escape do Markdown");
   const fs = await import("node:fs");
   const src = fs.readFileSync(new URL("../../modulos/compendios.mjs", import.meta.url), "utf8");
-  t(/NAUREN_REGRAS_VERSAO = 5;/.test(src) && /paginas: NAUREN_LIVRO_PAGINAS/.test(src), "diário recriado com as páginas novas (versão 5)");
+  t(/NAUREN_REGRAS_VERSAO = 6;/.test(src) && /paginas: NAUREN_LIVRO_PAGINAS/.test(src), "diário recriado com as páginas novas (versão 6)");
   const diarios = fs.readFileSync(new URL("../../data/diarios.mjs", import.meta.url), "utf8"); // 0.125.6: os textos dos Diários moram em data/
   t(/Ctrl<\/b> e clique/.test(diarios) && /Disparada<\/td>/.test(diarios), "Guia do Jogador: movimento com tipos e ponto a ponto");
 }

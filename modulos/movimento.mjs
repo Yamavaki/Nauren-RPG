@@ -1,5 +1,5 @@
 /* Nauren RPG — Movimento em combate. Separado do nauren.mjs na 0.104 (tools/dividir.mjs). */
-import { NAUREN_QUERY_ITEM_MESTRE, naurenEhCondicaoModelo, naurenEhItem, naurenMontarSelecaoPrioridade, naurenNomeDeToken, naurenTemEstado } from "./entidades-campo.mjs";
+import { NAUREN_QUERY_APLICAR_CONDICAO, NAUREN_QUERY_ITEM_MESTRE, naurenEhCondicaoModelo, naurenEhItem, naurenMontarSelecaoPrioridade, naurenNomeDeToken, naurenTemEstado } from "./entidades-campo.mjs";
 import { naurenInterpretarModificador, naurenMedirDistanciaBordas, naurenPostarCard } from "../nauren.mjs";
 import { naurenMovimentoSemPrioridade } from "./monstros-regras.mjs";
 import { naurenAndarParaRegiao, naurenTokensDoAndar } from "./andares.mjs";
@@ -187,6 +187,7 @@ async function naurenDepoisDoMovimento(tokenDoc, origem, destino, caminho = null
   // (dura a cena). Região visível para todos, alinhada ao grid.
   const traco = actor.items.find(i => i.type === "habilidade" && naurenEhItem(i, "Traço da Aquarela") && i.system.ativo !== false);
   if (traco) await naurenDesenharTracoAquarela(tokenDoc, origem, destino, caminho).catch(err => console.warn("Nauren RPG | Traço da Aquarela", err));
+  await naurenCondicaoPorMetroNaArea(tokenDoc, origem, destino, caminho).catch(err => console.warn("Nauren RPG | Condição por metro", err));
   if (info?.cardPostado) return;
   if (tipo !== "ofensivo") return; // Defensivo e Disparada não dão Prioridade a inimigo ao chegar perto
   // Prioridade ao chegar perto de um inimigo (regra do livro); o Passo Gatuno dispensa.
@@ -203,6 +204,32 @@ async function naurenDepoisDoMovimento(tokenDoc, origem, destino, caminho = null
   await naurenCardMovimento(actor, tokenDoc, [{ label: "Chegou perto de", value: novos.map(t => naurenNomeDeToken(t)).join(", "), breakdown: "escolha abaixo quem recebe a Prioridade" }], novos.map(t => t.document), "ofensivo");
 }
 
+/** 0.127: áreas que dão 1 acúmulo por metro andado dentro delas (Cerejeira do Vale Boreal). Conta as casas em que o token entrou. */
+async function naurenCondicaoPorMetroNaArea(tokenDoc, origem, destino, caminho = null) {
+  const areas = canvas.scene.regions?.filter(r => r.getFlag("nauren", "templatePersistente")?.condicaoPorMetroUuid) ?? [];
+  if (!areas.length) return;
+  const g = canvas.grid.size, metro = canvas.scene.grid.distance || 1;
+  const meio = { x: (tokenDoc.width * g) / 2, y: (tokenDoc.height * g) / 2 };
+  const pontos = [origem, ...(Array.isArray(caminho) ? caminho : []), destino].filter(p => p && Number.isFinite(p.x));
+  const casas = [];
+  for (let i = 1; i < pontos.length; i++) {
+    const a = pontos[i - 1], b = pontos[i], n = Math.max(1, Math.round(Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) / g));
+    if (a.x === b.x && a.y === b.y) continue;
+    for (let k = 1; k <= n; k++) casas.push({ x: a.x + (b.x - a.x) * k / n + meio.x, y: a.y + (b.y - a.y) * k / n + meio.y });
+  }
+  for (const r of areas) {
+    const cfg = r.getFlag("nauren", "templatePersistente");
+    const mesmo = tokenDoc.disposition === cfg.disposicaoOrigem;
+    if ((cfg.disposicao === "inimigos" && mesmo) || (cfg.disposicao === "aliados" && !mesmo)) continue;
+    const metros = Math.round(casas.filter(c => naurenPontoDentroDaRegiao(c, r, null)).length * metro);
+    if (metros <= 0) continue;
+    const ex = NaurenAlvoHelper.usuarioExecutor(tokenDoc.actor);
+    const nome = ex?.id === game.user.id ? await NaurenAlvoHelper.aplicarCondicao(tokenDoc.actor, cfg.condicaoPorMetroUuid, metros).catch(() => null)
+      : await ex?.query(NAUREN_QUERY_APLICAR_CONDICAO, { actorUuid: tokenDoc.actor.uuid, uuid: cfg.condicaoPorMetroUuid, acumulos: metros }, { timeout: 20000 }).catch(() => null);
+    if (nome) await naurenPostarCard({ ator: tokenDoc.actor, titulo: r.name, icone: cfg.icone || "icons/magic/water/projectiles-ice-faceted-shard-salvo-blue.webp", fonte: "Movimento na área", linhas: [{ label: naurenNomeDeToken(tokenDoc), value: nome, breakdown: `${metros} m andados dentro da área` }] });
+  }
+}
+
 /** Inimigos vivos que ficaram adjacentes (1 quadrado de borda a borda) no destino e não estavam na origem. */
 function naurenInimigosAlcancados(tokenDoc, origem, destino) {
   if (!canvas?.scene) return [];
@@ -216,8 +243,6 @@ function naurenInimigosAlcancados(tokenDoc, origem, destino) {
 
 /** Passo Gatuno ou "metros por turno sem gerar Prioridade" (Espreitador, Recuo Ágil...): chegar perto não marca ninguém. */
 function naurenDispensaAproximacao(actor, origem, destino) {
-  const gatuno = actor.items.find(i => i.type === "habilidade" && naurenEhItem(i, "Passo Gatuno") && i.system.ativo !== false);
-  if (gatuno) return { item: gatuno, texto: "" };
   const semPrio = naurenMovimentoSemPrioridade(actor, origem, destino);
   return semPrio ? { item: semPrio.item, texto: semPrio.texto } : null;
 }

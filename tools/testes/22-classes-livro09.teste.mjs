@@ -13,7 +13,7 @@ export default async function (t) {
   t(/usosMaxPorNivel: \[\{ nivel: 1, valor: 3 \}, \{ nivel: 6, valor: 4 \}, \{ nivel: 10, valor: 5 \}\]/.test(src), "Análise Paciente: 3 → 4 (nível 6) → 5 (nível 10)");
   t(/nivel: 10, itensConcedidos: \[\{ uuid: h\.falsificarSeuDestino \}\], upgradesDeRank: \[\{ uuidOrigem: h\.analisePaciente, novoRank: 3 \}\]/.test(src), "Ladino: rank 3 da Análise no nível 10");
   // Druida
-  t(/ao alcançar o <b>nível 17<\/b>/.test(src), "Druidismo: efeito adicional no nível 17");
+  t(/[Aa]o alcançar o <b>nível 17<\/b>/.test(src), "Druidismo: efeito adicional no nível 17");
   const ent = fs.readFileSync(new URL("../../modulos/entidades-campo.mjs", import.meta.url), "utf8");
   t(/NAUREN_DRUIDISMO_NIVEL_ADICIONAL = 17/.test(ent) && !/>= 16\) blocos\.push/.test(ent), "Druidismo: a escolha adicional vale com o Druida no 17+");
   // Esquema e motor

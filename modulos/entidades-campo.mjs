@@ -205,8 +205,8 @@ Hooks.on("createItem", async (item) => {
 const NAUREN_CORES_PINTURA = {
   vermelhoPdA: { seed: "condicao-pintura-vermelho-pda", nomeCondicao: "Pintura: Vermelho (Poder de Ataque)", rotulo: "Vermelho: +1 Poder de Ataque", texto: "+1 Poder de Ataque", img: "icons/magic/fire/flame-burning-hand-orange.webp", modificadores: [{ campo: "poderAtaque", valor: "@acumulos" }] },
   vermelhoPdM: { seed: "condicao-pintura-vermelho-pdm", nomeCondicao: "Pintura: Vermelho (Poder de Magia)", rotulo: "Vermelho: +1 Poder de Magia", texto: "+1 Poder de Magia", img: "icons/magic/fire/orb-vortex.webp", modificadores: [{ campo: "poderMagia", valor: "@acumulos" }] },
-  azul: { seed: "condicao-pintura-azul", nomeCondicao: "Pintura: Azul (Espírito)", rotulo: "Azul: +2 Espírito", texto: "+2 Espírito", img: "icons/magic/water/orb-water-bubbles-blue.webp", modificadores: [{ campo: "espirito", valor: "2*@acumulos" }] },
-  verde: { seed: "condicao-pintura-verde", nomeCondicao: "Pintura: Verde (Vida por Nível)", rotulo: "Verde: +1 Vida Máxima por Nível", texto: "+1 Vida Máxima por Nível", img: "icons/magic/nature/leaf-glow-green.webp", modificadores: [{ campo: "vidaBonusPorNivel", valor: "@acumulos" }] },
+  azul: { seed: "condicao-pintura-azul", nomeCondicao: "Pintura Azul", naoAcumula: true, rotulo: "Azul: +1 Energia no Canalizar (não acumula)", texto: "+1 de Energia restaurada pelo Canalizar o Espírito (não acumula)", img: "icons/magic/water/orb-water-bubbles-blue.webp", modificadores: [] },
+  verde: { seed: "condicao-pintura-verde", nomeCondicao: "Pintura: Verde (Redução de Dano)", rotulo: "Verde: +1 Redutor de Dano", texto: "+1 de Redução de Dano", img: "icons/magic/nature/leaf-glow-green.webp", modificadores: [{ campo: "reducaoDano", valor: "@acumulos" }] },
   laranja: { seed: "condicao-pintura-laranja", nomeCondicao: "Pintura: Laranja (Crítico)", rotulo: "Laranja: +1 no Limiar de Crítico", texto: "Crítico 1 mais fácil", img: "icons/magic/fire/projectile-fireball-orange.webp", modificadores: [{ campo: "critMin", valor: "-@acumulos" }] },
   rosa: { seed: "condicao-pintura-rosa", nomeCondicao: "Pintura: Rosa (Movimento)", rotulo: "Rosa: +1 Movimento", texto: "+1 Movimento", img: "icons/commodities/flowers/blooms-pink.webp", modificadores: [{ campo: "movimento", valor: "@acumulos" }] },
   branco: { seed: null, rotulo: "Branco: repete o efeito de outra pintura" }
@@ -227,7 +227,8 @@ async function naurenEscolherCorDaPintura(alvo, fonte) {
   const packC = game.packs.find(pk => pk.metadata.label === "Nauren - Condições e Venenos");
   if (!packC) return "";
   const coresDoAlvo = Object.entries(NAUREN_CORES_PINTURA).filter(([k, c]) => c.nomeCondicao && alvo.items.some(i => i.type === "condicao" && i.name === c.nomeCondicao));
-  const botoes = def.cores.filter(k => k !== "branco" || coresDoAlvo.length).map(k => ({ action: k, label: NAUREN_CORES_PINTURA[k].rotulo }));
+  const temCor = k => coresDoAlvo.some(([c]) => c === k);
+  const botoes = def.cores.filter(k => (k !== "branco" || coresDoAlvo.length) && !(NAUREN_CORES_PINTURA[k].naoAcumula && temCor(k))).map(k => ({ action: k, label: NAUREN_CORES_PINTURA[k].rotulo }));
   const esc = await foundry.applications.api.DialogV2.wait({ ...NK.NAUREN_KIT_JANELA,
     window: { title: `${def.titulo} — cor da Pintura` }, classes: ["nauren-dialogo", "nauren-kit"],
     content: `<p><b>${alvo.name}</b> ganhou 1 Ponto de Pintura. Qual efeito ele dá?</p>`,
@@ -256,35 +257,15 @@ async function naurenEscolherCorDaPintura(alvo, fonte) {
 }
 
 /* ---- Estrela do Arco Íris (Místico): alguém chegou a 5 Pontos de Pintura ---- */
-const NAUREN_QUERY_ESTRELA = "nauren.estrelaArcoIris";
+/** Livro 1.0: o Otaki virou Ataque Especial que exige 5 Pontos de Pintura no próprio Místico: só avisa que já dá para usar. */
 async function naurenAvisarEstrelaDoArcoIris(quem, acumulos) {
-  const dispQuem = naurenDisposicaoDoAtor(quem);
-  const vistos = new Set();
-  for (const t of canvas?.tokens?.placeables ?? []) {
-    const a = t.actor;
-    if (!a || vistos.has(a.uuid) || t.document.disposition !== dispQuem) continue;
-    const estrela = a.items.find(i => i.type === "habilidade" && (naurenEhItem(i, "Estrela do Arco Íris, Otaki") || String(i.name).startsWith("Estrela do Arco Íris")) && i.system.ativo !== false);
-    if (!estrela) continue;
-    vistos.add(a.uuid);
-    naurenPostarCard({ ator: a, titulo: estrela.name, icone: estrela.img, fonte: "Pontos de Pintura",
-      linhas: [{ label: quem === a ? "Você" : quem.name, value: `chegou a ${acumulos} Pontos de Pintura`, breakdown: "o Dragão de Tinta pode ser usado agora (linha de 2m até o alvo)" }] });
-    const ex = NaurenAlvoHelper.usuarioExecutor(a);
-    const dados = { misticoUuid: a.uuid, quemNome: quem === a ? "Você" : quem.name };
-    if (ex?.id === game.user.id) naurenHandleQueryEstrela(dados).catch(() => {});
-    else ex?.query(NAUREN_QUERY_ESTRELA, dados, { timeout: 60000 }).catch(() => null);
-  }
+  const estrela = quem?.items?.find(i => i.type === "habilidade" && naurenEhItem(i, "Estrela do Arco Íris, Otaki") && i.system.ativo !== false);
+  if (!estrela) return;
+  naurenPostarCard({ ator: quem, titulo: estrela.name, icone: estrela.img, fonte: "Pontos de Pintura",
+    linhas: [{ label: "Pontos de Pintura", value: String(acumulos), breakdown: "já dá para usar o Otaki (2 PdE + 2 Energia)" }] });
 }
-async function naurenHandleQueryEstrela({ misticoUuid, quemNome }) {
-  const doc = await fromUuid(misticoUuid).catch(() => null);
-  const a = doc?.actor ?? doc;
-  const estrela = a?.items?.find(i => i.type === "habilidade" && (naurenEhItem(i, "Estrela do Arco Íris, Otaki") || String(i.name).startsWith("Estrela do Arco Íris")) && i.system.ativo !== false);
-  if (!estrela) return false;
-  const sim = await foundry.applications.api.DialogV2.confirm({ ...NK.NAUREN_KIT_JANELA, window: { title: estrela.name },
-    content: `<p><b>${quemNome}</b> chegou a 5 Pontos de Pintura.</p><p>Usar o <b>Dragão de Tinta</b> agora? Marque o alvo e coloque a linha no mapa.</p>`,
-    yes: { label: "Usar o Dragão de Tinta" }, no: { label: "Agora não" }, rejectClose: false }).catch(() => false);
-  if (sim) await a.sheet._executarAcao(estrela, 0);
-  return !!sim;
-}
+const NAUREN_QUERY_ESTRELA = "nauren.estrelaArcoIris"; // versões antigas ainda podem chamar
+async function naurenHandleQueryEstrela() { return false; }
 
 /* ---- Inundação Espiritual: Energia ganha vale o dobro ---- */
 Hooks.on("preUpdateActor", (actor, mudancas, opcoes) => {
@@ -712,7 +693,7 @@ function naurenTokenParecido(nome, conhecidos) {
 /** Valor que um termo "da hora" (alvo, área, Bando...) assume só para a prévia. */
 const NAUREN_PREVIA_CONTEXTO = { bandoExtra: 0, bandoNoAlcance: 1, bandoVivos: 1, bandoMembros: 1, membros: 1, membrosIniciais: 1, quantidadeEscolhida: 1, contagemArea: 1 };
 /** Termos que só têm valor na hora do uso (dependem do alvo, da área, da escolha...). */
-const NAUREN_TERMOS_DA_HORA = /^(alvo|vidaAlvo|vidaMaxAlvo|estresseAlvo|condicoesDistintasAlvo|acumulosAlvo|acumulosMeu|estresseMeu|estresseAliados|aliadosNoRaio|inimigosNoRaio|aliados_|bando|membros|prioridadesGeradas|crescimento|quantidadeEscolhida|contagemArea|atacouNesteTurno|euTenhoCondicao|penitenciaAceita|dadoDano|danoRecebido|danoPenitencia|danoSofrido|custoManaDaAcao|rodadaCombate)/;
+const NAUREN_TERMOS_DA_HORA = /^(alvo|vidaAlvo|vidaMaxAlvo|estresseAlvo|condicoesDistintasAlvo|acumulosAlvo|acumulosMeu|estresseMeu|estresseAliados|aliadosNoRaio|inimigosNoRaio|aliados_|meu_|analisadoAlvo|bando|membros|prioridadesGeradas|crescimento|quantidadeEscolhida|contagemArea|atacouNesteTurno|euTenhoCondicao|penitenciaAceita|dadoDano|danoRecebido|danoPenitencia|danoSofrido|custoManaDaAcao|rodadaCombate)/;
 /**
  * Confere uma fórmula: termos desconhecidos, palavras que o sistema não lê, conta mal formada,
  * e (com ficha) o valor de agora com dados: { vazio, ok, erros[], desconhecidos[], texto, media, min, max, daHora[] }.
@@ -1119,6 +1100,7 @@ Hooks.on("updateActor", async (actor, mudancas) => {
     try {
       await naurenProcessarGatilhos("vidaZerou", actor, { vidaAntes: foundry.utils.getProperty(mudancas, "system.vida.value"), atacanteTokenUuid: naurenAtacanteRecente(actor) }).catch(() => {});
       naurenProcessarGatilhos("aliadoCaiu", actor, {}).catch(() => {});
+      naurenProcessarGatilhos("inimigoCaiu", actor, { alvoUuid: actor.uuid, condicoesDoAlvoAntes: actor.items.filter(i => i.type === "condicao").map(i => ({ nome: i.name, conjurador: i.system.conjuradorUuid || i.getFlag("nauren", "estudo")?.donoUuid || "" })) }).catch(() => {});
     } finally { naurenVidaZerouEmCurso.delete(actor.uuid); }
     if ((actor.system.vida?.value ?? 0) > 0) {
       morto = false;
@@ -1451,6 +1433,7 @@ async function naurenHandleQueryItemMestre({ tipo, tokenUuid, x, y, teleporte, i
     if ((dados?.cargas ?? 0) <= 0) return reg.delete();
     return reg.setFlag("nauren", "templatePersistente", { ...cfgR, cargasEstamina: dados.cargas });
   }
+  if (tipo === "apagarRegiao") { const r = await fromUuid(itemUuid).catch(() => null); if (r?.getFlag("nauren", "templatePersistente")) await r.delete(); return true; }
   if (tipo === "apagarItem") {
     const it = await fromUuid(itemUuid).catch(() => null);
     return it ? it.delete() : null;
@@ -1789,7 +1772,7 @@ async function naurenHandleQueryAcovardar({ ladinoUuid, atacanteTokenUuid, ataca
   const eu = tok.actor === ladino;
   const sim = await foundry.applications.api.DialogV2.confirm({ ...NK.NAUREN_KIT_JANELA,
     window: { title: `Acovardar — ${ladino.name}` },
-    content: `<p><b>${eu ? "Você" : atacanteNome}</b> errou um ataque.</p><p>Usar <b>Acovardar</b>${custo ? ` (${custo} PdE)` : ""}? ${eu ? "Você fica" : "Ele fica"} <b>Ridicularizado</b> (ataques contra ${eu ? "você" : "ele"} com Facilidade por 1 rodada) e você ganha Facilidade no próximo ataque.</p>`,
+    content: `<p><b>${eu ? "Você" : atacanteNome}</b> errou um ataque.</p><p>Usar <b>Acovardar</b>${custo ? ` (${custo} PdE)` : ""}? ${eu ? "Você ataca" : "Ele ataca"} com <b>Dificuldade</b> no próximo teste de ataque, e você ganha Facilidade no próximo ataque.</p>`,
     yes: { label: `Acovardar${custo ? ` (${custo} PdE)` : ""}` }, no: { label: "Agora não" }, rejectClose: false
   }).catch(() => false);
   if (!sim) return false;
@@ -1995,7 +1978,57 @@ async function naurenOperarEstudo(alvoActor, dados) {
 /* ---- Rerolagem com Dado de Destino ---- */
 /** Face do d20 de uma rolagem (1º dado de 20 faces). */
 /** Nome legível de um recurso ("recursoCustom:energia" → "Energia", "estresse" → "Estresse"). */
+/**
+ * 0.127 — "Pontos de Espírito ou suas conversões": a barra que o Espírito da ficha enche. É a barra própria da Classe
+ * cujo máximo é o Espírito (Energia, Espírito Ardiloso, Espírito do Caçador...) ou, sem ela, a Mana.
+ */
+function naurenRecursoDoEspirito(actor) {
+  for (const i of actor?.items ?? []) {
+    if (i.type !== "classe") continue;
+    const r = (i.system.recursosDeclarados ?? []).find(x => /^\s*@espirito\s*$/.test(String(x.maxFormula ?? "")));
+    if (r && (actor.system.recursosCustom ?? []).some(x => x.id === r.id)) return `recursoCustom:${r.id}`;
+  }
+  return "mana";
+}
+/** 0.127: escolhe e encerra um efeito causado por inimigo dentro do alcance: uma área no mapa ou uma Condição em alguém. */
+async function naurenDissiparEfeitoInimigo(actor, item, acao) {
+  const eu = actor.getActiveTokens?.(true)?.[0];
+  if (!eu || !canvas?.scene) return [];
+  const alcance = parseFloat(String(acao.alcance).replace(",", ".")) || 4;
+  const lado = eu.document.disposition;
+  const doInimigo = uuid => { try { const d = fromUuidSync(uuid ?? ""); const a = d?.actor ?? d; return a ? naurenDisposicaoDoAtor(a) !== lado : false; } catch (err) { return false; } };
+  const { naurenPontoDentroDaRegiao } = await import("./icone-condicao-token.mjs");
+  const opcoes = [];
+  const g = canvas.grid.size, metro = canvas.scene.grid.distance || 1, n = Math.ceil(alcance / metro);
+  for (const r of canvas.scene.regions ?? []) {
+    const cfg = r.getFlag("nauren", "templatePersistente");
+    if (!cfg || !doInimigo(cfg.origemAtorUuid)) continue;
+    let perto = false;
+    for (let i = -n; i <= n && !perto; i++) for (let j = -n; j <= n && !perto; j++) perto = naurenPontoDentroDaRegiao({ x: eu.center.x + i * g, y: eu.center.y + j * g }, r, null);
+    if (perto) opcoes.push({ rotulo: `Área: ${r.name}`, encerrar: () => r.isOwner && game.user.isGM ? r.delete() : game.users.activeGM?.query(NAUREN_QUERY_ITEM_MESTRE, { tipo: "apagarRegiao", itemUuid: r.uuid }, { timeout: 15000 }) });
+  }
+  for (const t of naurenTokensDoAndar(eu)) {
+    if (!t.actor || (t !== eu && naurenMedirDistanciaBordas(eu, t) > alcance + 0.01)) continue;
+    const amigo = t.document.disposition === lado;
+    for (const c of t.actor.items) {
+      if (c.type !== "condicao" || c.system.ativo === false || naurenEhCondicaoModelo(c)) continue;
+      const autor = c.system.conjuradorUuid;
+      if (!(autor ? doInimigo(autor) : amigo && naurenCondicaoNegativa(c))) continue;
+      opcoes.push({ rotulo: `${naurenNomeDeToken(t)}: ${c.name}${c.system.acumulativel ? ` (${c.system.acumulos ?? 1})` : ""}`, encerrar: () => (c.isOwner ? c.delete() : game.users.activeGM?.query(NAUREN_QUERY_ITEM_MESTRE, { tipo: "apagarItem", itemUuid: c.uuid }, { timeout: 15000 })) });
+    }
+  }
+  if (!opcoes.length) return [{ label: acao.nome || item.name, value: "nenhum efeito de inimigo dentro do alcance" }];
+  const esc = v => foundry.utils.escapeHTML(String(v));
+  let k = 0;
+  const ok = await foundry.applications.api.DialogV2.wait({ ...NK.NAUREN_KIT_JANELA, window: { title: `${acao.nome || item.name} — dissipar` }, classes: ["nauren-dialogo", "nauren-kit"],
+    content: `<p>Qual efeito encerrar?</p><select name="efeito">${opcoes.map((o, i) => `<option value="${i}">${esc(o.rotulo)}</option>`).join("")}</select>`,
+    buttons: [{ action: "ok", label: "Dissipar", default: true, callback: (ev, b) => { k = Number(b.form.elements.efeito.value) || 0; return "ok"; } }], rejectClose: false }).catch(() => null);
+  if (ok !== "ok") return [{ label: acao.nome || item.name, value: "nada dissipado" }];
+  await opcoes[k].encerrar();
+  return [{ label: "Dissipou", value: opcoes[k].rotulo }];
+}
 function naurenNomeDoRecurso(actor, recurso) {
+  if (recurso === "poolEspirito" && actor) recurso = naurenRecursoDoEspirito(actor);
   const r = String(recurso ?? "");
   if (r.startsWith("recursoCustom:")) {
     const id = r.slice(14);
@@ -2466,33 +2499,15 @@ async function naurenMoverTokenPara(tokenDoc, centro, { teleporte = false } = {}
  * com Sequência Caligráfica) pergunta ao dono do Místico qual Condição vai junto.
  */
 const NAUREN_QUERY_ESCOLHA_PALAVRA = "nauren.escolhaPalavra";
-async function naurenHandleQueryEscolhaPalavra({ alvoNome, origem }) {
-  return foundry.applications.api.DialogV2.wait({ ...NK.NAUREN_KIT_JANELA,
-    window: { title: `Palavra — ${alvoNome}` },
-    content: `<p><b>${alvoNome}</b> foi marcado com uma Palavra (${origem}). Qual Condição a Palavra causa?</p>`,
-    buttons: [{ action: "condicao-lerdeza", label: "Lerdeza", default: true }, { action: "condicao-loucura", label: "Loucura" }, { action: "condicao-fragmentado", label: "Fragmentado" }],
-    rejectClose: false
-  }).catch(() => "condicao-lerdeza");
-}
-/** Aplica 1 Palavra + a Condição escolhida pelo dono do Místico. Devolve os nomes aplicados. */
-async function naurenAplicarPalavraComEscolha(alvoActor, misticoActor, origem) {
-  if (!alvoActor) return [];
+async function naurenHandleQueryEscolhaPalavra() { return null; } // até o livro 0.9 a Palavra ia no alvo
+/** Livro 1.0: as Palavras ficam no próprio Místico (+1 de dano por Palavra em Ataques Especiais e Habilidades Ativas). */
+async function naurenGanharPalavra(mistico, quantas = 1) {
   const packCond = game.packs.find(pk => pk.metadata.label === "Nauren - Condições e Venenos");
-  const quem = NaurenAlvoHelper.usuarioExecutor(misticoActor) ?? game.user;
-  const dados = { alvoNome: alvoActor.name, origem };
-  let seedCond = quem.id === game.user.id ? await naurenHandleQueryEscolhaPalavra(dados)
-    : await quem.query(NAUREN_QUERY_ESCOLHA_PALAVRA, dados, { timeout: naurenTimeoutReacaoMs() }).catch(() => null);
-  if (!["condicao-lerdeza", "condicao-loucura", "condicao-fragmentado"].includes(seedCond)) seedCond = "condicao-lerdeza";
-  const aplicados = [];
-  for (const seed of ["condicao-palavra", seedCond]) {
-    const uuidC = await naurenUuidPorSeed(packCond, seed);
-    if (!uuidC) continue;
-    const ex = NaurenAlvoHelper.usuarioExecutor(alvoActor);
-    const nome = ex?.id === game.user.id ? await NaurenAlvoHelper.aplicarCondicao(alvoActor, uuidC, 1).catch(() => null)
-      : await ex?.query(NAUREN_QUERY_APLICAR_CONDICAO, { actorUuid: alvoActor.uuid, uuid: uuidC, acumulos: 1 }, { timeout: 20000 }).catch(() => null);
-    if (nome) aplicados.push(nome);
-  }
-  return aplicados;
+  const uuidC = await naurenUuidPorSeed(packCond, "condicao-palavra");
+  const ex = NaurenAlvoHelper.usuarioExecutor(mistico);
+  if (!uuidC || !ex) return null;
+  return ex.id === game.user.id ? NaurenAlvoHelper.aplicarCondicao(mistico, uuidC, quantas).catch(() => null)
+    : ex.query(NAUREN_QUERY_APLICAR_CONDICAO, { actorUuid: mistico.uuid, uuid: uuidC, acumulos: quantas }, { timeout: 20000 }).catch(() => null);
 }
 
 /* ---- Bônus que dependem de aliados por perto (@aliados_Nm nos modificadores): recalcula ao mover tokens ---- */
@@ -2512,12 +2527,12 @@ for (const ev of ["updateToken", "createToken", "deleteToken"]) Hooks.on(ev, () 
 const NAUREN_QUERY_ESCOLHA_DRUIDISMO = "nauren.escolhaDruidismo";
 const NAUREN_DRUIDISMO_NIVEL_ADICIONAL = 17; // livro 0.9 (antes 16)
 async function naurenHandleQueryEscolhaDruidismo({ nome, nivel, druida, exceto = "", segunda = false }) {
-  const todas = [{ action: "lagoa", label: "Lagoa" }, { action: "cachoeira", label: "Cachoeira" }, { action: "chuva", label: "Chuva" }].filter(b => b.action !== exceto);
+  const todas = [{ action: "lagoa", label: "Lagoa" }, { action: "cachoeira", label: "Cachoeira" }, { action: "chuva", label: "Abundância" }].filter(b => b.action !== exceto);
   todas[todas.length - 1].default = true;
   return foundry.applications.api.DialogV2.wait({ ...NK.NAUREN_KIT_JANELA,
     window: { title: `Druidismo — ${nome} (nível ${nivel})${segunda ? " · efeito adicional" : ""}` },
     content: `<p><b>${nome}</b> subiu para o nível ${nivel}. Pelo Druidismo de <b>${druida}</b>, escolha ${segunda ? "o <b>efeito adicional</b> (Druida no nível 17 ou mais)" : "uma bênção"}:</p>
-      <ul>${todas.map(b => `<li>${{ lagoa: "<b>Lagoa:</b> +1 ponto para distribuir nas Subclasses.", cachoeira: "<b>Cachoeira:</b> pode mudar 2 pontos de Subclasse já investidos.", chuva: "<b>Chuva:</b> +3 Pontos de Vida adicionais." }[b.action]}</li>`).join("")}</ul>`,
+      <ul>${todas.map(b => `<li>${{ lagoa: "<b>Lagoa:</b> +1 ponto para distribuir nas Subclasses.", cachoeira: "<b>Cachoeira:</b> pode mudar até 3 pontos de Subclasse de lugar.", chuva: "<b>Abundância:</b> +3 de Vida máxima (na primeira vez, também + o seu nível)." }[b.action]}</li>`).join("")}</ul>`,
     buttons: todas,
     rejectClose: false
   }).catch(() => null);
@@ -2531,15 +2546,15 @@ Hooks.on("preUpdateActor", (actor, mudancas) => {
 async function naurenAjustarEfeitoDruidismo(actor, tipo, delta) {
   const config = {
     lagoa: { nome: "Druidismo: Lagoa", campo: "pontosSubclasse", porVez: 1, img: "icons/commodities/materials/liquid-droplet-blue.webp", texto: "+1 ponto para distribuir nas Subclasses" },
-    chuva: { nome: "Druidismo: Chuva", campo: "vida", porVez: 3, img: "icons/magic/nature/root-vine-caduceus-healing.webp", texto: "+3 Pontos de Vida adicionais" }
+    chuva: { nome: "Druidismo: Abundância", campo: "vida", porVez: 3, img: "icons/magic/nature/root-vine-caduceus-healing.webp", texto: "+3 Pontos de Vida adicionais" }
   }[tipo];
   if (!config) return;
   const existente = actor.items.find(i => i.type === "efeito" && i.getFlag("nauren", "druidismo") === tipo);
   const vezes = Math.max(0, (existente?.getFlag("nauren", "druidismoVezes") ?? 0) + delta);
-  if (!vezes) { if (existente) await existente.delete(); return; }
+  if (!vezes) { if (existente) await existente.delete(); if (tipo === "chuva") await actor.unsetFlag("nauren", "abundanciaInicial"); return; }
   const sistema = {
     ativo: true,
-    modificadores: [{ campo: config.campo, valor: String(config.porVez * vezes) }],
+    modificadores: [{ campo: config.campo, valor: String(config.porVez * vezes + (Number(actor.getFlag("nauren", "abundanciaInicial")) || 0) * (tipo === "chuva" ? 1 : 0)) }],
     descricao: naurenMontarDescricao({ regra: `Origem: Druidismo (Druida). ${config.texto}, por bênção recebida ao subir de nível.`, automatico: `+${config.porVez * vezes} no total (${vezes}×). Desfeito se o personagem descer do nível em que recebeu.`, manual: "" })
   };
   const nome = vezes > 1 ? `${config.nome} (×${vezes})` : config.nome;
@@ -2603,17 +2618,21 @@ Hooks.on("updateActor", async (actor, mudancas) => {
       ? await naurenHandleQueryEscolhaDruidismo(dados)
       : await executor.query(NAUREN_QUERY_ESCOLHA_DRUIDISMO, dados, { timeout: naurenTimeoutReacaoMs() }).catch(() => null);
     if (!escolha) continue;
-    const linhas = [{ label: "Escolha", value: escolha === "lagoa" ? "Lagoa" : escolha === "chuva" ? "Chuva" : "Cachoeira" }];
+    const linhas = [{ label: "Escolha", value: escolha === "lagoa" ? "Lagoa" : escolha === "chuva" ? "Abundância" : "Cachoeira" }];
     if (escolha === "lagoa") {
       await naurenAjustarEfeitoDruidismo(actor, "lagoa", 1);
       await actor.update({ "system.pontosSubclasse.value": (actor.system.pontosSubclasse?.value ?? 0) + 1 });
       linhas.push({ label: "Recebeu", value: "+1 ponto de Subclasse" });
     } else if (escolha === "chuva") {
+      // Livro 1.1 (Abundância): na primeira vez, também + o nível atual.
+      const primeira = !actor.items.some(i => i.type === "efeito" && i.getFlag("nauren", "druidismo") === "chuva");
+      if (primeira) await actor.setFlag("nauren", "abundanciaInicial", nivel);
       await naurenAjustarEfeitoDruidismo(actor, "chuva", 1);
-      await actor.update({ "system.vida.value": (actor.system.vida?.value ?? 0) + 3 });
-      linhas.push({ label: "Recebeu", value: "+3 de Vida máxima" });
+      const ganhoA = 3 + (primeira ? nivel : 0);
+      await actor.update({ "system.vida.value": (actor.system.vida?.value ?? 0) + ganhoA });
+      linhas.push({ label: "Recebeu", value: `+${ganhoA} de Vida máxima`, breakdown: primeira ? `3 + nível ${nivel} (primeira vez)` : "" });
     } else {
-      linhas.push({ label: "Cachoeira", value: "pode mudar 2 pontos de Subclasse já investidos", breakdown: "remanejar com o Mestre (resetar e reinvestir)" });
+      linhas.push({ label: "Cachoeira", value: "pode mudar até 3 pontos de Subclasse de lugar", breakdown: "remanejar com o Mestre (resetar e reinvestir)" });
     }
     escolhas[chave] = escolha;
     await actor.setFlag("nauren", "druidismoEscolhas", escolhas);
@@ -3117,4 +3136,4 @@ const NAUREN_QUERY_DISPARAR_EVENTO = "nauren.dispararEvento";
 const NAUREN_QUERY_APLICAR_CONDICAO = "nauren.aplicarCondicaoNoDono";
 
 
-export { NAUREN_ACALANTO_EFEITOS, NAUREN_CAMPOS_ACIMA_AUTOMATICOS, NAUREN_CAMPOS_ACIMA_GERAIS, NAUREN_CAMPOS_ANALISE_CRIATIVA, NAUREN_CAPACIDADES, NAUREN_CAPACIDADE_POR_NOME, NAUREN_CONDICOES_NEGATIVAS_LIVRO, NAUREN_CORES_PINTURA, NAUREN_CORES_PINTURA_POR_FONTE, NAUREN_PASTA_ENTIDADES, NAUREN_PODEROSA_EFEITOS, NAUREN_PODEROSA_MAX_POR_EFEITO, NAUREN_PREVIA_CONTEXTO, NAUREN_QUERY_ACALANTO, NAUREN_QUERY_ACOVARDAR, NAUREN_QUERY_APLICAR_CONDICAO, NAUREN_QUERY_APLICAR_CONDICAO_ECO, NAUREN_QUERY_AUREUM, NAUREN_QUERY_BESTA_INICIAL, NAUREN_QUERY_CRIAR_ITEM, NAUREN_QUERY_DISPARAR_EVENTO, NAUREN_QUERY_DOMAR, NAUREN_QUERY_ENTIDADE, NAUREN_QUERY_ESCOLHA_DRUIDISMO, NAUREN_QUERY_ESCOLHA_PALAVRA, NAUREN_QUERY_ESTRELA, NAUREN_QUERY_ESTUDO, NAUREN_QUERY_ITEM_MESTRE, NAUREN_QUERY_MANIPULAR, NAUREN_QUERY_MOVER_TOKEN, NAUREN_QUERY_RECURSO, NAUREN_QUERY_RESISTIR_ROUBO, NAUREN_SEEDS_POR_NOME, NAUREN_TERMOS_DA_HORA, NAUREN_TIPO_ALCANCE_SEMEADO, naurenAcaoEhCura, naurenAcaoEhGolpe, naurenAcaoSemCustoEstaminaMana, naurenAcovardarRecentes, naurenAjustarDirecaoParedesEntidade, naurenAjustarEfeitoDruidismo, naurenAjusteCriticoDoGrupo, naurenAjusteCustoManaMagia, naurenAliadosAte, naurenAnotarModsRecebidosNoCard, naurenApagandoItens, naurenApagarItensSeExistirem, naurenAplicarAcalanto, naurenAplicarDeltaUsosExtras, naurenAplicarPalavraComEscolha, naurenArmarAcalanto, naurenArmarPoderosa, naurenAtacanteRecente, naurenAtacouNoTurnoAtual, naurenAtaquesNoTurno, naurenAtualizarItemViaMestre, naurenAtualizarTreinoResistencia, naurenAureumValido, naurenAvisarEstrelaDoArcoIris, naurenBeneficiosDoEstado, naurenBonusAcimaContra, naurenBonusDanoPeriodico, naurenBotoesDeFormula, naurenBotoesDirecaoGrimorio, naurenCasaLivreAoLado, naurenCategoriaDaArma, naurenChaveTurnoAtual, naurenCondicaoDoSistemaPorNome, naurenCondicaoNegativa, naurenCondicaoPoderosa, naurenContribuicaoUsosExtras, naurenCriarItemNoAtor, naurenCronometroNoDialog, naurenDadosParedesEntidade, naurenDeslocarToken, naurenDirecaoForaDaParede, naurenEhCondicaoModelo, naurenEhGolpeEspiritual, naurenEhItem, naurenEntidadeInterativa, naurenEntidadesLimpando, naurenEscolherCorDaPintura, naurenEscolherEfeitoPoderosa, naurenEscolherPontoNoMapa, naurenEstresseDosAliados, naurenEstudoNoAlvo, naurenFaceD20, naurenFixarTipoAlcanceSemeado, naurenFotografarModsRecebidos, naurenGrimorio, naurenGuardarD20Roubado, naurenHandleQueryAcalanto, naurenHandleQueryAcovardar, naurenHandleQueryAplicarCondicaoEco, naurenHandleQueryAureum, naurenHandleQueryBestaInicial, naurenHandleQueryCriarItem, naurenHandleQueryDomar, naurenHandleQueryEntidade, naurenHandleQueryEscolhaDruidismo, naurenHandleQueryEscolhaPalavra, naurenHandleQueryEstrela, naurenHandleQueryEstudo, naurenHandleQueryItemMestre, naurenHandleQueryManipular, naurenHandleQueryMoverToken, naurenHandleQueryRecurso, naurenHandleQueryResistirRoubo, naurenLadinosTudoEMeu, naurenLigarPreviaFormula, naurenLimitePrioridadeAtingido, naurenLimparEntidade, naurenLimparEntidadeInterno, naurenLinhasEntidade, naurenMaisDadosPoderosa, naurenMascoteFoge, naurenModsAcima, naurenMontarSelecaoPrioridade, naurenMostrarNomesDosCamposUuid, naurenMoverGrimorio, naurenMoverTokenPara, naurenMoverTokenViaMestre, naurenMunicoesCompativeis, naurenNivelAntesDruidismo, naurenNomeBate, naurenNomeDeToken, naurenNomeDoRecurso, naurenNomeNormalizado, naurenNomeTokenEntidade, naurenOferecerAcovardar, naurenOferecerDestino, naurenOperarEntidade, naurenOperarEstudo, naurenOperarRecursoViaMestre, naurenOrdemListaMagias, naurenPersonagensEmCena, naurenPisoGuiarDestino, naurenPreparacaoUsadas, naurenPresosPorArmadilha, naurenPrioridadesGeradas, naurenRecalcularBonusDeAliados, naurenRegistrarAtaqueNoTurno, naurenReordenarGrimorio, naurenResolverSelf, naurenResolverSelfEmObjeto, naurenResumoDaAcao, naurenRetanguloParedes, naurenSincronizarCriativasDoLadino, naurenSincronizarGrimorio, naurenSomarEfeitoPermanente, naurenSouMestreAtivo, naurenTemEstado, naurenTempoReacao, naurenTextoHistoricoDestino, naurenTextoPreviaFormula, naurenTimeoutReacaoMs, naurenTipoAlcanceAdivinhado, naurenTipoAlcanceDaAcao, naurenTiposEstudoDoAtor, naurenTokenParecido, naurenTokensConhecidos, naurenTokensConhecidosCache, naurenTokensDeslocando, naurenUltimoAtacante, naurenUsarAcalanto, naurenUsosExtrasPara, naurenUsosMaxDaAcaoNoNivel, naurenUuidPorSeed, naurenValidarFormula, naurenValorEstudo, naurenVidaZerouEmCurso };
+export { naurenDissiparEfeitoInimigo, naurenRecursoDoEspirito, NAUREN_ACALANTO_EFEITOS, NAUREN_CAMPOS_ACIMA_AUTOMATICOS, NAUREN_CAMPOS_ACIMA_GERAIS, NAUREN_CAMPOS_ANALISE_CRIATIVA, NAUREN_CAPACIDADES, NAUREN_CAPACIDADE_POR_NOME, NAUREN_CONDICOES_NEGATIVAS_LIVRO, NAUREN_CORES_PINTURA, NAUREN_CORES_PINTURA_POR_FONTE, NAUREN_PASTA_ENTIDADES, NAUREN_PODEROSA_EFEITOS, NAUREN_PODEROSA_MAX_POR_EFEITO, NAUREN_PREVIA_CONTEXTO, NAUREN_QUERY_ACALANTO, NAUREN_QUERY_ACOVARDAR, NAUREN_QUERY_APLICAR_CONDICAO, NAUREN_QUERY_APLICAR_CONDICAO_ECO, NAUREN_QUERY_AUREUM, NAUREN_QUERY_BESTA_INICIAL, NAUREN_QUERY_CRIAR_ITEM, NAUREN_QUERY_DISPARAR_EVENTO, NAUREN_QUERY_DOMAR, NAUREN_QUERY_ENTIDADE, NAUREN_QUERY_ESCOLHA_DRUIDISMO, NAUREN_QUERY_ESCOLHA_PALAVRA, NAUREN_QUERY_ESTRELA, NAUREN_QUERY_ESTUDO, NAUREN_QUERY_ITEM_MESTRE, NAUREN_QUERY_MANIPULAR, NAUREN_QUERY_MOVER_TOKEN, NAUREN_QUERY_RECURSO, NAUREN_QUERY_RESISTIR_ROUBO, NAUREN_SEEDS_POR_NOME, NAUREN_TERMOS_DA_HORA, NAUREN_TIPO_ALCANCE_SEMEADO, naurenAcaoEhCura, naurenAcaoEhGolpe, naurenAcaoSemCustoEstaminaMana, naurenAcovardarRecentes, naurenAjustarDirecaoParedesEntidade, naurenAjustarEfeitoDruidismo, naurenAjusteCriticoDoGrupo, naurenAjusteCustoManaMagia, naurenAliadosAte, naurenAnotarModsRecebidosNoCard, naurenApagandoItens, naurenApagarItensSeExistirem, naurenAplicarAcalanto, naurenAplicarDeltaUsosExtras, naurenGanharPalavra, naurenArmarAcalanto, naurenArmarPoderosa, naurenAtacanteRecente, naurenAtacouNoTurnoAtual, naurenAtaquesNoTurno, naurenAtualizarItemViaMestre, naurenAtualizarTreinoResistencia, naurenAureumValido, naurenAvisarEstrelaDoArcoIris, naurenBeneficiosDoEstado, naurenBonusAcimaContra, naurenBonusDanoPeriodico, naurenBotoesDeFormula, naurenBotoesDirecaoGrimorio, naurenCasaLivreAoLado, naurenCategoriaDaArma, naurenChaveTurnoAtual, naurenCondicaoDoSistemaPorNome, naurenCondicaoNegativa, naurenCondicaoPoderosa, naurenContribuicaoUsosExtras, naurenCriarItemNoAtor, naurenCronometroNoDialog, naurenDadosParedesEntidade, naurenDeslocarToken, naurenDirecaoForaDaParede, naurenEhCondicaoModelo, naurenEhGolpeEspiritual, naurenEhItem, naurenEntidadeInterativa, naurenEntidadesLimpando, naurenEscolherCorDaPintura, naurenEscolherEfeitoPoderosa, naurenEscolherPontoNoMapa, naurenEstresseDosAliados, naurenEstudoNoAlvo, naurenFaceD20, naurenFixarTipoAlcanceSemeado, naurenFotografarModsRecebidos, naurenGrimorio, naurenGuardarD20Roubado, naurenHandleQueryAcalanto, naurenHandleQueryAcovardar, naurenHandleQueryAplicarCondicaoEco, naurenHandleQueryAureum, naurenHandleQueryBestaInicial, naurenHandleQueryCriarItem, naurenHandleQueryDomar, naurenHandleQueryEntidade, naurenHandleQueryEscolhaDruidismo, naurenHandleQueryEscolhaPalavra, naurenHandleQueryEstrela, naurenHandleQueryEstudo, naurenHandleQueryItemMestre, naurenHandleQueryManipular, naurenHandleQueryMoverToken, naurenHandleQueryRecurso, naurenHandleQueryResistirRoubo, naurenLadinosTudoEMeu, naurenLigarPreviaFormula, naurenLimitePrioridadeAtingido, naurenLimparEntidade, naurenLimparEntidadeInterno, naurenLinhasEntidade, naurenMaisDadosPoderosa, naurenMascoteFoge, naurenModsAcima, naurenMontarSelecaoPrioridade, naurenMostrarNomesDosCamposUuid, naurenMoverGrimorio, naurenMoverTokenPara, naurenMoverTokenViaMestre, naurenMunicoesCompativeis, naurenNivelAntesDruidismo, naurenNomeBate, naurenNomeDeToken, naurenNomeDoRecurso, naurenNomeNormalizado, naurenNomeTokenEntidade, naurenOferecerAcovardar, naurenOferecerDestino, naurenOperarEntidade, naurenOperarEstudo, naurenOperarRecursoViaMestre, naurenOrdemListaMagias, naurenPersonagensEmCena, naurenPisoGuiarDestino, naurenPreparacaoUsadas, naurenPresosPorArmadilha, naurenPrioridadesGeradas, naurenRecalcularBonusDeAliados, naurenRegistrarAtaqueNoTurno, naurenReordenarGrimorio, naurenResolverSelf, naurenResolverSelfEmObjeto, naurenResumoDaAcao, naurenRetanguloParedes, naurenSincronizarCriativasDoLadino, naurenSincronizarGrimorio, naurenSomarEfeitoPermanente, naurenSouMestreAtivo, naurenTemEstado, naurenTempoReacao, naurenTextoHistoricoDestino, naurenTextoPreviaFormula, naurenTimeoutReacaoMs, naurenTipoAlcanceAdivinhado, naurenTipoAlcanceDaAcao, naurenTiposEstudoDoAtor, naurenTokenParecido, naurenTokensConhecidos, naurenTokensConhecidosCache, naurenTokensDeslocando, naurenUltimoAtacante, naurenUsarAcalanto, naurenUsosExtrasPara, naurenUsosMaxDaAcaoNoNivel, naurenUuidPorSeed, naurenValidarFormula, naurenValorEstudo, naurenVidaZerouEmCurso };

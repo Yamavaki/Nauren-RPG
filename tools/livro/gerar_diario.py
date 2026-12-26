@@ -14,7 +14,7 @@ PAGINAS = [  # (nome da página, regex do título onde ela começa)
     ("Introdução: o mundo e os dados", r"O manifesto"),
     ("I — Como Jogar", r"Cap[ií]tulo I\s*[-—–]"),
     ("II — Criação de Personagem", r"Cap[ií]tulo II\s*[-—–]"),
-    ("III — Combate: Estrutura e Prioridade", r"Cap[ií]tulo III\s*[-—–]"),
+    ("III — Combate: Estrutura e Prioridade", r"Cap[ií]tulo III\s*([-—–]|$)"),
     ("III — Combate: Ações, Movimento e Estresse", r"^As A[çc][õo]es$"),
     ("III.1 — Cena de Desafio e Níveis", r"Cap[ií]tulo III\.\s*1"),
     ("IV — Classes e Subclasses", r"Cap[ií]tulo IV\s*[-—–]"),
@@ -37,13 +37,27 @@ PAGINAS = [  # (nome da página, regex do título onde ela começa)
 # Seções que o próprio livro marca como de saída: não entram.
 PULAR = [r"\(removido em breve\)"]
 # Títulos com marcas de rascunho: o texto de dentro fica, o título é limpo.
-LIMPAR_TITULO = [(r"\s*Nova regra que entra em Teste \(\d+/\d+\)", "")]
+# Restos de rascunho no texto exportado: (regex, troca).
+LIMPAR_TEXTO = [(r"kdgnKDFLKLKEFKPOEJ", ""), (r"def33esa", "defesa")]
+LIMPAR_TITULO = [(r"\s*\(novo\)\s*$", ""), (r"\s*Nova regra que entra em Teste \(\d+/\d+\)", "")]
 
 
 def titulo_limpo(linha):
     t = re.sub(r"^#+\s*", "", linha).strip()
     t = re.sub(r"[*_]", "", t).strip()
     return t
+
+
+def tirar_secao_repetida(linhas):
+    """Livro 1.1: traz "O Druida (novo)" e, logo depois, "O Druida" antigo. Fica só a nova."""
+    novo = next((i for i, ln in enumerate(linhas) if ln.startswith("#") and re.search(r"^O Druida \(novo\)", titulo_limpo(ln))), None)
+    if novo is None:
+        return linhas
+    velho = next((i for i in range(novo + 1, len(linhas)) if linhas[i].startswith("#") and titulo_limpo(linhas[i]) == "O Druida"), None)
+    fim = next((i for i in range(novo + 1, len(linhas)) if linhas[i].startswith("#") and titulo_limpo(linhas[i]) == "O Guerreiro"), None)
+    linhas = linhas[:velho] + linhas[fim:] if velho and fim else linhas
+    linhas[novo] = "## O Druida"
+    return linhas
 
 
 def preparar(linhas):
@@ -113,7 +127,9 @@ def html_da_pagina(nome, linhas, versao):
 
 def main():
     origem, versao = sys.argv[1], sys.argv[2]
-    linhas = open(origem, encoding="utf-8").read().splitlines()
+    linhas = tirar_secao_repetida(open(origem, encoding="utf-8").read().splitlines())
+    for a, b in LIMPAR_TEXTO:
+        linhas = [re.sub(a, b, ln) for ln in linhas]
     paginas = [{"nome": nome, "html": html_da_pagina(nome, bloco, versao)} for nome, bloco in cortar(linhas)]
     destino = "data/livro-regras.mjs"
     with open(destino, "w", encoding="utf-8") as f:

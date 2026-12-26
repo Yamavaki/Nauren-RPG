@@ -4,7 +4,7 @@ import { NAUREN_HAB_MONSTROS_EXTRA } from "../data/habilidades-monstros-extra.mj
 // 0.126.0: o catálogo gerado + as habilidades acrescentadas à mão (mesma versão: só criam as que faltam).
 const NAUREN_HAB_MONSTROS = { ...NAUREN_HAB_MONSTROS_GERADO, habilidades: [...NAUREN_HAB_MONSTROS_GERADO.habilidades, ...NAUREN_HAB_MONSTROS_EXTRA] };
 import { naurenFixarTipoAlcanceSemeado, naurenUuidPorSeed } from "./entidades-campo.mjs";
-import { NAUREN_PACKS_DEFINICAO, NAUREN_SEED_IDS_EQUIPAMENTO_INICIAL, naurenCorrigirIconesSemeados, naurenMigrarAlvejadoArcos, naurenMigrarCanalizarPorNivel, naurenMigrarLoucuraManual, naurenObterOuCriarPacks, naurenSemearArmaduras, naurenSemearArmas, naurenSemearArmasDisparoCarregado, naurenSemearArmasModeloSubclasse, naurenSemearBestiario, naurenSemearClasseCacador, naurenSemearClasseDruida, naurenSemearClasseEmpireo, naurenSemearClasseGuerreiro, naurenSemearClasseLadino, naurenSemearClasseMago, naurenSemearClasseMistico, naurenSemearClasseSacerdote, naurenSemearCondicoes, naurenSemearEfeitosGuardas, naurenSemearEquipamentos, naurenSemearEscritos, naurenSemearHabilidadeDarPrioridade, naurenSemearHabilidadeGrimorio, naurenSemearHabilidadesCacador, naurenSemearHabilidadesDruida, naurenSemearHabilidadesEmpireo, naurenSemearHabilidadesGuerreiro, naurenSemearHabilidadesLadino, naurenSemearHabilidadesMistico, naurenSemearHabilidadesSacerdote, naurenSemearMagias, naurenSemearMascotes, naurenSemearMunicoes, naurenSemearPeculiaridades, naurenSemearPigmentos, naurenSemearRegras, naurenSemearRemedioEFrascos, naurenSemearSubclasseCacador, naurenSemearSubclasseDruida, naurenSemearSubclasseEmpireo, naurenSemearSubclasseGuerreiro, naurenSemearSubclasseLadino, naurenSemearSubclasseMago, naurenSemearSubclasseMistico, naurenSemearSubclasseSacerdote, naurenSemearTorre } from "./compendios.mjs";
+import { NAUREN_PACKS_DEFINICAO, NAUREN_SEED_IDS_EQUIPAMENTO_INICIAL, naurenCorrigirIconesSemeados, naurenMigrarAlvejadoArcos, naurenMigrarCanalizarPorNivel, naurenMigrarLoucuraManual, naurenObterOuCriarPacks, naurenSemearArmaduras, naurenSemearArmas, naurenSemearArmasDisparoCarregado, naurenSemearArmasModeloSubclasse, naurenSemearBestiario, naurenSemearClasseCacador, naurenSemearClasseDruida, naurenSemearClasseEmpireo, naurenSemearClasseGuerreiro, naurenSemearClasseLadino, naurenSemearClasseMago, naurenSemearClasseMistico, naurenSemearClasseSacerdote, naurenSemearCondicoes, naurenSemearEfeitosGuardas, naurenSemearEquipamentos, naurenSemearEscritos, naurenSemearHabilidadeDarPrioridade, naurenSemearHabilidadeGrimorio, naurenSemearHabilidadesCacador, naurenSemearHabilidadesDruida, naurenSemearHabilidadesEmpireo, naurenSemearHabilidadesGuerreiro, naurenSemearHabilidadesLadino, naurenSemearHabilidadesMistico, naurenSemearHabilidadesSacerdote, naurenSemearMagias, naurenSemearMascotes, naurenSemearMunicoes, naurenSemearPeculiaridades, naurenSemearPigmentos, naurenSemearRegras, naurenSemearRemedioEFrascos, naurenSemearSubclasseCacador, naurenSemearSubclasseEmpireo, naurenSemearSubclasseGuerreiro, naurenSemearSubclasseMago, naurenSemearSubclasseMistico, naurenSemearSubclasseSacerdote, naurenSemearTorre } from "./compendios.mjs";
 import { naurenSemearClasseInventor } from "./inventor.mjs";
 import { naurenMigrarCorpoDePedraV1, naurenMigrarExtensaoImagemFundoSubclasse, naurenMigrarImagemFundoWebpV1, naurenMigrarImagemFundoSubclasse } from "./relogio-condicoes.mjs";
 import { naurenKitSistema } from "./janelas-kit.mjs";
@@ -146,7 +146,7 @@ async function naurenSemearTudo() {
   await naurenSemearSubclasseGuerreiro(packs.subclasses, packs.habilidades, packs.condicoes, uuidDarPrioridade, armasModelo);
   const habilidadesLadino = await naurenSemearHabilidadesLadino(packs.habilidades, packs.condicoes, packs.efeitos);
   await naurenSemearClasseLadino(packs.classes, habilidadesLadino, uuidDarPrioridade);
-  await naurenSemearSubclasseLadino(packs.subclasses, packs.habilidades, packs.condicoes, habilidadesLadino, armasModelo);
+  await import("./arvore-ladino.mjs").then(m => m.naurenSemearSubclasseLadino(packs.subclasses, packs.habilidades, packs.condicoes, habilidadesLadino));
   const habilidadesMistico = await naurenSemearHabilidadesMistico(packs.habilidades, packs.condicoes);
   await naurenSemearClasseMistico(packs.classes, habilidadesMistico, uuidDarPrioridade);
   await naurenSemearSubclasseMistico(packs.subclasses, packs.habilidades, packs.condicoes, habilidadesMistico);
@@ -165,7 +165,7 @@ async function naurenSemearTudo() {
   await naurenSemearSubclasseSacerdote(packs.subclasses, packs.habilidades, packs.condicoes, habilidadesSacerdote, armasModelo);
   const habilidadesDruida = await naurenSemearHabilidadesDruida(packs.habilidades, packs.condicoes);
   await naurenSemearClasseDruida(packs.classes, habilidadesDruida, uuidDarPrioridade);
-  await naurenSemearSubclasseDruida(packs.subclasses, packs.habilidades, packs.condicoes);
+  await import("./arvore-druida.mjs").then(m => m.naurenSemearSubclasseDruida(packs.subclasses, packs.habilidades, packs.condicoes));
   await naurenSemearClasseInventor(packs, uuidDarPrioridade).catch(err => console.error("Nauren RPG | Falha ao criar a classe Inventor.", err));
   await naurenCorrigirIconesSemeados(packs);
   // Sempre por último: agrupa (ou reagrupa) todos os compêndios oficiais
@@ -1131,6 +1131,10 @@ Hooks.once("ready", async () => {
     await passo("migração dos venenos", () => naurenMigrarVenenos());
     await passo("migração da Tinta Energética", () => naurenMigrarTintaEnergetica());
     await passo("migração do peso dos escudos", () => naurenMigrarPesoEscudos());
+    await passo("Livro 1.1: Condições, Ladino e Inventor", () => import("./livro-11.mjs").then(m => m.naurenMigrarLivro11BaseV1()));
+    await passo("Livro 1.1: árvore do Ladino (pontos devolvidos)", () => import("./livro-11.mjs").then(m => m.naurenMigrarLivro11LadinoV1()));
+    await passo("Livro 1.0: Místico", () => import("./livro-11.mjs").then(m => m.naurenMigrarLivro11MisticoV1()));
+    await passo("Livro 1.1: Druida (classe e árvore novas, pontos devolvidos)", () => import("./livro-11.mjs").then(m => m.naurenMigrarLivro11DruidaV1()));
     if (!falhou) await game.settings.set("nauren", "versaoMigrada", game.system.version).catch(() => {});
     else console.warn("Nauren RPG | Alguma migração falhou: elas rodam de novo na próxima abertura do mundo.");
     await passo("atualizar fichas na troca de versão", () => naurenOferecerSincronizacaoDeVersao());

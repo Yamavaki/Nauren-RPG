@@ -20,6 +20,7 @@ export const NAUREN_MODOS_DURACAO = {
   rodadas: "Rodadas (termina no mesmo ponto do turno em que foi aplicada)",
   turnosPortador: "Turnos de quem tem a Condição",
   turnosQualquer: "Turnos de qualquer um",
+  viradaRodada: "Até a virada da rodada (N viradas)",
   cena: "Até o fim do combate (cena)"
 };
 
@@ -51,6 +52,7 @@ export function naurenModoDuracaoCondicao(sys) {
 export function naurenDuracaoDesconta(sys, momento, ctx = {}) {
   const modo = naurenModoDuracaoCondicao(sys);
   if (modo === "cena") return false;
+  if (modo === "viradaRodada") return momento === "inicioRodada"; // 0.127: "durante esta rodada" (JackPot!)
   if (modo === "turnosQualquer") return momento === "inicioTurnoQualquer";
   if (modo === "turnosPortador") return momento === "inicioTurnoPortador";
   const rodada = ctx.rodada ?? 0;
@@ -160,4 +162,42 @@ export function naurenContarCondicoesNegativas(itens, ehNegativa, ehModelo = () 
     nomes.add(String(i.name ?? "").trim().toLowerCase());
   }
   return nomes.size;
+}
+
+/**
+ * Interações ao receber uma Condição (livro 1.1: Queimando x Congelando, Molhado x Eletrificado...).
+ * "interacoes" é a lista da Condição que CHEGA: { com (nome da outra), extra (acúmulos a mais), remover
+ * ("" nada | "todos" | "acumulos" = tantos quantos chegaram | número), cancelar (a que chega não entra) }.
+ * "acumulosDe(nome)" devolve quantos acúmulos da outra o alvo tem (0 = não tem).
+ * Devolve { acumulos, cancelar, remover: [{ nome, quantidade (Infinity = todos) }], usadas: [nomes] }.
+ */
+export function naurenInteracoesAoReceber(interacoes, acumulosRecebidos, acumulosDe) {
+  const base = Math.max(1, Number(acumulosRecebidos) || 1);
+  const r = { acumulos: base, cancelar: false, remover: [], usadas: [] };
+  // Se alguma anula a que chega (Molhado x Queimando), só ela conta: a que chega nem chega a agir nas outras.
+  const temOutra = it => String(it?.com ?? "").trim() && (Number(acumulosDe(String(it.com).trim())) || 0) > 0;
+  const anulam = (interacoes ?? []).filter(it => it?.cancelar && temOutra(it));
+  for (const it of anulam.length ? anulam : (interacoes ?? [])) {
+    const nome = String(it?.com ?? "").trim();
+    if (!nome) continue;
+    const tem = Number(acumulosDe(nome)) || 0;
+    if (tem <= 0) continue;
+    r.usadas.push(nome);
+    if (it.cancelar) r.cancelar = true;
+    r.acumulos += Math.max(0, Math.round(Number(it.extra) || 0));
+    const rem = String(it.remover ?? "").trim();
+    if (!rem) continue;
+    const q = rem === "todos" ? Infinity : rem === "acumulos" ? base : Math.max(0, Math.round(Number(rem) || 0));
+    if (q > 0) r.remover.push({ nome, quantidade: q >= tem ? Infinity : q });
+  }
+  if (r.cancelar) r.acumulos = 0;
+  return r;
+}
+
+/** Quantos acúmulos dá para tirar de uma vez em Remover Condição (livro 1.0: X de Estamina = X acúmulos iguais). */
+export function naurenMaxAcumulosRemoviveis(acumulos, disponivel, custoPorAcumulo) {
+  const tem = Math.max(1, Math.floor(Number(acumulos) || 1));
+  const custo = Number(custoPorAcumulo) || 0;
+  if (custo <= 0) return tem;
+  return Math.max(0, Math.min(tem, Math.floor((Number(disponivel) || 0) / custo)));
 }

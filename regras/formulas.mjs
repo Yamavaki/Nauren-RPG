@@ -183,6 +183,10 @@ export function naurenValorDoToken(nome, v) {
   { const mA = /^aliados_(\d+(?:\.\d+)?)m$/.exec(nome); if (mA) { try { return v.contarAliados ? v.contarAliados(Number(mA[1])) : 0; } catch (err) { return 0; } } }
   // "@equipados_Capa": quantas armaduras deste tipo estão equipadas (Alcançar os Céus).
   { const mE = /^equipados_(.+)$/.exec(nome); if (mE) { const tipo = naurenNormalizarNome(mE[1].replace(/_/g, " ")); return itens.filter(i => i.type === "armadura" && i.system.equipado && naurenNormalizarNome(i.system.tipo ?? "") === tipo).length; } }
+  // "@meu_crescimento": acúmulos de uma Condição minha pelo nome (0.127; sem acento, espaço vira _). Não acumulável = 1; sem ela = 0.
+  { const mC = /^meu_(.+)$/.exec(nome); if (mC) { const alvo = naurenNormalizarNome(mC[1].replace(/_/g, " ")); let t = 0;
+    for (const i of itens) if (i.type === "condicao" && i.system?.ativo !== false && !i.flags?.nauren?.modelo && naurenNormalizarNome(i.name) === alvo) t += i.system.acumulativel ? Math.max(1, Number(i.system.acumulos) || 1) : 1;
+    return t; } }
   // Enquanto o Ator prepara os dados, os derivados ainda não estão prontos: usa os da preparação anterior.
   if (v.preparando && v.metaPrep && nome in v.metaPrep) return v.metaPrep[nome];
   // "PdA ou PdM" do livro: o maior dos dois.

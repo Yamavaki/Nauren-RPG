@@ -2371,6 +2371,46 @@
     {{/if}}
   </div>
 
+  <details class="item-meta-box" style="margin-bottom: 15px;" data-persist="cond-interacoes" {{#if system.interacoes.length}}open{{/if}}>
+    <summary style="cursor: pointer;"><i class="fas fa-arrows-rotate"></i> Quando esta Condição chega e o alvo já tem outra ({{system.interacoes.length}})</summary>
+    {{#each system.interacoes as |it itIndex|}}
+    <div class="nauren-opcoes" style="align-items: center; margin: 6px 0;">
+      <span>Se já tem</span>
+      <input type="text" data-field="interacoes.{{itIndex}}.com" value="{{it.com}}" placeholder="Condição (ex.: Molhado)" aria-label="Nome da outra Condição" style="flex: 1 1 140px;">
+      <span>entra com</span>
+      <input type="number" data-field="interacoes.{{itIndex}}.extra" value="{{it.extra}}" min="0" aria-label="Acúmulos a mais" style="width: 52px;">
+      <span>acúmulo(s) a mais e tira da outra</span>
+      <select data-field="interacoes.{{itIndex}}.remover" aria-label="Quanto tira da outra">
+        <option value="" {{#if (eq it.remover "")}}selected{{/if}}>nada</option>
+        <option value="acumulos" {{#if (eq it.remover "acumulos")}}selected{{/if}}>1 por acúmulo recebido</option>
+        <option value="todos" {{#if (eq it.remover "todos")}}selected{{/if}}>tudo</option>
+      </select>
+      <label class="item-meta-toggle" style="margin: 0;"><input type="checkbox" data-field="interacoes.{{itIndex}}.cancelar" {{checked it.cancelar}}> esta não entra</label>
+      <a data-action="removeInteracaoCondicao" data-index="{{itIndex}}" title="Remover" style="margin-left: auto; cursor: pointer;"><i class="fas fa-trash"></i></a>
+    </div>
+    {{/each}}
+    <a class="btn-add" data-action="addInteracaoCondicao">+ Adicionar interação</a>
+  </details>
+
+  <div class="field-grid cols-2" style="margin-bottom: 15px;">
+    <div class="field">
+      <label title="Somado ao dano de cada ataque recebido. Aceita @acumulos e @rank. Ex.: Congelando: @acumulos, só corpo a corpo com arma.">Dano a mais em ataques recebidos</label>
+      <input type="text" name="system.danoRecebidoExtraFormula" value="{{system.danoRecebidoExtraFormula}}" placeholder="ex.: @acumulos">
+      <select name="system.danoRecebidoExtraSoOrigem" aria-label="De quais ataques" style="margin-top: 4px;">
+        <option value="" {{#if (eq system.danoRecebidoExtraSoOrigem "")}}selected{{/if}}>de qualquer ataque</option>
+        <option value="armaCorpoACorpo" {{#if (eq system.danoRecebidoExtraSoOrigem "armaCorpoACorpo")}}selected{{/if}}>só corpo a corpo com arma</option>
+        <option value="corpoACorpo" {{#if (eq system.danoRecebidoExtraSoOrigem "corpoACorpo")}}selected{{/if}}>só corpo a corpo</option>
+        <option value="distancia" {{#if (eq system.danoRecebidoExtraSoOrigem "distancia")}}selected{{/if}}>só à distância</option>
+        <option value="arma" {{#if (eq system.danoRecebidoExtraSoOrigem "arma")}}selected{{/if}}>só com Poder de Ataque/Agilidade</option>
+        <option value="magia" {{#if (eq system.danoRecebidoExtraSoOrigem "magia")}}selected{{/if}}>só com Poder de Magia</option>
+      </select>
+    </div>
+    <div class="field">
+      <label title="Estamina a mais que um inimigo paga para usar um ataque, habilidade ou magia que tenha só quem tem esta Condição como alvo. Aceita @acumulos e @rank.">Mirar só em mim custa a mais (PdE)</label>
+      <input type="text" name="system.custoExtraContraMim" value="{{system.custoExtraContraMim}}" placeholder="ex.: @acumulos">
+    </div>
+  </div>
+
   <div class="toggle-box" style="margin-bottom: 15px;">
     <label class="toggle-header">
       <input type="checkbox" name="system.evolutiva" {{checked system.evolutiva}}>

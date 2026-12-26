@@ -162,6 +162,7 @@ const NAUREN_GATILHO_EVENTO_OPCOES = {
   minhaPrioridadeFoiRoubada: "Tomaram a minha Prioridade",
   vidaZerou: "Minha Vida chegou a 0 (antes de cair)",
   aliadoCaiu: "Um aliado caiu a 0 de Vida",
+  inimigoCaiu: "Um inimigo caiu a 0 de Vida (de qualquer jeito)",
   aoRecarregar: "Recarreguei uma arma ou item (Ação de Recarga)",
   bebeuFrasco: "Bebi um Frasco (ou recebi um)",
   aoDescansar: "Descansei (botão Descansar da ficha)"
@@ -172,6 +173,7 @@ const NAUREN_GATILHO_EFEITO_OPCOES = {
   removerCondicaoEmMim: "Remover uma Condição de mim (todos os acúmulos)",
   vida: "Ganhar Vida", mana: "Ganhar Mana", estaminaCombate: "Ganhar Estamina",
   dadosDestino: "Ganhar Dado de Destino", estresse: "Alterar Estresse (negativo reduz)",
+  poolEspirito: "Ganhar Mana (ou a conversão da Classe)",
   recursoCustom: "Ganhar Recurso Customizado (id no campo ao lado)",
   condicaoEmMim: "Aplicar Condição em mim (arraste ao lado)",
   condicaoNoAtacante: "Aplicar Condição em quem me atacou (arraste ao lado)",
@@ -182,6 +184,7 @@ const NAUREN_GATILHO_EFEITO_OPCOES = {
   rolarLimiar: "Rolar dado com limiar (avisa; pode aplicar Condição ao passar)",
   condicaoEmQuemRecebeu: "Aplicar Condição em quem recebeu a Prioridade / no alvo",
   roubarEstamina: "Roubar Estamina (de quem perdeu a Prioridade ou do alvo)",
+  darEstaminaAoAlvo: "Dar Estamina a quem perdeu a Prioridade / ao alvo",
   roubarDestino: "Roubar Dado de Destino (de quem perdeu a Prioridade ou do alvo)",
   moverEscolhendo: "Mover-me escolhendo no mapa (metros)",
   recuperarUsoEscolhido: "Recuperar 1 uso de uma habilidade minha (escolher)",
@@ -348,7 +351,7 @@ const RECURSOS_PERIODICOS = { dano: "Dano", cura: "Cura", estamina: "Estamina", 
 // pagar como custo pra evitar uma condição/gasto ("perguntarParaEvitar").
 // Estresse é o único que SOMA (causa Estresse); os demais SUBTRAEM
 // (gasta/drena/causa dano). Todas as quantidades aceitam fórmula de dado.
-const RECURSOS_ALVO = { vida: "Vida", estamina: "Estamina", mana: "Mana", destino: "Dado de Destino", estresse: "Estresse" };
+const RECURSOS_ALVO = { vida: "Vida", estamina: "Estamina", mana: "Mana", destino: "Dado de Destino", estresse: "Estresse", poolEspirito: "Mana ou a conversão da Classe" };
 
 // Forma padrão de um Gasto de Recurso novo, usada pelo botão "+ Adicionar" da Ação
 function novoGastoRecursoPadrao() {
@@ -542,6 +545,8 @@ class NaurenItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       addReduzCusto: NaurenItemSheet.onAddReduzCusto,
       toggleArmaTipo: NaurenItemSheet.onToggleArmaTipo,
       addTipoEstudo: NaurenItemSheet.onAddTipoEstudo,
+      addInteracaoCondicao: NaurenItemSheet.onAddInteracaoCondicao,
+      removeInteracaoCondicao: NaurenItemSheet.onRemoveInteracaoCondicao,
       addBonusPeriodico: NaurenItemSheet.onAddBonusPeriodico,
       removeBonusPeriodico: NaurenItemSheet.onRemoveBonusPeriodico,
       removeTipoEstudo: NaurenItemSheet.onRemoveTipoEstudo,
@@ -2089,6 +2094,14 @@ class NaurenItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       if (lista.has(tipo)) lista.delete(tipo); else lista.add(tipo);
       if (acoes[acaoIndex]) acoes[acaoIndex].armaEscolhidaTipos = [...lista];
     });
+  }
+  /** Condição: o que acontece quando ela chega e o alvo já tem outra (0.127). */
+  static async onAddInteracaoCondicao() {
+    await this._enfileirarArray("interacoes", lista => { lista.push({ com: "", extra: 0, remover: "", cancelar: false }); });
+  }
+  static async onRemoveInteracaoCondicao(event, target) {
+    const index = Number(target.dataset.index);
+    await this._enfileirarArray("interacoes", lista => { lista.splice(index, 1); });
   }
   /** Bônus no dano periódico das Condições que você aplica. */
   static async onAddBonusPeriodico(event, target) {

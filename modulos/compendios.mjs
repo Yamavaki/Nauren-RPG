@@ -714,9 +714,10 @@ async function naurenSemearCondicoes(pack) {
   const hemorragia = await naurenGarantirItemNoPack(pack, "condicao-hemorragia", {
     name: "Hemorragia", type: "condicao", img: "icons/skills/wounds/injury-hand-blood-red.webp",
     system: {
-      acumulativel: true, acumulos: 5, acumulosMax: 99,
-      efeitosPeriodicos: [{ recurso: "dano", formula: "1", aumentaPorAcumulo: true, porTurno: true }],
-      descricao: naurenMontarDescricao({ regra: "Evolução de Sangramento. Sofre 1 de dano por acúmulo no início de cada turno (de qualquer criatura, não só no começo da rodada).", automatico: "o dano sai sozinho no início de cada turno, 1 por acúmulo, com card." })
+      acumulativel: true, acumulos: 1, acumulosMax: 99,
+      // 0.127: 5 por acúmulo. Antes a fórmula era 1 e contava com nascer com 5 acúmulos, mas a evolução entrega 1 (dava só 1 de dano).
+      efeitosPeriodicos: [{ recurso: "dano", formula: "5", aumentaPorAcumulo: true, porTurno: true }],
+      descricao: naurenMontarDescricao({ regra: "Evolução de Sangramento: 5 acúmulos de Sangramento viram 1 de Hemorragia. Sofre 5 de dano por acúmulo no início de cada turno (de qualquer criatura).", automatico: "o dano sai sozinho no início de cada turno, 5 por acúmulo, com card." })
     }
   });
   const pavor = await naurenGarantirItemNoPack(pack, "condicao-pavor", {
@@ -752,8 +753,8 @@ async function naurenSemearCondicoes(pack) {
     system: {
       acumulativel: true, acumulosMax: 99,
       evolutiva: true, limiarAcumulos: 5, proximaEvolucaoUuid: hemorragia.uuid,
-      efeitosPeriodicos: [{ recurso: "dano", formula: "1", aumentaPorAcumulo: true, porTurno: false }],
-      descricao: naurenMontarDescricao({ regra: "Sofre 1 de dano por acúmulo no início de cada rodada. Ao chegar a 5 acúmulos, vira Hemorragia.", automatico: "o dano sai sozinho no início da rodada, 1 por acúmulo; no 5º acúmulo a Condição troca para Hemorragia." })
+      efeitosPeriodicos: [{ recurso: "dano", formula: "1", aumentaPorAcumulo: true, porTurno: true }],
+      descricao: naurenMontarDescricao({ regra: "Sofre 1 de dano por acúmulo no início de cada turno (de qualquer criatura). Ao chegar a 5 acúmulos, eles viram 1 acúmulo de Hemorragia.", automatico: "o dano sai sozinho no início de cada turno, 1 por acúmulo; no 5º acúmulo a Condição troca para Hemorragia." })
     }
   });
   await naurenGarantirItemNoPack(pack, "condicao-amedrontado", {
@@ -854,15 +855,45 @@ async function naurenSemearCondicoes(pack) {
     system: {
       acumulativel: true, acumulosMax: 99,
       efeitosPeriodicos: [{ recurso: "dano", formula: "1d4", aumentaPorAcumulo: true, porTurno: true }],
-      descricao: naurenMontarDescricao({ regra: "Sofre 1d4 de dano por acúmulo no início de cada turno (4 acúmulos = 4d4).", automatico: "o dano é rolado sozinho no início de cada turno, com card." })
+      interacoes: [{ com: "Molhado", extra: 0, remover: "todos", cancelar: true }, { com: "Congelando", extra: 0, remover: "acumulos", cancelar: false }, { com: "Preso/Agarrado (Raízes)", extra: 1, remover: "todos", cancelar: false }],
+      descricao: naurenMontarDescricao({ regra: "Sofre 1d4 de dano por acúmulo no início de cada turno (4 acúmulos = 4d4). Cada acúmulo recebido remove 1 de Congelando. Se o alvo estiver Molhado, Queimando e Molhado se anulam.", automatico: "o dano é rolado sozinho no início de cada turno; tirar Congelando e anular com Molhado também, com card." })
+    }
+  });
+  // Livro 1.1: Hipotermia, Molhado e Eletrificado.
+  const hipotermia = await naurenGarantirItemNoPack(pack, "condicao-hipotermia", {
+    name: "Hipotermia", type: "condicao", img: "icons/magic/water/barrier-ice-crystal-wall-jagged-blue.webp",
+    system: {
+      acumulativel: true, acumulos: 1, acumulosMax: 99, negativa: "sim",
+      efeitosPeriodicos: [{ recurso: "dano", formula: "10", aumentaPorAcumulo: true, porTurno: true }, { recurso: "estamina", formula: "-1", aumentaPorAcumulo: true, porTurno: true }],
+      descricao: naurenMontarDescricao({ regra: "Evolução de Congelando (10 acúmulos). Sofre 10 de dano e perde 1 PdE no início de cada turno.", automatico: "o dano e a perda de Estamina saem sozinhos no início de cada turno, com card." })
+    }
+  });
+  await naurenGarantirItemNoPack(pack, "condicao-molhado", {
+    name: "Molhado", type: "condicao", img: "icons/magic/water/droplet-splash-blue.webp",
+    system: {
+      duracaoRodadas: 2, duracaoModo: "rodadas", negativa: "sim",
+      interacoes: [{ com: "Queimando", extra: 0, remover: "todos", cancelar: true }],
+      descricao: naurenMontarDescricao({ regra: "Dura 2 rodadas e não faz nada sozinho, mas muda outras Condições. Congelamento: Congelando entra com +1 acúmulo e tira o Molhado. Condutor: Eletrificado entra com +1 acúmulo e tira o Molhado. Secar: Queimando e Molhado se anulam (todos os acúmulos de Queimando saem).", automatico: "as três interações e a duração." })
+    }
+  });
+  await naurenGarantirItemNoPack(pack, "condicao-eletrificado", {
+    name: "Eletrificado", type: "condicao", img: "icons/magic/lightning/bolt-strike-blue.webp",
+    system: {
+      acumulativel: true, acumulosMax: 99, negativa: "sim",
+      limiarParaGatilho: 10, limiarDanoFormula: "10", limiarCondicaoUuid: atordoado.uuid, limiarCondicaoAcumulos: "1", limiarRemoverAcumulos: 10,
+      interacoes: [{ com: "Molhado", extra: 1, remover: "todos", cancelar: false }],
+      descricao: naurenMontarDescricao({ regra: "Com 10 acúmulos, sofre 10 de dano e fica Atordoado (os acúmulos saem). Se estiver Molhado, recebe 1 acúmulo a mais e deixa de estar Molhado.", automatico: "o dano, o Atordoado e a interação com Molhado." })
     }
   });
   await naurenGarantirItemNoPack(pack, "condicao-congelando", {
     name: "Congelando", type: "condicao", img: "icons/magic/water/projectiles-ice-faceted-shard-salvo-blue.webp",
     system: {
       acumulativel: true, acumulosMax: 99,
-      modificadores: [{ campo: "movimento", valor: "-1" }, { campo: "estaminaCombate", valor: "-1" }],
-      descricao: "<p>Reduz o Movimento em 1 e a Estamina máxima em 1 por acúmulo. Se a Estamina máxima chegar a 0, o alvo morre congelado. Remove Queimando.</p><p class=\"nauren-desc-automacao\"><b>Automático:</b> −1 de Movimento e −1 de Estamina máxima por acúmulo.<br><b>Manual:</b> morte ao chegar a 0 de Estamina máxima; remover Queimando ao aplicar.</p>"
+      evolutiva: true, limiarAcumulos: 10, proximaEvolucaoUuid: hipotermia.uuid,
+      modificadores: [{ campo: "movimento", valor: "-1" }],
+      danoRecebidoExtraFormula: "@acumulos", danoRecebidoExtraSoOrigem: "armaCorpoACorpo",
+      interacoes: [{ com: "Queimando", extra: 0, remover: "acumulos", cancelar: false }, { com: "Molhado", extra: 1, remover: "todos", cancelar: false }],
+      descricao: naurenMontarDescricao({ regra: "Por acúmulo: −1 m de Movimento e +1 de dano sofrido de ataques corpo a corpo com armas. Cada acúmulo recebido remove 1 de Queimando. Se o alvo estiver Molhado, recebe 1 acúmulo a mais e deixa de estar Molhado. Com 10 acúmulos, eles viram 1 de Hipotermia.", automatico: "Movimento, dano a mais (linha no card do ataque), Queimando, Molhado e a troca para Hipotermia." })
     }
   });
   await naurenGarantirItemNoPack(pack, "condicao-lerdeza", {
@@ -871,6 +902,22 @@ async function naurenSemearCondicoes(pack) {
       acumulativel: true, acumulosMax: 99,
       modificadores: [{ campo: "movimento", valor: "-1" }],
       descricao: naurenMontarDescricao({ regra: "−1 m de Movimento por acúmulo.", automatico: "o Movimento da ficha cai 1 m por acúmulo." })
+    }
+  });
+  await naurenGarantirItemNoPack(pack, "condicao-isca-do-caos", {
+    name: "Isca do Caos", type: "condicao", img: "icons/magic/control/hypnosis-mesmerism-eye.webp",
+    system: {
+      duracaoRodadas: 1, negativa: "nao",
+      modificadores: [{ campo: "vantagemAtaqueRecebido", valor: "vantagem" }],
+      descricao: naurenMontarDescricao({ regra: "Origem: Invisível no Caos (Ladino). Ataques contra você têm Facilidade por 1 rodada.", automatico: "a Facilidade entra nos ataques recebidos; sai sozinha." })
+    }
+  });
+  await naurenGarantirItemNoPack(pack, "condicao-invisivel-no-caos", {
+    name: "Invisível no Caos", type: "condicao", img: "icons/magic/perception/shadow-stealth-eyes-purple.webp",
+    system: {
+      acumulativel: true, acumulosMax: 99, duracaoRodadas: 1, negativa: "nao", origemCaiRemove: true,
+      custoExtraContraMim: "@acumulos",
+      descricao: naurenMontarDescricao({ regra: "Origem: Invisível no Caos (Ladino). Ataques, habilidades e magias de inimigos que tenham só você como alvo custam +1 PdE por acúmulo. Acaba em 1 rodada, ou se o aliado escolhido cair.", automatico: "o custo a mais aparece e é cobrado de quem te mira; sai sozinha." })
     }
   });
   await naurenGarantirItemNoPack(pack, "condicao-desarmado", {
@@ -1057,8 +1104,9 @@ async function naurenSemearCondicoes(pack) {
   await naurenGarantirItemNoPack(pack, "condicao-palavra", {
     name: "Palavra", type: "condicao", img: "icons/magic/symbols/rune-sigil-horned-blue.webp",
     system: {
-      acumulativel: true, acumulosMax: 99,
-      descricao: naurenMontarDescricao({ regra: "Origem: Caligrafia (Místico, Subclasse). Marca o alvo com Palavras místicas; cada Palavra escrita soma 1 acúmulo. Não tem efeito próprio: outras Habilidades da Caligrafia usam as Palavras como requisito (ex.: Conto Antigo, Shirintou exige 5) ou como alvo (Surgir da Palavra, Movimento do Escritor).", automatico: "as Habilidades da Caligrafia conferem e contam as Palavras do alvo sozinhas." })
+      acumulativel: true, acumulosMax: 99, duracaoModo: "cena", negativa: "nao",
+      modificadores: [{ campo: "danoBonus", valor: "1", restringirTipoItem: "habilidade" }],
+      descricao: naurenMontarDescricao({ regra: "Origem: Caligrafia (Místico). Conta as Palavras que você tem. Cada uma dá +1 de dano nos seus Ataques Especiais e Habilidades Ativas. Shirintou exige 5 ou mais (não gasta). Dura a cena.", automatico: "o dano entra sozinho nas Habilidades; sai no fim do combate." })
     }
   });
   await naurenGarantirItemNoPack(pack, "condicao-marcado-pela-epigrafia", {
@@ -1120,16 +1168,28 @@ async function naurenSemearCondicoes(pack) {
       descricao: naurenMontarDescricao({ regra: "Origem: Orações do Ciclo (Sacerdote), ritual escolhido ao amanhecer, dura até o próximo. Todos os aliados podem usar Dados de Destino para rolar novamente em caso de Perjúrio do Acaso (tirar 1 no d20).", automatico: "com esta Condição, a janela de rerolagem com Destino também aparece quando sai 1 natural.", manual: "remover no amanhecer seguinte." })
     }
   });
+  // Livro 1.1 (Druida novo): Crescimento acumula na cena e aumenta o Espírito.
+  await naurenGarantirItemNoPack(pack, "condicao-crescimento", {
+    name: "Crescimento", type: "condicao", img: "icons/magic/nature/plant-sprout-hand-blue.webp",
+    system: {
+      acumulativel: true, acumulosMax: 99, limiarParaGatilho: 10, duracaoModo: "cena", negativa: "nao",
+      modificadores: [{ campo: "espirito", valor: "1" }],
+      descricao: naurenMontarDescricao({ regra: "Origem: Crescimento (Druida). +1 de Espírito por acúmulo. Muitas magias e habilidades do Druida ficam mais fortes com ele. Dura a cena de combate.", automatico: "o Espírito (e a Mana máxima) sobe por acúmulo; as magias leem os acúmulos sozinhas; sai no fim do combate." })
+    }
+  });
+  await naurenGarantirItemNoPack(pack, "condicao-preso-raizes", {
+    name: "Preso/Agarrado (Raízes)", type: "condicao", img: "icons/magic/nature/root-vine-entangled-humanoid.webp",
+    system: {
+      proibeEsquiva: true, negativa: "sim", modificadores: [{ campo: "movimento", valor: "=0" }, { campo: "vantagemAtaque", valor: "desvantagem" }],
+      descricao: naurenMontarDescricao({ regra: "Origem: Raízes da Terra Ancestral (Druida). Preso: não se move nem se esquiva, e ataca com Dificuldade. Se for atingido por fogo, deixa de estar Preso, mas sofre 1 acúmulo de Queimando.", automatico: "Movimento 0, sem Esquiva e ataques com Dificuldade. Ao receber Queimando, as raízes saem e entra 1 acúmulo a mais.", manual: "fogo que não aplica Queimando: remova esta Condição e aplique 1 de Queimando." })
+    }
+  });
   await naurenGarantirItemNoPack(pack, "condicao-infusao-floral", {
     name: "Infusão Floral", type: "condicao", img: "icons/magic/nature/plant-sprout-hand-flower-pink.webp",
     system: {
-      // 0.109.11 (livro: "no início de cada turno, pelos próximos 3 turnos"): todo turno, de qualquer um.
-      duracaoRodadas: 3, duracaoPorTurno: true, duracaoModo: "turnosQualquer", rankMax: 3,
-      efeitosPeriodicos: [{
-        recurso: "cura", formula: "1d4+@poderMagia", aumentaPorAcumulo: false, porTurno: true, quando: "inicioTurnoQualquer",
-        porRank: [{ rank: 1, formula: "1d6+@poderMagia" }, { rank: 2, formula: "1d8+@poderMagia" }, { rank: 3, formula: "1d10+@poderMagia" }]
-      }],
-      descricao: naurenMontarDescricao({ regra: "Origem: Infusão Floral (Druida). Recupera 1d4 + Poder de Magia no início de cada turno (de qualquer um), pelos próximos 3 turnos. Comunhão Natural (Restauradores) melhora o dado: 1d6, 1d8 ou 1d10 nos ranks 1, 2 e 3.", automatico: "a cura sai no início de cada turno (de qualquer um) e a Condição sai depois de 3 turnos; com Comunhão Natural o dado sobe pelo rank, e com Abundância de Vida a cura sai no máximo." })
+      duracaoRodadas: 1, duracaoPorTurno: true, duracaoModo: "turnosQualquer", rankMax: 1, negativa: "nao",
+      efeitosPeriodicos: [{ recurso: "cura", formula: "1d4+@poderMagia", aumentaPorAcumulo: false, porTurno: true, quando: "inicioTurnoQualquer", removerCondicaoApos: true, porRank: [] }],
+      descricao: naurenMontarDescricao({ regra: "Origem: Infusão Floral (Druida). A mesma cura (1d4 + Poder de Magia de quem conjurou) acontece de novo no início do próximo turno.", automatico: "a cura sai no início do próximo turno, de quem for, e a Condição sai." })
     }
   });
   await naurenGarantirItemNoPack(pack, "condicao-jardim-das-flores-silvestres", {
@@ -1152,16 +1212,16 @@ async function naurenSemearCondicoes(pack) {
     name: "Força da Natureza: Fúria", type: "condicao", img: "icons/magic/nature/root-vine-fire-entangled-hand.webp",
     system: {
       duracaoRodadas: 0, grupoExclusivo: "forca-natureza", grupoMaximo: 1,
-      modificadores: [{ campo: "poderAtaque", valor: "@estamina" }],
-      descricao: naurenMontarDescricao({ regra: "Origem: Força da Natureza (Druida), escolha diária. Soma o seu atributo Estamina ao Poder de Ataque, até a próxima escolha.", automatico: "+Estamina no Poder de Ataque; escolher mais do que o rank permite (1 no rank 1, 2 no rank 2, todas no rank 3) tira a mais antiga.", manual: "trocar a escolha no início de cada dia." })
+      modificadores: [{ campo: "poderAtaque", valor: "@inteligencia" }],
+      descricao: naurenMontarDescricao({ regra: "Origem: Força da Natureza (Druida), escolha diária. Soma o seu atributo Inteligência ao Poder de Ataque, até a próxima escolha.", automatico: "+Inteligência no Poder de Ataque; escolher mais do que o rank permite (1 no rank 1, 2 no rank 2, todas no rank 3) tira a mais antiga.", manual: "trocar a escolha no início de cada dia." })
     }
   });
   await naurenGarantirItemNoPack(pack, "condicao-forca-da-natureza-resiliencia", {
     name: "Força da Natureza: Resiliência", type: "condicao", img: "icons/magic/nature/root-vine-thorned-pink.webp",
     system: {
       duracaoRodadas: 0, grupoExclusivo: "forca-natureza", grupoMaximo: 1,
-      modificadores: [{ campo: "defesa", valor: "@estamina" }],
-      descricao: naurenMontarDescricao({ regra: "Origem: Força da Natureza (Druida), escolha diária. Soma o seu atributo Estamina à Defesa, até a próxima escolha.", automatico: "+Estamina na Defesa; escolher mais do que o rank permite (1 no rank 1, 2 no rank 2, todas no rank 3) tira a mais antiga.", manual: "trocar a escolha no início de cada dia." })
+      modificadores: [{ campo: "defesa", valor: "@destino" }],
+      descricao: naurenMontarDescricao({ regra: "Origem: Força da Natureza (Druida), escolha diária. Soma o seu atributo Destino à Defesa, até a próxima escolha.", automatico: "+Destino na Defesa; escolher mais do que o rank permite (1 no rank 1, 2 no rank 2, todas no rank 3) tira a mais antiga.", manual: "trocar a escolha no início de cada dia." })
     }
   });
   await naurenGarantirItemNoPack(pack, "condicao-forma-de-bestiario", {
@@ -2074,6 +2134,8 @@ async function naurenSemearHabilidadesLadino(pack, packCondicoes, packEfeitos) {
     return doc.uuid;
   }
   const uuidEstudado = await buscarCondicaoUuid("condicao-estudado");
+  const uuidIscaDoCaos = await buscarCondicaoUuid("condicao-isca-do-caos");
+  const uuidInvisivelNoCaos = await buscarCondicaoUuid("condicao-invisivel-no-caos");
 
   const efeitoInformacaoVital = await naurenGarantirItemNoPack(packEfeitos, "efeito-ladino-informacao-vital", {
     name: "[Fora de uso] Informação: Pontos de Vida (Análise Paciente)", type: "efeito", img: "icons/magic/life/heart-shadow-red.webp",
@@ -2160,9 +2222,13 @@ async function naurenSemearHabilidadesLadino(pack, packCondicoes, packEfeitos) {
     name: "Invisível no Caos", type: "habilidade", img: "icons/magic/perception/shadow-stealth-eyes-purple.webp",
     system: {
       prioridadeIndicador: "PA",
-      acoes: [{ nome: "Invisível no Caos", custoEstamina: 1, alcance: "9m", usaUsos: true, usosAtual: 1, usosMax: 1, usosReset: "cena", modoAlvo: "selecionado", modoAlvoTravado: true, lembreteNoCard: "a Ameaça de @alvo dobra (o Mestre ajusta, a Ameaça não tem número na ficha)",
-        usosMaxPorNivel: [{ nivel: 4, valor: 1 }, { nivel: 9, valor: 2 }, { nivel: 14, valor: 3 }, { nivel: 18, valor: 4 }] }],
-      descricao: naurenMontarDescricao({ regra: "No seu turno, dobra os pontos de Ameaça de um aliado dentro do alcance (9m). 1 uso por cena no nível 4 (2 no 9, 3 no 14, 4 no 18).", automatico: "Ação com alcance e usos por nível; com Manipular a Verdade, puxa os inimigos estudados e deixa de gerar Prioridade.", manual: "a Ameaça é controlada pelo Mestre (não tem número na ficha): dobre a do aliado escolhido." })
+      acoes: [{ nome: "Invisível no Caos", custoEstamina: 2, alcance: "9m", usaUsos: true, usosAtual: 1, usosMax: 1, usosReset: "cena", modoAlvo: "selecionado", modoAlvoTravado: true, alvoSoAliadosMenosEu: true,
+        usosMaxPorNivel: [{ nivel: 4, valor: 1 }, { nivel: 9, valor: 2 }, { nivel: 14, valor: 3 }, { nivel: 18, valor: 4 }],
+        usaEscolhaDeRecurso: true, escolhaDeRecursoTipo: "recursoCustom:espiritoardiloso", escolhaDeRecursoMinimo: 1,
+        custosRecursoProprio: [{ recurso: "recursoCustom:espiritoardiloso", quantidade: "@quantidadeEscolhida", ativo: true, quantidadePorRank: [], condicaoParaAtivar: "" }],
+        condicoesAplicadas: [{ uuid: uuidIscaDoCaos, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false }],
+        efeitosEmMim: [{ nome: "Invisível no Caos", tipo: "condicao", uuid: uuidInvisivelNoCaos, acumulos: "@quantidadeEscolhida", ligarAoAlvo: true }] }],
+      descricao: naurenMontarDescricao({ regra: "Habilidade Ativa (P/A). Alcance 9 m. Custo: 2 PdE + X Espírito Ardiloso. Duração: 1 rodada. Escolha um aliado: enquanto ele estiver vivo, ataques contra ele têm Facilidade, e ataques, habilidades e magias que tenham só você como alvo custam X PdE a mais. Efeitos com vários alvos não mudam. 1 uso por cena no nível 4 (2 no 9, 3 no 14, 4 no 18).", automatico: "pergunta quantos pontos gastar; o aliado recebe \"Isca do Caos\" e você \"Invisível no Caos\" (o custo a mais aparece na janela de quem te mira). Se o aliado cair, o seu efeito acaba.", manual: "" })
     }
   });
 
@@ -2176,13 +2242,13 @@ async function naurenSemearHabilidadesLadino(pack, packCondicoes, packEfeitos) {
   });
 
   // Livro 0.8 - Espírito Ardiloso (nível 1): a reserva é declarada pela Classe (como o Espírito da Batalha);
-  // gastar 1 ponto depois de ACERTAR um ataque causa Caído, Cego ou Sangramento no alvo atingido.
+  // gastar 1 ponto depois de ACERTAR um ataque causa Caído ou Cego no alvo atingido (livro 1.0: Sangramento saiu).
   const espiritoArdiloso = await naurenGarantirHabilidadeDeClasse(pack, "habilidade-ladino-espirito-ardiloso", {
     name: "Espírito Ardiloso", type: "habilidade", img: "icons/magic/perception/shadow-stealth-eyes-purple.webp",
     system: {
       // A reserva também é declarada aqui: fichas antigas mantêm a lista de recursos da Classe na ressincronização.
       recursosDeclarados: [{ id: "espiritoardiloso", nome: "Espírito Ardiloso", maxFormula: "@espirito", icone: "fa-mask", cor1: "#2a2440", cor2: "#8e6bd8", nasceCheio: true }],
-      descricao: naurenMontarDescricao({ regra: "Passiva, nível 1. Todo o seu meta atributo de Espírito é convertido em Espírito Ardiloso. Você possui uma quantidade de pontos de Espírito Ardiloso igual ao seu meta atributo de Espírito e recupera todos eles após meditar por 1 hora. Durante uma cena de combate, você pode gastar 1 ponto de Espírito Ardiloso para causar uma das seguintes condições a um alvo que foi atingido por um ataque seu: Caído, Cego ou Sangramento.", automatico: "a barra \"Espírito Ardiloso\" (máximo = Espírito) aparece na ficha; em combate, ao acertar um ataque com pontos na barra, aparece \"Gastar 1 Espírito Ardiloso?\" com Caído, Cego ou Sangramento para o alvo atingido (linha no card). Com Falsificar Seu Destino, a reserva pode pagar Mana, Espírito da Batalha ou Energia das habilidades falsificadas.", manual: "Recuperar após meditar 1 hora: ajuste a barra (ou use o descanso)." })
+      descricao: naurenMontarDescricao({ regra: "Passiva, nível 1. Todo o seu meta atributo de Espírito é convertido em Espírito Ardiloso. Você possui uma quantidade de pontos de Espírito Ardiloso igual ao seu meta atributo de Espírito e recupera todos eles após meditar por 1 hora. Durante uma cena de combate, você pode gastar 1 ponto de Espírito Ardiloso para causar uma das seguintes condições a um alvo que foi atingido por um ataque seu: Caído ou Cego.", automatico: "a barra \"Espírito Ardiloso\" (máximo = Espírito) aparece na ficha; em combate, ao acertar um ataque com pontos na barra, aparece \"Gastar 1 Espírito Ardiloso?\" com Caído ou Cego para o alvo atingido (linha no card). Com Falsificar Seu Destino, a reserva pode pagar Mana, Espírito da Batalha ou Energia das habilidades falsificadas.", manual: "Recuperar após meditar 1 hora: ajuste a barra (ou use o descanso)." })
     }
   });
 
@@ -2292,7 +2358,7 @@ async function naurenSemearHabilidadesMistico(pack, packCondicoes) {
         nome: "Canalizar o Espírito", custoEstamina: 1, usaUsos: true, usosAtual: 1, usosMax: 1, usosReset: "turno",
         modoAlvo: "nenhum", usaPerguntaAtaqueNoTurno: true,
         gastosRecurso: [{
-          recurso: "recursoCustom:energia", quantidade: "-(1+min(1,max(0,@nivel-3))+min(1,max(0,@nivel-8))+min(1,max(0,@nivel-15))+@atacouNesteTurno)", ativo: true, soSeAcertar: false,
+          recurso: "recursoCustom:energia", quantidade: "-(1+min(1,max(0,@nivel-3))+min(1,max(0,@nivel-8))+min(1,max(0,@nivel-15))+min(1,@meu_pintura_azul)+@atacouNesteTurno)", ativo: true, soSeAcertar: false,
           quantidadePorRank: [] // a Energia escala com o NÍVEL (1 / 2 no 4 / 3 no 9 / 4 no 16), não com o rank
         }]
       }],
@@ -3861,11 +3927,11 @@ async function naurenSemearHabilidadesDruida(pack, packCondicoes) {
     const doc = await packCondicoes.getDocument(entrada._id);
     return doc.uuid;
   }
-  const uuidPreso = await buscarCondicaoUuid("condicao-preso");
   const uuidEnvenenamento = await buscarCondicaoUuid("condicao-envenenamento");
-  const uuidEsporos = await buscarCondicaoUuid("condicao-esporos-venenosos");
+  const uuidCrescimento = await buscarCondicaoUuid("condicao-crescimento");
+  const uuidPresoRaizes = await buscarCondicaoUuid("condicao-preso-raizes");
+  const uuidAlvejadoD = await buscarCondicaoUuid("condicao-alvejado");
   const uuidInfusaoFloral = await buscarCondicaoUuid("condicao-infusao-floral");
-  const uuidJardim = await buscarCondicaoUuid("condicao-jardim-das-flores-silvestres");
   const uuidSabedoria = await buscarCondicaoUuid("condicao-forca-da-natureza-sabedoria");
   const uuidFuria = await buscarCondicaoUuid("condicao-forca-da-natureza-furia");
   const uuidResiliencia = await buscarCondicaoUuid("condicao-forca-da-natureza-resiliencia");
@@ -3874,7 +3940,8 @@ async function naurenSemearHabilidadesDruida(pack, packCondicoes) {
   const crescimento = await naurenGarantirHabilidadeDeClasse(pack, "habilidade-druida-crescimento", {
     name: "Crescimento", type: "habilidade", img: "icons/magic/nature/plant-sprout-hand-blue.webp",
     system: {
-      descricao: naurenMontarDescricao({ regra: "Suas magias podem ser melhoradas através de Crescimento: cada magia com essa opção diz quanto de Mana extra rende quanto de efeito extra (ex.: +2 Mana = +1d8 de dano). Só pode usar Crescimento uma vez por magia, por conjuração.", automatico: "ao conjurar uma magia com Crescimento, a janela deixa escolher 0 ou 1 nível (2 com a Forma Arauto Lunar), cobra a Mana extra e aplica o efeito extra da magia.", manual: "" })
+      usaGatilhos: true, gatilhos: [{ evento: "inicioRodada", recurso: `condicaoEmMim:${uuidCrescimento}`, quantidade: "1", condicaoFormula: "@rodadaCombate>=2" }],
+      descricao: naurenMontarDescricao({ regra: "Passiva (E/C). Duração: 1 cena de combate. No início de cada rodada, a partir da segunda rodada de combate, você recebe 1 acúmulo de Crescimento. Cada acúmulo aumenta seu Espírito em 1. Algumas magias e habilidades também geram acúmulos.", automatico: "o acúmulo entra sozinho no início de cada rodada, da 2ª em diante; o Espírito sobe junto; sai no fim do combate.", manual: "" })
     }
   });
 
@@ -3883,82 +3950,52 @@ async function naurenSemearHabilidadesDruida(pack, packCondicoes) {
     system: {
       prioridadeIndicador: "PI",
       acoes: [{
-        nome: "Florescer de Espinhos", custoEstamina: 2, custoMana: 2, alcance: "9m", ehAtaque: true, atributoAtaque: "poderMagia",
-        modoAlvo: "selecionado", modoAlvoTravado: true,
-        usaCrescimento: true, crescimentoCustoPorNivel: "2",
-        usaCondicoesAlvoMultiplas: true, condicoesAlvoMultiplas: [uuidPreso, uuidEnvenenamento, uuidEsporos], logicaCondicoesAlvo: "ou",
-        danos: [{ formula: "2d8+@poderMagia+(@crescimento)d8+(@alvoTemCondicao*2)", aplicarNoAlvo: true }]
+        nome: "Florescer de Espinhos", custoEstamina: 1, custoMana: 2, alcance: "9m", ehAtaque: true, atributoAtaque: "poderMagia", modoAlvo: "selecionado", modoAlvoTravado: true,
+        danos: [{ formula: "1d8+@poderMagia+@meu_crescimento", aplicarNoAlvo: true }],
+        condicoesAplicadas: [{ uuid: uuidAlvejadoD, acumulos: 1, ativo: true, soSeAcertar: true, perguntarParaEvitar: false, condicaoParaAtivar: "@meu_crescimento" }]
       }],
-      descricao: naurenMontarDescricao({ regra: "Cipós cobertos de espinhos venenosos brotam das suas mãos. Ataque mágico: 2d8 + Poder de Magia. Se o alvo já estiver Enraizado (Preso) ou Envenenado, +2 de dano. Crescimento: +2 Mana, +1d8 de dano. Subclasse (Crescimento) — Raízes Afiadas: +2 de dano por rodada de combate a partir da 2ª, sem teto.", automatico: "ataque mágico 2d8 + Poder de Magia; +2 de dano se o alvo estiver Preso, Envenenado ou com Esporos (o card mostra); Crescimento: o popup pergunta quantos níveis investir (+2 Mana cada) e soma 1d8 por nível; com Raízes Afiadas o bônus da rodada entra sozinho.", manual: "" })
+      descricao: naurenMontarDescricao({ regra: "Magia (P/I). Alcance: 9 m. Custo: 1 PdE + 2 Mana. Cipós cobertos de flores venenosas lançam espinhos em alta velocidade: ataque com 1d20 + PdM; em um acerto, 1d8 + PdM + 1 para cada acúmulo de Crescimento. Com pelo menos 1 acúmulo de Crescimento, o alvo sofre 1 acúmulo de Alvejado.", automatico: "o ataque, o dano com o Crescimento e o Alvejado.", manual: "" })
     }
   });
 
   const comungar = await naurenGarantirHabilidadeDeClasse(pack, "habilidade-druida-comungar", {
     name: "Comungar", type: "habilidade", img: "icons/magic/nature/leaf-drip-light-green.webp",
     system: {
-      prioridadeIndicador: "NP",
-      rankMax: 1,
-      // Usos no nível do ITEM (não de uma Ação específica) - as duas
-      // Ações abaixo ("Vida"/"Mana") são a MESMA Habilidade com 1
-      // uso/dia no manual, compartilhado entre elas, não duas Ações
-      // com 1 uso cada.
-      usaUsos: true, usosAtual: 1, usosMax: 1, usosReset: "dia",
-      usosMaxPorNivel: [{ nivel: 2, valor: 1 }, { nivel: 6, valor: 2 }, { nivel: 10, valor: 3 }, { nivel: 17, valor: 4 }, { nivel: 19, valor: 5 }],
-      acoes: [
-        {
-          nome: "Comungar — Vida", custoEstamina: 2, alcance: "3m",
-          usaTemplate: true, templateTipo: "circle", templateTamanho: 3, modoAlvo: "area", modoAlvoTravado: true, areaDisposicao: "aliados",
-          usaUsos: true,
-          usaCustoPorNivel: true, custoEstaminaPorNivel: [{ nivel: 9, valor: 0 }],
-          curas: [{ formula: "1d6", aplicarNoAlvo: true }]
-        },
-        {
-          nome: "Comungar — Mana", custoEstamina: 2, alcance: "3m",
-          usaTemplate: true, templateTipo: "circle", templateTamanho: 3, modoAlvo: "area", modoAlvoTravado: true, areaDisposicao: "aliados",
-          usaUsos: true,
-          usaCustoPorNivel: true, custoEstaminaPorNivel: [{ nivel: 9, valor: 0 }],
-          gastosRecurso: [{ recurso: "mana", quantidade: "-1d6", ativo: true, soSeAcertar: false }]
-        }
-      ],
-      descricao: naurenMontarDescricao({ regra: "Uma onda de energia verde se expande num raio de 3m ao seu redor. Todos os aliados na área recuperam 1d6 PV OU 1d6 Mana, à escolha (use a Ação correspondente). 1 uso por dia no nível 2, subindo pra 5 usos no nível 19 (2 no nível 6, 3 no 10, 4 no 17) No nível 9, Comungar deixa de custar Estamina. Subclasse (Restauradores) — Transbordar: se investido, \"Comungar — Mana\" restaura 1d6+1 (rank 1), 1d6+2 (rank 2) ou 1d6+3 (rank 3) em vez de 1d6.", automatico: "área de 3m em você: \"Comungar — Vida\" cura 1d6 e \"Comungar — Mana\" restaura 1d6 de Mana em cada aliado na área; os usos por dia sobem com o nível e valem para as duas Ações juntas; a partir do nível 9 não custa Estamina.", manual: "" })
+      prioridadeIndicador: "NP", rankMax: 1,
+      usaUsos: true, usosAtual: 1, usosMax: 1, usosReset: "cena",
+      usosMaxPorNivel: [{ nivel: 7, valor: 2 }, { nivel: 10, valor: 3 }, { nivel: 17, valor: 4 }, { nivel: 19, valor: 5 }],
+      acoes: [{
+        nome: "Comungar", custoEstamina: 2, alcance: "3m", usaTemplate: true, templateTipo: "circle", templateTamanho: 3, modoAlvo: "area", modoAlvoTravado: true, areaDisposicao: "aliados",
+        usaUsos: true, usaCustoPorNivel: false, custoEstaminaPorNivel: [],
+        curas: [{ formula: "1d6+@meu_crescimento", aplicarNoAlvo: true }],
+        gastosRecurso: [{ recurso: "poolEspirito", quantidade: "-(1d6+@meu_crescimento)", ativo: true, soSeAcertar: false }]
+      }],
+      descricao: naurenMontarDescricao({ regra: "Habilidade Ativa (N/P). Alcance: pessoal, raio de 3 m. Custo: 2 PdE. 1 vez por cena; +1 uso nos níveis 7, 10, 17 e 19 (5 usos no total). Todos os aliados na área recuperam 1d6 de Vida e 1d6 de Mana (ou a conversão da classe), +1 para cada acúmulo de Crescimento. No nível 9, Comungar é aprimorado (o livro 1.1 ainda não traz o texto).", automatico: "a Vida e a Mana entram em cada aliado na área; quem tem outra barra ligada ao Espírito (Energia, Espírito Ardiloso...) recebe nela; os usos sobem com o nível.", manual: "" })
     }
   });
 
   const infusaoFloral = await naurenGarantirHabilidadeDeClasse(pack, "habilidade-druida-infusao-floral", {
     name: "Infusão Floral", type: "magia", img: "icons/magic/nature/root-vine-spiral-thorns-teal.webp",
     system: {
-      prioridadeIndicador: "PA",
-      // rankMax 3 porque "Comunhão Natural" (Subclasse Restauradores) sobe
-      // esta Habilidade até rank 3 - o rank é copiado pra dentro da
-      // Condição aplicada (copiarRankDoItem), que tem as tabelas "Por Rank"
-      // do dado de cura. Sem este rankMax, a ficha mostraria "3 / 1".
-      rankMax: 3,
+      prioridadeIndicador: "PA", rankMax: 1,
       acoes: [{
-        marcadaComoCura: true,
-        nome: "Infusão Floral", custoEstamina: 1, custoMana: 2, alcance: "6m", modoAlvo: "selecionado", modoAlvoTravado: true,
-        usaCrescimento: true, crescimentoCustoPorNivel: "2",
-        condicoesAplicadas: [{ uuid: uuidInfusaoFloral, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false, copiarRankDoItem: true, duracaoExtraPorCrescimento: "3*@crescimento" }]
+        nome: "Infusão Floral", marcadaComoCura: true, custoEstamina: 2, custoMana: 2, alcance: "6m", modoAlvo: "selecionado", modoAlvoTravado: true, numeroAlvos: 1,
+        curas: [{ formula: "1d4+@poderMagia", aplicarNoAlvo: true }],
+        condicoesAplicadas: [{ uuid: uuidInfusaoFloral, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false, condicaoParaAtivar: "@meu_crescimento" }]
       }],
-      descricao: naurenMontarDescricao({ regra: "Pétalas místicas se dissolvem sobre o corpo do aliado, criando um perfume curativo que age lentamente. Aplica a Condição \"Infusão Floral\" (cura 1d4+Poder de Magia no início de cada turno, de qualquer um, pelos próximos 3 turnos. Crescimento: +2 Mana, a duração aumenta em 3 turnos por nível investido. Subclasse (Restauradores) — Comunhão Natural: se investido, o dado de cura sobe pra 1d6/1d8/1d10 automaticamente (rank desta Habilidade é copiado pra dentro da Condição aplicada).", automatico: "aplica a Condição \"Infusão Floral\" (cura no início de cada turno, de qualquer um, por 3 turnos); Crescimento: +3 turnos por nível (+2 Mana cada).", manual: "" })
+      descricao: naurenMontarDescricao({ regra: "Magia (P/A). Alcance: 6 m. Custo: 2 PdE + 2 Mana. Pétalas místicas se dissolvem sobre o corpo do aliado: ele recupera imediatamente 1d4 + PdM de Vida. Com pelo menos 1 acúmulo de Crescimento, o mesmo efeito é aplicado de novo no início do próximo turno, no mesmo alvo.", automatico: "a cura na hora e, com Crescimento, a Condição \"Infusão Floral\" que cura de novo no início do próximo turno.", manual: "" })
     }
   });
 
   const raizesDaTerraAncestral = await naurenGarantirHabilidadeDeClasse(pack, "habilidade-druida-raizes-da-terra-ancestral", {
     name: "Raízes da Terra Ancestral", type: "magia", img: "icons/magic/earth/projectile-stone-bullet-pink.webp",
     system: {
-      prioridadeIndicador: "PI",
-      // rankMax 2 porque "Restaurar o Verde" (Subclasse Restauradores)
-      // sobe esta Habilidade até rank 2, o que ativa a tabela
-      // "numeroAlvosPorRank" abaixo (1 alvo -> 2 alvos no rank 1 -> 3
-      // alvos no rank 2).
-      rankMax: 2,
+      prioridadeIndicador: "PI", rankMax: 1,
       acoes: [{
-        nome: "Raízes da Terra Ancestral", custoEstamina: 2, custoMana: 2, alcance: "8m", modoAlvo: "selecionado", modoAlvoTravado: true,
-        numeroAlvos: 1, numeroAlvosPorRank: [{ rank: 1, quantidade: 2 }, { rank: 2, quantidade: 3 }],
-        usaCrescimento: true, crescimentoCustoPorNivel: "2",
-        condicoesAplicadas: [{ uuid: uuidPreso, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false, custoParaRemoverRecurso: "estamina", custoParaRemoverQuantidade: "1+@crescimento" }]
+        nome: "Raízes da Terra Ancestral", custoEstamina: 1, custoMana: 2, alcance: "8m", modoAlvo: "selecionado", modoAlvoTravado: true, numeroAlvos: 1, numeroAlvosPorRank: [],
+        condicoesAplicadas: [{ uuid: uuidPresoRaizes, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false }]
       }],
-      descricao: naurenMontarDescricao({ regra: "O solo se abre e raízes cobertas de musgo sobem como serpentes vivas, envolvendo as pernas do inimigo: o alvo fica Preso. Caso seja atingido por fogo, perde a condição Preso, mas sofre 1 acúmulo de Queimando. Crescimento: ao gastar +2 de Mana, as raízes ficam mais fortes, aumentando em 1 o custo de Estamina para sair do Preso causado por esta magia.", automatico: "Preso no alvo (sair custa Estamina, com Crescimento +1); número de alvos por rank.", manual: "se o alvo for atingido por fogo: remover o Preso e aplicar 1 acúmulo de Queimando (o sistema ainda não distingue dano de fogo)." })
+      descricao: naurenMontarDescricao({ regra: "Magia (P/I). Alcance: 8 m. Custo: 1 PdE + 2 Mana. Raízes cobertas de musgo envolvem as pernas do inimigo: ele fica Preso. Caso seja atingido por fogo, deixa de estar Preso, mas sofre 1 acúmulo de Queimando.", automatico: "Preso no alvo; ao receber Queimando, as raízes saem e entra 1 acúmulo a mais.", manual: "" })
     }
   });
 
@@ -3967,18 +4004,14 @@ async function naurenSemearHabilidadesDruida(pack, packCondicoes) {
     system: {
       prioridadeIndicador: "NP",
       acoes: [{
-        nome: "Jardim das Flores Silvestres", custoEstamina: 2, custoMana: 3, alcance: "6m",
-        usaTemplate: true, templateTipo: "circle", templateTamanho: 3, modoAlvo: "nenhum",
-        usaCrescimento: true, crescimentoCustoPorNivel: "2",
-        usaTemplatePersistente: true, templatePersistenteDuracaoRodadas: "0",
-        templatePersistenteEventoPeriodico: "inicioRodada", templatePersistenteAplicarAoCriar: true, templatePersistenteDisposicao: "aliados",
-        templatePersistenteCondicaoUuid: uuidJardim, templatePersistenteCondicaoAcumulos: "1",
-        templatePersistenteModificadorExtraPorCrescimento: "1*@crescimento",
-        templatePersistenteSustentadoRecurso: "mana", templatePersistenteSustentadoQuantidade: "2",
-        templatePersistenteSustentarPorRodada: true,
-        templatePersistenteRegeneraRecurso: "mana", templatePersistenteRegeneraQuantidade: "1"
+        nome: "Jardim das Flores Silvestres", custoEstamina: 4, custoMana: 6, alcance: "6m", usaTemplate: true, templateTipo: "circle", templateTamanho: 2, modoAlvo: "nenhum",
+        usaTemplatePersistente: true, templatePersistenteDuracaoRodadas: "0", templatePersistenteLimiteSimultaneas: "1",
+        templatePersistenteEventoPeriodico: "inicioTurno", templatePersistenteEfeitoPessoal: true, templatePersistenteDisposicao: "aliados", templatePersistenteAplicarAoCriar: false,
+        templatePersistenteEfeito: "restauraEstamina", templatePersistenteQuantidade: "1+min(1,@meu_crescimento)",
+        templatePersistenteEfeitosExtras: [{ efeito: "restauraEspirito", quantidade: "1+min(1,@meu_crescimento)" }],
+        templatePersistenteSustentadoRecurso: "mana", templatePersistenteSustentadoQuantidade: "2", templatePersistenteSustentarPorRodada: true
       }],
-      descricao: naurenMontarDescricao({ regra: "Convoca um campo de flores que desabrocha sob os pés dos aliados. Você e aliados JÁ dentro da área recebem \"Jardim das Flores Silvestres\" (+2 Defesa) no instante em que a magia é lançada. No início de cada rodada, você pode gastar 2 de Mana para sustentar. Você também recupera 1 de Mana automaticamente no início do SEU turno. Crescimento: +2 Mana, +1 de Defesa adicional por nível investido. Subclasse (Restauradores) — Topiário: se investido, o raio da área sobe de 3m pra 4m (rank 1), 5m (rank 2) ou 6m (rank 3). Subclasse (Andarilhos das Peles) — Fortificar as Bênçãos: se investido, a duração aumenta em 1 rodada por rank.", automatico: "área de 3m: você e aliados já dentro recebem +2 de Defesa na hora; no início de cada rodada o sistema pergunta se você sustenta (2 Mana) e renova para quem estiver dentro; recusar (ou faltar Mana) apaga a área; você recupera 1 de Mana no início do seu turno; Crescimento: +1 de Defesa por nível.", manual: "" })
+      descricao: naurenMontarDescricao({ regra: "Magia (N/P). Alcance: 6 m, raio de 2 m. Custo: 4 PdE + 6 Mana. Duração: 1 rodada; sustentação: 2 de Mana por rodada. Você e seus aliados dentro da área restauram 1 de Estamina e 1 ponto de Espírito (Mana ou a conversão da classe) no início de seus turnos. Com pelo menos 1 acúmulo de Crescimento, recebem 1 ponto adicional de cada.", automatico: "quem começa o turno dentro recebe os pontos; no início de cada rodada aparece a pergunta de sustentar; colocar outro Jardim troca o anterior.", manual: "" })
     }
   });
 
@@ -3992,7 +4025,7 @@ async function naurenSemearHabilidadesDruida(pack, packCondicoes) {
         { nome: "Força da Natureza — Resiliência", condicaoEmMimUuid: uuidResiliencia, condicaoEmMimAcumulos: "1", modoAlvo: "nenhum" }
       ],
       limitesDeGrupo: [{ grupo: "forca-natureza", maximo: 1, maximoIgualAoRank: true }],
-      descricao: naurenMontarDescricao({ regra: "Passiva - escolha diária. Ao iniciar o dia, escolha Fúria, Resiliência ou Sabedoria (use a Ação correspondente, sem custo) - cada uma soma seu atributo de Estamina ao meta atributo indicado. A partir do rank 2 (nível 12), pode ter 1 efeito adicional simultâneo - no rank 3 (nível 18), todos simultâneos - use mais de uma Ação nesse caso.", automatico: "cada Ação aplica a Condição da escolha (+Estamina no meta atributo, sem custo); com mais escolhas do que o rank permite (1/2/3), a mais antiga sai sozinha e o card avisa.", manual: "trocar a escolha só ao iniciar o dia." })
+      descricao: naurenMontarDescricao({ regra: "Passiva - escolha diária. Ao iniciar o dia, escolha Fúria, Resiliência ou Sabedoria (use a Ação correspondente, sem custo) - Sabedoria soma a sua Estamina ao Espírito, Fúria soma a sua Inteligência ao Poder de Ataque e Resiliência soma o seu Destino à Defesa. A partir do rank 2 (nível 12), pode ter 1 efeito adicional simultâneo - no rank 3 (nível 18), todos simultâneos - use mais de uma Ação nesse caso.", automatico: "cada Ação aplica a Condição da escolha (sem custo); com mais escolhas do que o rank permite (1/2/3), a mais antiga sai sozinha e o card avisa.", manual: "trocar a escolha só ao iniciar o dia." })
     }
   });
 
@@ -4001,15 +4034,12 @@ async function naurenSemearHabilidadesDruida(pack, packCondicoes) {
     system: {
       prioridadeIndicador: "PI",
       acoes: [{
-        nome: "Névoa de Esporos", custoEstamina: 3, custoMana: 3, alcance: "12m",
-        usaTemplate: true, templateTipo: "circle", templateTamanho: 3, modoAlvo: "nenhum",
-        usaCrescimento: true, crescimentoCustoPorNivel: "2", templateTamanhoExtraPorCrescimento: "3*@crescimento",
-        usaTemplatePersistente: true, templatePersistenteDuracaoRodadas: "2",
-        templatePersistenteEventoPeriodico: "inicioTurno", templatePersistenteDisposicao: "inimigos",
-        templatePersistenteCondicaoUuid: uuidEsporos, templatePersistenteCondicaoAcumulos: "1",
-        templatePersistenteOverrideFormulaCondicao: "1d4"
+        nome: "Névoa de Esporos", custoEstamina: 3, custoMana: 3, alcance: "12m", usaTemplate: true, templateTipo: "circle", templateTamanho: 3, modoAlvo: "nenhum",
+        usaTemplatePersistente: true, templatePersistenteDuracaoRodadas: "0", templatePersistenteEventoPeriodico: "inicioTurno", templatePersistenteDisposicao: "inimigos",
+        templatePersistenteCondicaoUuid: uuidEnvenenamento, templatePersistenteCondicaoAcumulos: "1", templatePersistenteOverrideFormulaCondicao: "",
+        templatePersistenteSustentadoRecurso: "mana", templatePersistenteSustentadoQuantidade: "2", templatePersistenteSustentarPorRodada: true
       }],
-      descricao: naurenMontarDescricao({ regra: "Libera uma nuvem de esporos verdes com aroma adocicado, mas mortal. No início de cada turno enquanto a névoa durar, todos os inimigos que estiverem dentro recebem 1 acúmulo de \"Esporos Venenosos\" (um Envenenamento que acumula), que causa 1d4 de dano por acúmulo. Crescimento: +2 Mana, o raio da nuvem aumenta em 3m por nível.", automatico: "a névoa dura 2 rodadas e some sozinha. No início de cada turno, os inimigos dentro ganham 1 acúmulo de Esporos Venenosos e sofrem 1d4 por acúmulo. Crescimento (1 vez): +2 Mana e +3m de raio, escolhido antes de colocar a área.", manual: "" })
+      descricao: naurenMontarDescricao({ regra: "Magia, Ação Anunciada (P/I). Alcance: 12 m, raio de 3 m. Custo: 3 PdE + 3 Mana. Duração: 1 rodada; sustentação: 2 de Mana por rodada. No início de cada turno, todos os inimigos na área recebem 1 acúmulo de Envenenado.", automatico: "o acúmulo entra no início de cada turno em cada inimigo dentro; no início de cada rodada aparece a pergunta de sustentar.", manual: "" })
     }
   });
 
@@ -4022,39 +4052,30 @@ async function naurenSemearHabilidadesDruida(pack, packCondicoes) {
     }
   });
   await naurenGarantirItemNoPack(packCondicoes, "condicao-druidismo-chuva", {
-    name: "Druidismo: Chuva", type: "condicao", img: "icons/magic/nature/leaf-hand-green.webp",
+    name: "Druidismo: Abundância", type: "condicao", img: "icons/magic/nature/leaf-hand-green.webp",
     system: {
       acumulativel: true, acumulosMax: 99,
       modificadores: [{ campo: "vida", valor: "3" }],
-      descricao: naurenMontarDescricao({ regra: "Origem: Druidismo (Druida). +3 Pontos de Vida adicionais, por acúmulo. Permanente.", automatico: "+3 de Vida máxima por acúmulo (e +3 de Vida atual ao receber).", manual: "" })
+      descricao: naurenMontarDescricao({ regra: "Origem: Druidismo (Druida). +3 Pontos de Vida máximos, por acúmulo. Permanente.", automatico: "+3 de Vida máxima por acúmulo.", manual: "" })
     }
   });
 
   const druidismo = await naurenGarantirHabilidadeDeClasse(pack, "habilidade-druida-druidismo", {
     name: "Druidismo", type: "habilidade", img: "icons/magic/nature/leaf-glow-maple-teal.webp",
     system: {
-      descricao: naurenMontarDescricao({ regra: "<p><b>Passiva, a partir do nível 13.</b> Estar ao seu lado é estar vinculado à vida da natureza. Quando um personagem do seu grupo (incluindo você) sobe de nível, ele escolhe: <b>Lagoa</b> (+1 ponto para distribuir nas Subclasses), <b>Cachoeira</b> (pode mudar 2 pontos de Subclasse já investidos) ou <b>Chuva</b> (+3 Pontos de Vida adicionais). Só se aplica 1 vez por nível, não importa quantos Druidas com esta Habilidade estejam no grupo.</p><p>Em níveis mais altos, ao alcançar o <b>nível 17</b>, você pode escolher um efeito adicional para esta habilidade.</p>", automatico: "ao subir de nível, o dono do personagem recebe a escolha; Lagoa e Chuva viram Condições permanentes (Druidismo: Lagoa / Chuva) que somam por acúmulo; 1 vez por nível. Com o Druida no nível 17 ou mais, aparece a escolha do efeito adicional (diferente do 1º).", manual: "Cachoeira: remanejar os 2 pontos de Subclasse (resetar e reinvestir, com o Mestre)." })
+      descricao: naurenMontarDescricao({ regra: "<p><b>Passiva, a partir do nível 13.</b> Quando um personagem do seu grupo (incluindo você) sobe de nível, ele escolhe: <b>Lagoa</b> (+1 ponto para distribuir nas Subclasses), <b>Cachoeira</b> (pode mudar até 3 pontos de Subclasse de lugar) ou <b>Abundância</b> (+3 de Vida máxima; na primeira vez, também + o nível atual). Só se aplica 1 vez por nível, não importa quantos Druidas existam no grupo.</p><p>Ao alcançar o <b>nível 17</b>, cada nível dá a escolha de um efeito adicional.</p>", automatico: "ao subir de nível, o dono do personagem recebe a escolha; Lagoa e Abundância viram Efeitos permanentes que somam. Com o Druida no nível 17 ou mais, aparece a escolha do efeito adicional (diferente do 1º).", manual: "Cachoeira: remanejar os 3 pontos de Subclasse (resetar e reinvestir, com o Mestre)." })
     }
   });
 
   const sabedoriaDasCopas = await naurenGarantirHabilidadeDeClasse(pack, "habilidade-druida-sabedoria-das-copas", {
-    name: "Sabedoria das Copas", type: "magia", img: "icons/magic/nature/tree-roots-glow-yellow.webp",
+    name: "Sabedoria das Copas", type: "habilidade", img: "icons/magic/nature/tree-roots-glow-yellow.webp",
     system: {
-      prioridadeIndicador: "PA",
-      acoes: [
-        {
-          // De uma vez: o jogador escolhe quanto (1 ou 2; +2 por Crescimento).
-          nome: "Sabedoria das Copas — Mana em Estamina", custoEstamina: 2, custoMana: 2, alcance: "pessoal", modoAlvo: "nenhum",
-          usaCrescimento: true, crescimentoCustoPorNivel: "2",
-          usaConverterRecurso: true, converterDe: "mana", converterPara: "estamina", converterModo: "escolher", converterMaximo: "2+2*@crescimento"
-        },
-        {
-          nome: "Sabedoria das Copas — Estamina em Mana", custoEstamina: 2, custoMana: 2, alcance: "pessoal", modoAlvo: "nenhum",
-          usaCrescimento: true, crescimentoCustoPorNivel: "2",
-          usaConverterRecurso: true, converterDe: "estamina", converterPara: "mana", converterModo: "escolher", converterMaximo: "2+2*@crescimento"
-        }
-      ],
-      descricao: naurenMontarDescricao({ regra: "Sua mente se conecta à memória das árvores mais antigas. Transforma de uma vez 1 ou 2 pontos de Mana em Estamina, ou de Estamina em Mana (escolha a Ação certa). Crescimento: +2 Mana, o máximo transformável aumenta em 2.", automatico: "depois de pagar o custo, aparece a escolha de quanto transformar (até 2, +2 por Crescimento, e nunca além do espaço livre na barra de destino); o card mostra o que saiu e o que entrou.", manual: "" })
+      prioridadeIndicador: "PA", usaUsos: true, usosAtual: 1, usosMax: 1, usosReset: "turno",
+      acoes: [2, 1].map(n => ({ nome: `Sabedoria das Copas (${n} de Crescimento)`, custoEstamina: 1, custoMana: 0, alcance: "pessoal", modoAlvo: "nenhum", usaUsos: true,
+        exigeCondicaoEmMimNome: "Crescimento", exigeCondicaoEmMimMinimo: n, consumirAcumulosExigidos: n,
+        exigeFormula: "min(1,@mana)*min(1,@estaminaCombate)==0", exigeFormulaTexto: "só com 0 de Mana ou 0 de Estamina",
+        efeitosEmMim: [{ tipo: "recurso", recurso: "mana", formula: String(n), nome: "Mana" }, { tipo: "recurso", recurso: "estaminaCombate", formula: String(n), nome: "Estamina" }] })),
+      descricao: naurenMontarDescricao({ regra: "Habilidade Especial (P/A). Custo: 1 PdE. 1 vez por turno. Você converte até 2 acúmulos de Crescimento em 2 pontos de Mana e de Estamina. Só pode fazer isso com 0 de Mana ou 0 de Estamina.", automatico: "duas Ações (2 ou 1 acúmulo): gasta o Crescimento e devolve a mesma quantidade de Mana e de Estamina; com as duas barras acima de 0, avisa e não gasta nada.", manual: "" })
     }
   });
 
@@ -4069,20 +4090,18 @@ async function naurenSemearHabilidadesDruida(pack, packCondicoes) {
     }
   });
 
-  const renascimentoVerdejante = await naurenGarantirHabilidadeDeClasse(pack, "habilidade-druida-renascimento-verdejante", {
-    name: "Renascimento Verdejante", type: "magia", img: "icons/magic/nature/leaf-glow-maple-green.webp",
+  // Livro 1.1, nível 6: a bênção é escolhida ao receber e fica gravada no item.
+  const bencaoDaLuaPrata = await naurenGarantirHabilidadeDeClasse(pack, "habilidade-druida-bencao-da-lua-prata", {
+    name: "Benção da Lua Prata", type: "habilidade", img: "icons/creatures/mammals/wolf-howl-moon-forest-blue.webp",
+    flags: { nauren: { escolhaAoReceber: { rotulos: ["Lua Crescente: −1 de dano recebido por Crescimento (menos de Condições)", "Lua Minguante: +1 de Estamina por Crescimento no início do seu turno", "Lua Cheia: +1 dado de dano nas magias por Crescimento"], inicio: 0 } } },
     system: {
-      prioridadeIndicador: "NP",
-      acoes: [{
-        nome: "Renascimento Verdejante", custoMana: 5, alcance: "6m", modoAlvo: "selecionado", modoAlvoTravado: true,
-        usaCrescimento: true, crescimentoCustoPorNivel: "2",
-        // Custo de quem conjura (2 Estresse), não do alvo.
-        custosRecursoProprio: [{ recurso: "estresse", quantidade: "2", ativo: true }],
-        gastosRecurso: [],
-        // Revive com 1 PV; com Crescimento, com metade da Vida máxima do alvo.
-        curas: [{ formula: "max(1, min(1,@crescimento)*floor(@vidaMaxAlvo/2))", aplicarNoAlvo: true }]
-      }],
-      descricao: naurenMontarDescricao({ regra: "<b>Removida no livro 0.8</b> (o Druida não recebe mais no nível 16). Quem já tinha continua com ela até o Mestre decidir. Você sopra o hálito de vida sobre um corpo caído, e flores nascem entre suas feridas, revivendo um aliado com 1 Ponto de Vida. Custo: 5 Mana + 2 de Estresse (em você). Sem custo caso o alvo seja uma planta ou animal. Crescimento: ao gastar +2 de Mana, revive com metade dos Pontos de Vida.", automatico: "custo de Mana e os 2 de Estresse em você; o alvo volta com 1 PV, ou com metade da Vida máxima se usar Crescimento (o card mostra o valor).", manual: "dispensar o custo se o alvo for uma planta ou animal." })
+      efeitosVinculados: [
+        { ativo: false, modificadores: [{ campo: "reducaoDanoAtaque", valor: "@meu_crescimento" }] },
+        { ativo: false, modificadores: [] },
+        { ativo: false, modificadores: [{ campo: "danoDado", valor: "auto*@meu_crescimento", restringirTipoItem: "magia" }] }
+      ],
+      usaGatilhos: true, gatilhos: [{ evento: "inicioTurno", recurso: "estaminaCombate", quantidade: "@meu_crescimento", soComOpcaoEscolhida: 2 }],
+      descricao: naurenMontarDescricao({ regra: "Passiva. Ao adquirir, escolha 1 das 3 bênçãos. <b>Lua Crescente:</b> reduz todo dano recebido que não seja causado por Condições em 1 para cada acúmulo de Crescimento. <b>Lua Minguante:</b> no início do seu turno, recupera 1 de Estamina para cada acúmulo de Crescimento. <b>Lua Cheia:</b> suas magias que causam dano causam 1 dado extra para cada acúmulo de Crescimento.", automatico: "a janela de escolha abre ao receber a habilidade (dá para trocar na ficha do item); a bênção escolhida funciona sozinha.", manual: "" })
     }
   });
 
@@ -4105,7 +4124,7 @@ async function naurenSemearHabilidadesDruida(pack, packCondicoes) {
     druidismo: druidismo.uuid,
     sabedoriaDasCopas: sabedoriaDasCopas.uuid,
     bestiario: bestiario.uuid,
-    renascimentoVerdejante: renascimentoVerdejante.uuid,
+    bencaoDaLuaPrata: bencaoDaLuaPrata.uuid,
     continuarACrescer: continuarACrescer.uuid
   };
 }
@@ -4127,13 +4146,13 @@ async function naurenSemearClasseDruida(pack, h, uuidDarPrioridade) {
       identifier: "druida",
       descricao: "<p>O Druida é o grande defensor da natureza, que usa dos poderes elementais pra defender os espíritos ancestrais e a vida natural. Cresce em força conforme a batalha se prolonga - suas magias não são explosões imediatas, mas efeitos de dano contínuo e cura gradual.</p><p><b>Sendo um Druida:</b> tem conhecimentos aflorados em fauna e flora, ganhando sempre facilidade em testes que envolvam esses temas. Pode usar seu Espírito (Mana) pra criar pequenos efeitos utilitários fora de combate (criar frutas, crescer árvores, germinar flores, falar com certos animais) - custo de Mana normalmente 1, a critério do narrador.</p>",
       niveis: [
-        { nivel: 1, itensConcedidos: [{ uuid: h.crescimento }, { uuid: h.florescerDeEspinhos }, { uuid: uuidDarPrioridade }, ...(sendoDruida ? [{ uuid: sendoDruida.uuid }] : [])], upgradesDeRank: [] },
-        { nivel: 2, itensConcedidos: [{ uuid: h.comungar }], upgradesDeRank: [] },
+        { nivel: 1, itensConcedidos: [{ uuid: h.crescimento }, { uuid: h.florescerDeEspinhos }, { uuid: h.comungar }, { uuid: uuidDarPrioridade }, ...(sendoDruida ? [{ uuid: sendoDruida.uuid }] : [])], upgradesDeRank: [] },
+        { nivel: 2, itensConcedidos: [{ uuid: h.raizesDaTerraAncestral }], upgradesDeRank: [] },
         { nivel: 3, itensConcedidos: [{ uuid: h.infusaoFloral }], upgradesDeRank: [] },
-        { nivel: 4, itensConcedidos: [{ uuid: h.raizesDaTerraAncestral }], upgradesDeRank: [] },
+        { nivel: 4, itensConcedidos: [{ uuid: h.jardimDasFloresSilvestres }], upgradesDeRank: [] },
         { nivel: 5, itensConcedidos: [], upgradesDeRank: [] },
-        { nivel: 6, itensConcedidos: [], upgradesDeRank: [] },
-        { nivel: 7, itensConcedidos: [{ uuid: h.jardimDasFloresSilvestres }], upgradesDeRank: [] },
+        { nivel: 6, itensConcedidos: [{ uuid: h.bencaoDaLuaPrata }], upgradesDeRank: [] },
+        { nivel: 7, itensConcedidos: [], upgradesDeRank: [] },
         { nivel: 8, itensConcedidos: [{ uuid: h.forcaDaNatureza }], upgradesDeRank: [] },
         { nivel: 9, itensConcedidos: [], upgradesDeRank: [] },
         { nivel: 10, itensConcedidos: [], upgradesDeRank: [] },
@@ -4429,629 +4448,6 @@ async function naurenSemearPigmentos(pack) {
   });
 }
 
-/**
- * Semeia a Subclasse "Restauradores" (Druida) - 9 nós + 1 capstone. Onde
- * um nó só melhora uma Habilidade que a Classe já concede, usa
- * "apenasUpgrade" (ver investirPonto) - nunca cria item duplicado. Onde a
- * mecânica exigiria ler o rank de uma Habilidade a partir de uma
- * Condição TEMPORÁRIA que ela aplica (o valor não vive na própria
- * Habilidade), fica anotado - o sistema não tem como automatizar essa
- * ponte entre item permanente e Condição temporária ainda.
- */
-async function naurenSemearSubclasseDruidaRestauradores(pack, packHabilidades, packCondicoes) {
-  async function buscarHabilidadeUuid(seedId) {
-    await packHabilidades.getIndex({ fields: ["flags.nauren.seedId"] });
-    const entrada = packHabilidades.index.find(i => i.flags?.nauren?.seedId === seedId);
-    if (!entrada) return "";
-    const doc = await packHabilidades.getDocument(entrada._id);
-    return doc.uuid;
-  }
-  async function buscarCondicaoUuid(seedId) {
-    await packCondicoes.getIndex({ fields: ["flags.nauren.seedId"] });
-    const entrada = packCondicoes.index.find(i => i.flags?.nauren?.seedId === seedId);
-    if (!entrada) return "";
-    const doc = await packCondicoes.getDocument(entrada._id);
-    return doc.uuid;
-  }
-  const uuidComungar = await buscarHabilidadeUuid("habilidade-druida-comungar");
-  const uuidInfusaoFloral = await buscarHabilidadeUuid("habilidade-druida-infusao-floral");
-  const uuidRaizes = await buscarHabilidadeUuid("habilidade-druida-raizes-da-terra-ancestral");
-  const uuidJardim = await buscarHabilidadeUuid("habilidade-druida-jardim-das-flores-silvestres");
-  const uuidPreso = await buscarCondicaoUuid("condicao-preso");
-
-  // ---- Habilidades novas exclusivas desta Subclasse ----
-  const abundanciaDeVida = await naurenGarantirEfeitoDeSubclasse(packHabilidades, "habilidade-druida-abundancia-de-vida", {
-    name: "Abundância de Vida", type: "efeito", img: "icons/magic/life/heart-glowing-red.webp",
-    system: {
-      ativo: true, rankMax: 3,
-      modificaOutroItem: true,
-      // 2 modificadores independentes, ambos em Infusão Floral, com o
-      // PRÓPRIO rank deste Efeito (nunca o rank de Infusão Floral, que
-      // já é usado por Comunhão Natural pra escalar o dado de cura -
-      // os dois investimentos são independentes um do outro e não
-      // disputam o mesmo campo/rank).
-      modificadoresExternos: [
-        {
-          itemAlvoUuid: uuidInfusaoFloral, campo: "acoes.0.numeroAlvos", modo: "substituir",
-          valorPorRank: [{ rank: 1, valor: "2" }, { rank: 2, valor: "3" }, { rank: 3, valor: "4" }]
-        },
-        {
-          itemAlvoUuid: uuidInfusaoFloral, campo: "acoes.0.condicoesAplicadas.0.forcarMaximoEfeitoPeriodico", modo: "substituir",
-          valorPorRank: [{ rank: 1, valor: "true" }]
-        }
-      ],
-      descricao: naurenMontarDescricao({ regra: "<p><b>Passiva.</b> Infusão Floral ganha 1 alvo a mais por rank (2 alvos no rank 1, 3 no rank 2, 4 no rank 3) e a cura dela sai sempre no valor máximo do dado.</p>", automatico: "vale ao conjurar Infusão Floral (o card mostra \"Ajustado por Abundância de Vida\")." })
-    }
-  });
-  const rastroEsmeralda = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-rastro-esmeralda", {
-    name: "Rastro Esmeralda", type: "habilidade", img: "icons/magic/nature/leaf-oak-glow-green.webp",
-    system: {
-      prioridadeIndicador: "PI",
-      acoes: [{ nome: "Rastro Esmeralda", categoria: "Subclasse", custoEstamina: 1, alcance: "8m", modoAlvo: "selecionado", modoAlvoTravado: true,
-        usaMoverEscolhendo: true, moverQuem: "alvo", moverMetros: "1",
-        usaCondicaoAlvo: true, condicaoAlvoUuid: uuidPreso, exigirCondicaoAlvo: true, exigirCondicaoAlvoMinimo: 1 }],
-      descricao: naurenMontarDescricao({ regra: "Enquanto um alvo estiver Preso por Raízes da Terra Ancestral, você pode gastar 1 de Estamina para movê-lo até 1 metro para qualquer direção. Gera Prioridade para o inimigo.", automatico: "só funciona em alvo Preso (sem o Preso, avisa e não gasta nada); depois de usar, você clica no mapa para onde o alvo vai (até 1m, sem atravessar parede nem ocupar outra casa); Prioridade P/I no card.", manual: "" })
-    }
-  });
-  const uuidNevoaDeEsporos = await buscarHabilidadeUuid("habilidade-druida-nevoa-de-esporos");
-  const florescerDeFlores = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-florescer-de-flores", {
-    name: "Florescer da Vida", type: "magia", img: "icons/magic/life/heart-hand-gold-green-light.webp",
-    system: {
-      acoes: [{
-        nome: "Florescer de Flores", categoria: "Subclasse", custoEstamina: 2, custoMana: 4, alcance: "6m",
-        usaTemplate: true, templateTipo: "circle", templateTamanho: 3, modoAlvo: "nenhum",
-        usaTemplatePersistente: true, templatePersistenteDuracaoRodadas: "1", usaCrescimento: true, crescimentoCustoPorNivel: "2",
-        templatePersistenteDuracaoExtraPorCrescimento: "@crescimento",
-        templatePersistenteEventoPeriodico: "inicioTurno", templatePersistenteEfeitoPessoal: true, templatePersistenteDisposicao: "aliados",
-        templatePersistenteEfeito: "cura", templatePersistenteQuantidade: "3d6+@poderMagia"
-      }],
-      descricao: naurenMontarDescricao({ regra: "Capstone de Restauradores. Cria uma área alagada e repleta de flores (raio 3m, fixo). Durante 1 rodada, cada aliado cura 3d6 + Poder de Magia especificamente no INÍCIO DO PRÓPRIO TURNO dele, e só se estiver dentro da área nesse momento - agora só cura quem de fato está começando o turno, nunca no turno de outro aliado nem durante uma Prioridade). Crescimento: +2 Mana por nível, a duração aumenta em 1 rodada por nível.", automatico: "área fixa de 3m; cada aliado dentro cura 3d6 + Poder de Magia no início do PRÓPRIO turno; Crescimento: +1 rodada por nível (+2 Mana cada).", manual: "" })
-    }
-  });
-  const oasisVerdejante = await naurenGarantirEfeitoDeSubclasse(packHabilidades, "habilidade-druida-oasis-verdejante", {
-    name: "Oásis Verdejante", type: "efeito", img: "icons/magic/water/barrier-ice-crystal-wall-green.webp",
-    system: {
-      ativo: true, rankMax: 1,
-      usaGatilhoTemplatePersistente: true,
-      // Um gatilho "aoEntrar" por Magia de Classe do Druida que já cria
-      // uma área FIXA (persistente) - cada entrada aplica "Preso" (a
-      // mesma Condição de Raízes da Terra Ancestral) em quem entrar,
-      // sem mudar NADA na própria Raízes (ela continua de alvo único -
-      // "Restaurar o Verde" depende disso pra "2 alvos marcados com T"
-      // continuar fazendo sentido). Cometa Lunar e Raízes ficam de fora
-      // de propósito: nenhuma das duas cria uma área fixa.
-      gatilhosTemplatePersistente: [
-        { itemAlvoUuid: uuidJardim, evento: "aoEntrar", disposicao: "inimigos", efeito: "", quantidade: "1", condicaoUuid: uuidPreso, condicaoAcumulos: "1" },
-        { itemAlvoUuid: uuidNevoaDeEsporos, evento: "aoEntrar", disposicao: "inimigos", efeito: "", quantidade: "1", condicaoUuid: uuidPreso, condicaoAcumulos: "1" },
-        { itemAlvoUuid: florescerDeFlores.uuid, evento: "aoEntrar", disposicao: "inimigos", efeito: "", quantidade: "1", condicaoUuid: uuidPreso, condicaoAcumulos: "1" }
-      ],
-      descricao: naurenMontarDescricao({ regra: "<p><b>Passiva.</b> Quando um inimigo entra numa área fixa sua (Jardim das Flores Silvestres, Névoa de Esporos, Florescer da Vida ou Santuário Selvagem), ele fica Preso, como se tivesse sido atingido por Raízes da Terra Ancestral.</p>", automatico: "ao entrar numa dessas áreas, o inimigo recebe Preso (com card); Raízes da Terra Ancestral continua de alvo único." })
-    }
-  });
-  const bencaoDosCristais = await naurenGarantirEfeitoDeSubclasse(packHabilidades, "habilidade-druida-bencao-dos-cristais", {
-    name: "Bênção dos Cristais", type: "efeito", img: "icons/magic/water/barrier-ice-crystal-wall-faceted-light.webp",
-    system: {
-      ativo: true, rankMax: 1,
-      usaGatilhoTemplatePersistente: true,
-      gatilhosTemplatePersistente: [{
-        itemAlvoUuid: uuidJardim, evento: "inicioTurno", disposicao: "aliados",
-        efeito: "reduzEstresse", quantidade: "1", condicaoUuid: "", condicaoAcumulos: "1"
-      }],
-      descricao: naurenMontarDescricao({ regra: "<p><b>Passiva.</b> Aliados que começarem o turno dentro do seu Jardim das Flores Silvestres removem 1 de Estresse, se tiverem.</p>", automatico: "no início do turno de cada aliado dentro do Jardim (com card)." })
-    }
-  });
-
-
-  // ---- A Subclasse em si: 9 nós + 1 capstone, sobre a arte original ----
-  return [
-    {
-      id: "comunhao-natural", x: 17.5, y: 0.79, largura: 4.89, altura: 6.24, nome: "Comunhão Natural", tipo: "Habilidade Passiva",
-      rankMax: 3, apenasUpgrade: true, itemUuid: uuidInfusaoFloral,
-      modificadores: [{ itemAlvoUuid: uuidInfusaoFloral, campo: "rank", modo: "substituir", valorPorRank: [{ rank: 1, valor: "1" }, { rank: 2, valor: "2" }, { rank: 3, valor: "3" }] }],
-      prerequisitos: []
-    },
-    {
-      id: "abundancia-de-vida", x: 41.88, y: 0.48, largura: 4.66, altura: 6.34, nome: "Abundância de Vida", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: abundanciaDeVida.uuid,
-      prerequisitos: [{ id: "comunhao-natural", linhaVisivel: false }]
-    },
-    {
-      id: "florescer-de-flores", x: 83.04, y: 1.1, largura: 4.8, altura: 6.5, nome: "Florescer da Vida", tipo: "Habilidade Ativa",
-      rankMax: 1, itemUuid: florescerDeFlores.uuid,
-      prerequisitos: [{ id: "abundancia-de-vida", linhaVisivel: false }]
-    },
-    {
-      id: "restaurar-o-verde", x: 17.42, y: 11.34, largura: 4.73, altura: 6.55, nome: "Restaurar o Verde", tipo: "Habilidade Passiva",
-      rankMax: 2, apenasUpgrade: true, itemUuid: uuidRaizes,
-      modificadores: [{ itemAlvoUuid: uuidRaizes, campo: "rank", modo: "substituir", valorPorRank: [{ rank: 1, valor: "1" }, { rank: 2, valor: "2" }] }],
-      prerequisitos: []
-    },
-    {
-      id: "rastro-esmeralda", x: 41.65, y: 11.55, largura: 4.93, altura: 6.55, nome: "Rastro Esmeralda", tipo: "Habilidade Ativa",
-      rankMax: 1, itemUuid: rastroEsmeralda.uuid,
-      prerequisitos: [{ id: "restaurar-o-verde", linhaVisivel: false }, { id: "abundancia-de-vida", linhaVisivel: false }]
-    },
-    {
-      id: "oasis-verdejante", x: 63.93, y: 11.23, largura: 4.66, altura: 6.55, nome: "Oásis Verdejante", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: oasisVerdejante.uuid,
-      prerequisitos: [{ id: "rastro-esmeralda", linhaVisivel: false }]
-    },
-    {
-      id: "transbordar", x: 17.18, y: 23.85, largura: 4.84, altura: 6.48, nome: "Transbordar", tipo: "Habilidade Passiva",
-      rankMax: 3, apenasUpgrade: true, itemUuid: uuidComungar,
-      modificadores: [{ itemAlvoUuid: uuidComungar, campo: "acoes.1.gastosRecurso.0.quantidade", modo: "substituir", valorPorRank: [{ rank: 1, valor: "-1d6-1" }, { rank: 2, valor: "-1d6-2" }, { rank: 3, valor: "-1d6-3" }] }],
-      prerequisitos: []
-    },
-    {
-      id: "topiario", x: 42.01, y: 24.15, largura: 4.67, altura: 6.0, nome: "Topiário", tipo: "Habilidade Passiva",
-      rankMax: 3, apenasUpgrade: true, itemUuid: uuidJardim,
-      modificadores: [{ itemAlvoUuid: uuidJardim, campo: "acoes.0.templateTamanho", modo: "substituir", valorPorRank: [{ rank: 1, valor: "4" }, { rank: 2, valor: "5" }, { rank: 3, valor: "6" }] }],
-      prerequisitos: [{ id: "transbordar", linhaVisivel: false }, { id: "rastro-esmeralda", linhaVisivel: false }]
-    },
-    {
-      id: "bencao-dos-cristais", x: 63.79, y: 24.09, largura: 4.84, altura: 6.54, nome: "Bênção dos Cristais", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: bencaoDosCristais.uuid,
-      prerequisitos: [{ id: "topiario", linhaVisivel: false }, { id: "oasis-verdejante", linhaVisivel: false }]
-    }
-  ];
-}
-
-/**
- * Semeia a Subclasse "Andarilhos das Peles" (Druida) - 9 nós + 1 capstone.
- * O núcleo mecânico (3 formas de besta) usa Transformação de Token +
- * Modificadores na MESMA Condição (ver as 3 Condições criadas em
- * naurenSemearCondicoes) - imagem e stats mudam juntos, revertendo
- * sozinhos quando a forma é desfeita.
- */
-async function naurenSemearSubclasseDruidaAndarilhosDasPeles(pack, packHabilidades, packCondicoes) {
-  const uuidBencaoSolarReconjurar = (await naurenGarantirItemNoPack(packCondicoes, "condicao-bencao-solar-reconjurar", {
-    name: "Bênção Solar: reconjurar", type: "condicao", img: "icons/magic/nature/symbol-sun-yellow.webp",
-    system: {
-      duracaoRodadas: 1, duracaoModo: "rodadas",
-      usaProximaAcao: true, proximaAcaoTipoItem: "magia", proximaAcaoConsumir: 1, proximaAcaoReducaoEstamina: "99",
-      descricao: naurenMontarDescricao({ regra: "Origem: Bênção Solar. Você pode conjurar a mesma magia novamente contra o mesmo alvo sem gastar Estamina.", automatico: "logo depois da magia aparece a oferta de conjurá-la de novo no mesmo alvo; a nova conjuração não gasta Estamina e consome esta Condição; recusando, ela sai.", manual: "" })
-    }
-  })).uuid;
-  async function buscarCondicaoUuid(seedId) {
-    await packCondicoes.getIndex({ fields: ["flags.nauren.seedId"] });
-    const entrada = packCondicoes.index.find(i => i.flags?.nauren?.seedId === seedId);
-    if (!entrada) return "";
-    const doc = await packCondicoes.getDocument(entrada._id);
-    return doc.uuid;
-  }
-  async function buscarCondicaoDoc(seedId) {
-    await packCondicoes.getIndex({ fields: ["flags.nauren.seedId"] });
-    const entrada = packCondicoes.index.find(i => i.flags?.nauren?.seedId === seedId);
-    if (!entrada) return null;
-    return packCondicoes.getDocument(entrada._id);
-  }
-  async function buscarHabilidadeUuid(seedId) {
-    await packHabilidades.getIndex({ fields: ["flags.nauren.seedId"] });
-    const entrada = packHabilidades.index.find(i => i.flags?.nauren?.seedId === seedId);
-    if (!entrada) return "";
-    const doc = await packHabilidades.getDocument(entrada._id);
-    return doc.uuid;
-  }
-  const uuidJardim = await buscarHabilidadeUuid("habilidade-druida-jardim-das-flores-silvestres");
-  const uuidArautoLunar = await buscarCondicaoUuid("condicao-forma-arauto-lunar");
-  const uuidSenhorDaFloresta = await buscarCondicaoUuid("condicao-forma-senhor-da-floresta");
-  const uuidSabioDosMatos = await buscarCondicaoUuid("condicao-forma-sabio-dos-matos");
-  const uuidPresoAndarilhos = await buscarCondicaoUuid("condicao-preso");
-  const uuidEnvenenamentoAndarilhos = await buscarCondicaoUuid("condicao-envenenamento");
-  const uuidEsporosAndarilhos = await buscarCondicaoUuid("condicao-esporos-venenosos");
-
-  const formaArautoLunar = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-forma-arauto-lunar", {
-    name: "Forma Arauto Lunar", type: "habilidade", img: "icons/magic/nature/root-vine-beanstalk-moon.webp",
-    system: {
-      acoes: [{ nome: "Assumir Forma Arauto Lunar", categoria: "Subclasse", custoEstamina: 2, custoMana: 2, alcance: "pessoal", modoAlvo: "nenhum", condicaoEmMimUuid: uuidArautoLunar, condicaoEmMimAcumulos: "1" },
-            {
-              nome: "Servo de Luz: teleporte", categoria: "Subclasse", custoEstamina: 0, alcance: "pessoal", modoAlvo: "nenhum",
-              usaUsos: true, usosAtual: 1, usosMax: 1, usosReset: "rodada",
-              usaMoverEscolhendo: true, moverQuem: "eu", moverMetros: "9", moverTeleporte: true
-            }],
-      // O limite de 1x por rodada fica na própria Ação de teleporte.
-      usaUsosPassiva: false,
-      descricao: naurenMontarDescricao({ regra: "Você assume a forma Arauto da Lua: +2 em testes de Esquiva, +2 de Poder Mágico, +3 metros de movimento e pode usar Crescimento duas vezes por magia. Dura 1 cena. Somente uma forma pode estar ativa por vez. Ao ter Prioridade contra um inimigo, pode se tornar um servo de luz branca e se teleportar 9 metros, 1 vez por rodada.", automatico: "a Condição da forma (bônus, Crescimento 2x); assumir outra forma encerra esta; a Ação \"Servo de Luz: teleporte\" deixa você clicar no mapa para onde vai (até 9m, atravessa obstáculos), 1 vez por rodada.", manual: "usar o teleporte só com a forma ativa e com Prioridade contra um inimigo." })
-    }
-  });
-  const bencaoDeLaguna = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-bencao-de-laguna", {
-    name: "Bênção de Laguna", type: "habilidade", img: "icons/skills/melee/sword-winged-holy-orange.webp",
-    system: {
-      usaGatilhos: true,
-      gatilhos: [{ evento: "inicioRodada", recurso: "mana", quantidade: "@poderMagia" }],
-      descricao: naurenMontarDescricao({ regra: "Passiva. No início de cada rodada em combate, recupere Mana igual ao seu Poder de Magia.", automatico: "no início de cada rodada de combate, recupera Mana igual ao seu Poder de Magia (card do gatilho).", manual: "" })
-    }
-  });
-  const bencaoSolar = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-bencao-solar", {
-    name: "Bênção Solar", type: "habilidade", img: "icons/magic/holy/meditation-chi-focus-blue.webp",
-    system: {
-      rankMax: 3, usaGatilhos: true,
-      // Rola sozinho ao dar dano com uma Magia (não Arma/Habilidade,
-      // ver "tipoItemUsado") e avisa no chat se bateu o limiar - "7-@rank"
-      // resolve pra 6/5/4 nos ranks 1/2/3. NÃO reconjura sozinho (ver
-      // descrição) - o resultado é só um aviso, o jogador decide.
-      gatilhos: [{ evento: "euDeiDano", recurso: "rolarLimiar", rolarDadoFace: 6, rolarLimiarFormula: "7-@rank", tipoItemUsado: "magia", efeitoUuid: uuidBencaoSolarReconjurar, umaVezPorAcao: true, reconjurarMesmaMagia: true }],
-      descricao: naurenMontarDescricao({ regra: "Sempre que você causar dano com uma magia, role 1d6: com 6 (rank 1), 5 ou mais (rank 2) ou 4 ou mais (rank 3), você pode conjurar a mesma magia novamente contra o mesmo alvo sem gastar Estamina.", automatico: "o 1d6 é rolado uma vez por magia que causa dano (mesmo atingindo vários alvos); ao passar, aparece \"Conjurar de novo\" com o mesmo alvo já marcado, e a magia sai de novo sem Estamina (a Mana é gasta). Se recusar, a chance se perde.", manual: "" })
-    }
-  });
-  const cometaLunar = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-cometa-lunar", {
-    name: "Cometa Lunar", type: "magia", img: "icons/magic/nature/symbol-moon-stars-white.webp",
-    system: {
-      acoes: [{
-        nome: "Cometa Lunar", categoria: "Subclasse", custoEstamina: 2, custoMana: 6, alcance: "6m", ehAtaque: true, atributoAtaque: "poderMagia",
-        modoAlvo: "selecionado", modoAlvoTravado: true, usaCrescimento: true, crescimentoCustoPorNivel: "2",
-        usaCondicoesAlvoMultiplas: true, condicoesAlvoMultiplas: [uuidPresoAndarilhos, uuidEnvenenamentoAndarilhos, uuidEsporosAndarilhos], logicaCondicoesAlvo: "ou",
-        usaDanoMaximoCondicional: true, formulaDanoMaximoCondicional: "@alvoTemCondicao",
-        // Um bloco só: o Crescimento soma +2d10 ao MESMO golpe (em dois
-        // blocos, o Poder Mágico entrava duas vezes).
-        danos: [{ formula: "4d10+@poderMagia+(@crescimento*2)d10", aplicarNoAlvo: true }]
-      }],
-      descricao: naurenMontarDescricao({ regra: "Capstone de Andarilhos das Peles. Invoca o poder dos astros pra enviar uma massa de energia contra um alvo. Em um acerto, causa 4d10 + Poder de Magia. Se o alvo estiver Enraizado (Preso) ou Envenenado, o dano é máximo. Crescimento: +2 Mana por nível investido, +2d10 de dano por nível.", automatico: "ataque mágico 4d10 + Poder de Magia; dano máximo se o alvo estiver Preso, Envenenado ou com Esporos; Crescimento: +2d10 por nível (+2 Mana cada).", manual: "" })
-    }
-  });
-
-  const garrasDoSenhorDaFloresta = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-garras-do-senhor-da-floresta", {
-    name: "Garras/Presas (Senhor da Floresta)", type: "habilidade", img: "icons/commodities/tech/claw-grip.webp",
-    system: {
-      acoes: [{
-        nome: "Garras/Presas", categoria: "Subclasse", custoEstamina: 2, alcance: "1m", ehAtaque: true, atributoAtaque: "poderAtaque",
-        modoAlvo: "selecionado", modoAlvoTravado: true,
-        danos: [{ formula: "1d8+@poderAtaque", aplicarNoAlvo: true }]
-      }],
-      descricao: naurenMontarDescricao({ regra: "Ataque desarmado concedido automaticamente enquanto a Forma Senhor da Floresta estiver ativa - causa 1d8 + Poder de Ataque em um acerto, custa 2 de Estamina, alcance 1 metro.", automatico: "Ataque desarmado concedido automaticamente enquanto a Forma Senhor da Floresta estiver ativa. Some sozinho quando a Forma acaba.", manual: "" })
-    }
-  });
-  // Liga a Condição "Forma Senhor da Floresta" (já semeada em
-  // naurenSemearCondicoes, ANTES das Garras existirem) pra conceder essa
-  // Habilidade automaticamente enquanto durar - ver
-  // NaurenCondicaoData#usaConcederItem/concederItemUuid + os Hooks
-  // "createItem"/"deleteItem" que ligam/desligam a Garras junto da
-  // Condição sozinhos (mesma mecânica de "arma-modelo" que a magia
-  // Espada Lunar do Mago usa pra criar/substituir uma arma, mas com
-  // remoção automática também, que a Espada Lunar não tem).
-  const docFormaSenhorDaFloresta = await buscarCondicaoDoc("condicao-forma-senhor-da-floresta");
-  if (docFormaSenhorDaFloresta && !docFormaSenhorDaFloresta.system.concederItemUuid) {
-    await docFormaSenhorDaFloresta.update({ "system.usaConcederItem": true, "system.concederItemUuid": garrasDoSenhorDaFloresta.uuid });
-  }
-  // Senhor da Floresta: cada Crescimento dá +1 de Defesa OU +1 de Poder de Ataque até o fim do combate.
-  const uuidSenhorDefesa = (await naurenGarantirItemNoPack(packCondicoes, "condicao-senhor-da-floresta-defesa", {
-    name: "Senhor da Floresta: +Defesa", type: "condicao", img: "icons/magic/nature/tree-bare-glow-yellow.webp",
-    system: { acumulativel: true, acumulosMax: 99, duracaoModo: "cena", negativa: "nao", modificadores: [{ campo: "defesa", valor: "1" }],
-      descricao: naurenMontarDescricao({ regra: "Origem: Forma Senhor da Floresta. +1 de Defesa por acúmulo até o fim do combate.", automatico: "1 acúmulo a cada Crescimento usado na forma (quando você escolhe Defesa); sai no fim do combate.", manual: "" }) }
-  })).uuid;
-  const uuidSenhorAtaque = (await naurenGarantirItemNoPack(packCondicoes, "condicao-senhor-da-floresta-ataque", {
-    name: "Senhor da Floresta: +Poder de Ataque", type: "condicao", img: "icons/magic/nature/tree-elm-roots-brown.webp",
-    system: { acumulativel: true, acumulosMax: 99, duracaoModo: "cena", negativa: "nao", modificadores: [{ campo: "poderAtaque", valor: "1" }],
-      descricao: naurenMontarDescricao({ regra: "Origem: Forma Senhor da Floresta. +1 de Poder de Ataque por acúmulo até o fim do combate.", automatico: "1 acúmulo a cada Crescimento usado na forma (quando você escolhe Poder de Ataque); sai no fim do combate.", manual: "" }) }
-  })).uuid;
-  const formaSenhorDaFloresta = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-forma-senhor-da-floresta", {
-    name: "Forma Senhor da Floresta", type: "habilidade", img: "icons/magic/nature/tree-spirit-green.webp",
-    system: {
-      usaGatilhos: true,
-      gatilhos: [{ evento: "usoCrescimento", recurso: `condicaoEmMim:${uuidSenhorDefesa}`, recursoAlternativo: `condicaoEmMim:${uuidSenhorAtaque}`, quantidade: "1", condicaoNecessariaUuid: uuidSenhorDaFloresta }],
-      acoes: [{ nome: "Assumir Forma Senhor da Floresta", categoria: "Subclasse", custoEstamina: 2, custoMana: 2, alcance: "pessoal", modoAlvo: "nenhum", condicaoEmMimUuid: uuidSenhorDaFloresta, condicaoEmMimAcumulos: "1" }],
-      descricao: naurenMontarDescricao({ regra: "Custo: 2 Estamina + 2 Mana. Você assume a forma Senhor da Floresta: +2 Defesa, +2 Poder de Ataque, +3m de deslocamento e sua Mana Máxima vira Vida Máxima adicional. Garras/Presas: 1d8 + Poder de Ataque (2 Estamina, 1m). Ao usar Crescimento, ganha +1 de Defesa ou +1 de Poder de Ataque até o fim do combate. Dura 1 cena; só uma forma por vez.", automatico: "a Condição da forma (bônus e Vida extra) e a Habilidade \"Garras/Presas\" enquanto durar; a cada Crescimento na forma, aparece a escolha +1 Defesa / +1 Poder de Ataque (soma até o fim do combate); assumir outra forma encerra esta; sai no fim do combate.", manual: "" })
-    }
-  });
-  const matilha = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-matilha", {
-    name: "Matilha", type: "habilidade", img: "icons/magic/nature/wolf-paw-glow-large-orange.webp",
-    system: {
-      rankMax: 3,
-      acoes: [{
-        nome: "Matilha", categoria: "Subclasse", custoEstamina: 1, alcance: "9m", modoAlvo: "selecionado", modoAlvoTravado: true,
-        numeroAlvos: 1, numeroAlvosPorRank: [],
-        concederHabilidadeAoAlvoUuid: "",
-        usaConcederBeneficios: true, beneficiosGrupo: "forma-druida", beneficiosQuantidade: "@rank+1"
-      }],
-      descricao: naurenMontarDescricao({ regra: "Um aliado seu recebe 2 habilidades da sua forma atual (3 no rank 2, 4 no rank 3). Cada benefício da forma conta como uma habilidade: Esquiva, Poder, Movimento, Defesa, Vida, Garras/Presas etc.", automatico: "estando numa Forma, você escolhe 2/3/4 benefícios dela num popup; o aliado marcado recebe a Condição \"Matilha: (Forma)\" com esses benefícios até o fim do combate (sai sozinha ao encerrar). Penalidades da forma não são oferecidas.", manual: "" })
-    }
-  });
-  const pelesDeEspinhos = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-peles-de-espinhos", {
-    name: "Peles de Espinhos", type: "habilidade", img: "icons/magic/nature/stealth-hide-eyes-green.webp",
-    system: {
-      rankMax: 3, usaGatilhos: true,
-      gatilhos: [
-        { evento: "euSofriDano", recurso: "danoNoAtacante", quantidade: "(@rank)d4", condicaoNecessariaUuid: uuidArautoLunar, alcance: "1" },
-        { evento: "euSofriDano", recurso: "danoNoAtacante", quantidade: "(@rank)d4", condicaoNecessariaUuid: uuidSenhorDaFloresta, alcance: "1" },
-        { evento: "euSofriDano", recurso: "danoNoAtacante", quantidade: "(@rank)d4", condicaoNecessariaUuid: uuidSabioDosMatos, alcance: "1" }
-      ],
-      descricao: naurenMontarDescricao({ regra: "Enquanto estiver em uma de suas formas, quem o atacar corpo a corpo e causar dano sofre 1d4 de dano (2d4 no rank 2, 3d4 no rank 3).", automatico: "ao sofrer dano de um ataque em qualquer forma, o atacante a até 1m sofre (rank)d4, com card; atacantes a mais de 1m (à distância) não sofrem.", manual: "" })
-    }
-  });
-
-  const uuidComunhaoDoSabioPendente = (await naurenGarantirItemNoPack(packCondicoes, "condicao-comunhao-do-sabio-pendente", {
-    name: "Comunhão do Sábio (Pendente)", type: "condicao", img: "icons/magic/nature/root-vine-leaves-green.webp",
-    system: {
-descricao: naurenMontarDescricao({ regra: "Origem: Forma Sábio dos Matos (Druida). Você usou Crescimento numa magia de cura enquanto na Forma: o próximo Comungar restaura Estamina em vez de Vida ou Mana.", automatico: "o próximo Comungar (Vida ou Mana) troca o que restaura por Estamina (mesmo dado) e esta Condição sai.", manual: "" })
-    }
-  })).uuid;
-  const formaSabioDosMatos = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-forma-sabio-dos-matos", {
-    name: "Forma Sábio dos Matos", type: "habilidade", img: "icons/magic/nature/leaf-glow-orange.webp",
-    system: {
-      acoes: [{ nome: "Assumir Forma Sábio dos Matos", categoria: "Subclasse", custoEstamina: 2, custoMana: 2, alcance: "pessoal", modoAlvo: "nenhum", condicaoEmMimUuid: uuidSabioDosMatos, condicaoEmMimAcumulos: "1" }],
-      usaGatilhos: true,
-      // "Restaura 1 de Mana no início do seu turno" - só enquanto a Forma
-      // estiver ativa (condicaoNecessariaUuid trava nisso, senão
-      // dispararia mesmo sem estar transformado). A 2ª linha marca
-      // "Comunhão do Sábio (Pendente)" sempre que usar Crescimento numa
-      // magia de CURA enquanto na Forma - ver descrição pra o resto
-      // (consumo/efeito em Comungar continua manual).
-      gatilhos: [
-        { evento: "inicioTurno", recurso: "mana", quantidade: "1", condicaoNecessariaUuid: uuidSabioDosMatos },
-        { evento: "usoCrescimento", soSeCura: true, condicaoNecessariaUuid: uuidSabioDosMatos, recurso: `condicaoEmMim:${uuidComunhaoDoSabioPendente}`, quantidade: "1" }
-      ],
-      descricao: naurenMontarDescricao({ regra: "Você assume a forma Sábio dos Matos: +2 em todas as curas que realizar, +1 dado extra (do mesmo tamanho) em qualquer cura, e -1 metro de movimento. Magias de cura custam 1 de Estamina a menos. Restaura 1 de Mana no início do seu turno. Ao usar Crescimento numa magia de cura, seu próximo Comungar cura Estamina em vez de Vida ou Mana. Dura 1 cena. Somente uma forma pode estar ativa por vez.", automatico: "a Condição da forma (+2 e +1 dado nas curas, -1m), magias de cura custando 1 Estamina a menos (o card mostra \"Custo reduzido\"), 1 de Mana no início do turno; Crescimento numa cura deixa o próximo Comungar restaurando Estamina; assumir outra forma encerra esta; sai no fim do combate.", manual: "" })
-    }
-  });
-  const fortificarAsBencaos = await naurenGarantirEfeitoDeSubclasse(packHabilidades, "habilidade-druida-fortificar-as-bencaos", {
-    name: "Fortificar as Bênçãos", type: "efeito", img: "icons/magic/nature/root-vine-entangled-humanoid.webp",
-    system: {
-      ativo: true, rankMax: 3,
-      modificaOutroItem: true,
-      modificadoresExternos: [{
-        itemAlvoUuid: uuidJardim, campo: "acoes.0.templatePersistenteRodadasGratis", modo: "substituir",
-        valorPorRank: [{ rank: 1, valor: "1" }, { rank: 2, valor: "2" }, { rank: 3, valor: "3" }]
-      }],
-      descricao: naurenMontarDescricao({ regra: "Passiva. Jardim das Flores Silvestres dura 1 rodada a mais por ponto (1/2/3).", automatico: "o Jardim fica 1/2/3 rodadas sem pedir os 2 de Mana da sustentação; depois disso, a pergunta de sustentar volta normalmente. Funciona junto com Topiário.", manual: "" })
-    }
-  });
-
-  return [
-    {
-      id: "forma-arauto-lunar", x: 17.27, y: 33.07, largura: 4.89, altura: 6.89, nome: "Forma Arauto Lunar", tipo: "Habilidade Ativa",
-      rankMax: 1, itemUuid: formaArautoLunar.uuid, prerequisitos: []
-    },
-    {
-      id: "bencao-de-laguna", x: 42.06, y: 33.43, largura: 4.98, altura: 6.83, nome: "Bênção de Laguna", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: bencaoDeLaguna.uuid, prerequisitos: [{ id: "forma-arauto-lunar", linhaVisivel: false }]
-    },
-    {
-      id: "bencao-solar", x: 63.88, y: 34.03, largura: 4.8, altura: 6.36, nome: "Bênção Solar", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: bencaoSolar.uuid, prerequisitos: [{ id: "bencao-de-laguna", linhaVisivel: false }]
-    },
-    {
-      id: "cometa-lunar", x: 82.94, y: 33.79, largura: 4.94, altura: 6.54, nome: "Cometa Lunar", tipo: "Habilidade Ativa",
-      rankMax: 1, itemUuid: cometaLunar.uuid, prerequisitos: [{ id: "bencao-solar", linhaVisivel: false }]
-    },
-    {
-      id: "forma-senhor-da-floresta", x: 17.13, y: 46.45, largura: 4.84, altura: 6.54, nome: "Forma Senhor da Floresta", tipo: "Habilidade Ativa",
-      rankMax: 1, itemUuid: formaSenhorDaFloresta.uuid, prerequisitos: []
-    },
-    {
-      id: "matilha", x: 42.1, y: 46.33, largura: 4.93, altura: 6.3, nome: "Matilha", tipo: "Habilidade Ativa",
-      rankMax: 3, itemUuid: matilha.uuid, prerequisitos: [{ id: "forma-senhor-da-floresta", linhaVisivel: false }, { id: "bencao-de-laguna", linhaVisivel: false }]
-    },
-    {
-      id: "peles-de-espinhos", x: 64.06, y: 46.69, largura: 4.71, altura: 6.6, nome: "Peles de Espinhos", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: pelesDeEspinhos.uuid, prerequisitos: [{ id: "matilha", linhaVisivel: false }, { id: "bencao-solar", linhaVisivel: false }]
-    },
-    {
-      id: "forma-sabio-dos-matos", x: 17.09, y: 59.76, largura: 5.02, altura: 6.66, nome: "Forma Sábio dos Matos", tipo: "Habilidade Ativa",
-      rankMax: 1, itemUuid: formaSabioDosMatos.uuid, prerequisitos: []
-    },
-    {
-      id: "fortificar-as-bencaos", x: 42.15, y: 59.7, largura: 4.93, altura: 6.77, nome: "Fortificar as Bênçãos", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: fortificarAsBencaos.uuid, prerequisitos: [{ id: "forma-sabio-dos-matos", linhaVisivel: false }, { id: "matilha", linhaVisivel: false }]
-    }
-  ];
-}
-
-/**
- * Semeia a Subclasse "Crescimento" (Druida) - 8 nós + 1 capstone. O tema
- * central (acumular poder rodada a rodada, ligado ao gatilho manual de
- * "Crescimento" que já existe na Habilidade base) é o menos automatizável
- * dos 3 - a maioria dos nós fica anotada, com exceção de Santuário
- * Selvagem (Template Persistente) e Raízes Afiadas (porRank direto em
- * Florescer de Espinhos).
- */
-async function naurenSemearSubclasseDruidaCrescimento(pack, packHabilidades, packCondicoes) {
-  async function buscarCondicaoUuid(seedId) {
-    await packCondicoes.getIndex({ fields: ["flags.nauren.seedId"] });
-    const entrada = packCondicoes.index.find(i => i.flags?.nauren?.seedId === seedId);
-    if (!entrada) return "";
-    const doc = await packCondicoes.getDocument(entrada._id);
-    return doc.uuid;
-  }
-  async function buscarHabilidadeUuid(seedId) {
-    await packHabilidades.getIndex({ fields: ["flags.nauren.seedId"] });
-    const entrada = packHabilidades.index.find(i => i.flags?.nauren?.seedId === seedId);
-    if (!entrada) return "";
-    const doc = await packHabilidades.getDocument(entrada._id);
-    return doc.uuid;
-  }
-  const uuidSantuarioSelvagem = await buscarCondicaoUuid("condicao-santuario-selvagem");
-  const uuidTemporadaDeCrescimento = await buscarCondicaoUuid("condicao-temporada-de-crescimento");
-  const uuidFlorescerDeEspinhos = await buscarHabilidadeUuid("habilidade-druida-florescer-de-espinhos");
-  const uuidRaizes = await buscarHabilidadeUuid("habilidade-druida-raizes-da-terra-ancestral");
-
-  const circuitoDeCrescimento = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-circuito-de-crescimento", {
-    name: "Circuito de Crescimento", type: "habilidade", img: "icons/magic/nature/plant-sprout-potted-blue.webp",
-    system: {
-      rankMax: 3, usaGatilhos: true,
-      // Reaproveita a MESMA Condição acumulável de "Temporada de
-      // Crescimento" (+1 Mana Máxima por acúmulo) - "@rank" resolve pro
-      // rank ATUAL desta Habilidade (1/2/3), então cada rank soma mais
-      // acúmulos por rodada de uma vez.
-      gatilhos: [{ evento: "inicioRodada", recurso: `condicaoEmMim:${uuidTemporadaDeCrescimento}`, quantidade: "@rank" }],
-      descricao: naurenMontarDescricao({ regra: "Passiva. No início de cada rodada, aumenta sua Mana Máxima em 1 no rank 1, 2 no rank 2 ou 3 no rank 3 (cumulativo), até o fim do combate.", automatico: "no início de cada rodada de combate, +rank acúmulos de \"Temporada de Crescimento\" (+1 de Mana Máxima cada); saem sozinhos no fim do combate.", manual: "" })
-    }
-  });
-  // "Vinhas Sagradas" não cria item próprio de propósito - segue o
-  // mesmo padrão de Comunhão Natural/Restaurar o Verde/Transbordar/
-  // Topiário (apenasUpgrade escrevendo direto num campo de Raízes da
-  // Terra Ancestral, que já explica o efeito na PRÓPRIA descrição dela).
-  const santuarioSelvagem = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-santuario-selvagem", {
-    name: "Santuário Selvagem", type: "magia", img: "icons/magic/nature/stealth-hide-beast-eyes-green.webp",
-    system: {
-      acoes: [
-        {
-          nome: "Santuário Selvagem", categoria: "Subclasse", custoEstamina: 5, custoMana: 20, alcance: "12m",
-          usaTemplate: true, templateTipo: "circle", templateTamanho: 5, modoAlvo: "nenhum",
-          usaTemplatePersistente: true, templatePersistenteDuracaoRodadas: "2",
-          templatePersistenteEventoPeriodico: "inicioRodada", templatePersistenteDisposicao: "aliados",
-          templatePersistenteCondicaoUuid: uuidSantuarioSelvagem, templatePersistenteCondicaoAcumulos: "1"
-        },
-        {
-          nome: "Santuário Selvagem — Restauração", categoria: "Subclasse", custoEstamina: 0, custoMana: 0, alcance: "12m",
-          usaTemplate: true, templateTipo: "circle", templateTamanho: 5, modoAlvo: "nenhum",
-          usaTemplatePersistente: true, templatePersistenteDuracaoRodadas: "2",
-          templatePersistenteEventoPeriodico: "inicioTurno", templatePersistenteDisposicao: "aliados",
-          templatePersistenteEfeito: "restauraEstamina", templatePersistenteQuantidade: "3"
-        }
-      ],
-      descricao: naurenMontarDescricao({ regra: "Capstone de Crescimento. Invoca estruturas semelhantes a torres de árvores espectrais (raio 5m, fixo). Durante 2 rodadas, você e aliados na área recebem +3 Defesa, +3 Poder de Ataque, +3 Poder de Magia e metade do dano recebido, e restauram 3 de Estamina no início do turno de cada um.", automatico: "Ação \"Santuário Selvagem\": área fixa de 5m por 2 rodadas; no início de cada rodada, você e aliados dentro recebem \"Santuário Selvagem\" (+3 Defesa, +3 Poder de Ataque, +3 Poder de Magia, metade do dano recebido). Ação \"Santuário Selvagem — Restauração\" (sem custo, no mesmo lugar): área que devolve 3 de Estamina no início do turno de cada aliado dentro.", manual: "" })
-    }
-  });
-  const uuidLotusAstralCondicao = (await naurenGarantirItemNoPack(packCondicoes, "condicao-lotus-astral", {
-    name: "Lótus Astral", type: "condicao", img: "icons/magic/nature/lotus-glow-pink.webp",
-    system: {
-      duracaoModo: "cena", acumulativel: true, acumulosMax: 99,
-      modificadores: [{ campo: "poderMagia", valor: "1" }],
-      descricao: naurenMontarDescricao({ regra: "Origem: Lótus Astral (Druida - Crescimento). +1 Poder de Magia por acúmulo, ganhando acúmulos no início de cada um dos seus turnos, até o fim do combate.", automatico: "soma por acúmulo; sai sozinha no fim do combate.", manual: "" })
-    }
-  })).uuid;
-  const lotusAstral = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-lotus-astral", {
-    name: "Lótus Astral", type: "habilidade", img: "icons/magic/light/explosion-star-blue-large.webp",
-    system: {
-      rankMax: 3, usaGatilhos: true,
-      gatilhos: [{ evento: "inicioTurno", recurso: `condicaoEmMim:${uuidLotusAstralCondicao}`, quantidade: "@rank" }],
-      descricao: naurenMontarDescricao({ regra: "<p><b>Passiva.</b> No início de cada turno seu, o Poder de Magia aumenta em 1 (rank 1), 2 (rank 2) ou 3 (rank 3), somando até o fim do combate.</p>", automatico: "recebe acúmulos de \"Lótus Astral\" (+1 Poder de Magia cada) no início do seu turno; saem sozinhos no fim do combate." })
-    }
-  });
-
-  const cristalGenesis = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-cristal-genesis", {
-    name: "Cristal Genesis", type: "habilidade", img: "icons/equipment/neck/pendant-bronze-gem-blue.webp",
-    system: {
-      rankMax: 3, usaGatilhos: true,
-      gatilhos: [{ evento: "usoCrescimento", recurso: `condicaoEmMim:${uuidTemporadaDeCrescimento}`, quantidade: "@rank" }],
-      descricao: naurenMontarDescricao({ regra: "Passiva. Sempre que usar Crescimento, sua Mana Máxima aumenta em 1 (rank 1), 2 (rank 2) ou 3 (rank 3) até o fim do combate.", automatico: "ao usar Crescimento, +rank acúmulos de \"Temporada de Crescimento\" (+1 de Mana Máxima cada; saem no fim do combate).", manual: "" })
-    }
-  });
-  const cultivarAUtopia = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-cultivar-a-utopia", {
-    name: "Cultivar a Utopia", type: "habilidade", img: "icons/magic/nature/plant-maneater-yellow.webp",
-    system: {
-      usaUsosPassiva: true, usosPassivaAtual: 1, usosPassivaMax: 1, usosPassivaReset: "rodada",
-      descricao: naurenMontarDescricao({ regra: "Passiva. Seu primeiro uso de Crescimento em cada rodada não custa Mana extra.", automatico: "no 1º Crescimento de cada rodada, a Mana extra não é cobrada.", manual: "" })
-    },
-    flags: { nauren: { cultivarAUtopia: true } }
-  });
-  const temporadaDeCrescimento = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-temporada-de-crescimento", {
-    name: "Temporada de Crescimento", type: "magia", img: "icons/magic/nature/plant-sprout-hands-vines.webp",
-    system: {
-      acoes: [{
-        nome: "Temporada de Crescimento", categoria: "Subclasse", custoEstamina: 2, custoMana: 2, alcance: "pessoal", modoAlvo: "nenhum",
-        usaCrescimento: true, crescimentoCustoPorNivel: "2",
-        condicaoEmMimUuid: uuidTemporadaDeCrescimento, condicaoEmMimAcumulos: "1+@crescimento"
-      }],
-      descricao: naurenMontarDescricao({ regra: "Magia. Cumulativo. Aumenta sua Mana Máxima em 1 durante o combate. Dura até o fim do combate. Crescimento: +2 Mana, ganha 1 de Mana Máxima extra.", automatico: "+1 acúmulo de \"Temporada de Crescimento\" (+1 de Mana Máxima), mais 1 por nível de Crescimento; saem sozinhos no fim do combate.", manual: "" })
-    }
-  });
-  const soloFertil = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-druida-solo-fertil", {
-    name: "Solo Fértil", type: "habilidade", img: "icons/magic/earth/orb-ringed-lava-black-orange.webp",
-    system: {
-      usaUsosPassiva: true, usosPassivaAtual: 1, usosPassivaMax: 1, usosPassivaReset: "cena", usaGatilhos: true,
-      // "Temporada de Crescimento" (a Condição) tem "Limiar pra Gatilho"
-      // em 10 - soma o total de VERDADE de +Mana Máxima ganho em
-      // combate, vindo de QUALQUER fonte que reaproveite essa mesma
-      // Condição (Circuito de Crescimento, Cristal Genesis, ou ela
-      // mesma). Ao cruzar 10 acúmulos, dispara "condicaoAtingiuLimiar" -
-      // "Usos Passivos" (1x/cena) garante o "1 vez por combate".
-      gatilhos: [{ evento: "condicaoAtingiuLimiar", condicaoDoContextoUuid: uuidTemporadaDeCrescimento, recurso: "mana", quantidade: "10" }],
-      descricao: naurenMontarDescricao({ regra: "Passiva, 1x por combate. Ao acumular +10 de Mana Máxima durante o combate (via Circuito de Crescimento, Cristal Genesis, Temporada de Crescimento ou qualquer combinação delas - todas somam no mesmo total, porque compartilham a mesma Condição por baixo), recupera 10 de Mana imediatamente.", automatico: "quando os acúmulos de \"Temporada de Crescimento\" chegam a 10 (de qualquer fonte), recupera 10 de Mana na hora; 1 vez por combate.", manual: "" })
-    }
-  });
-
-  return [
-    {
-      id: "circuito-de-crescimento", x: 17.27, y: 69.04, largura: 4.98, altura: 6.48, nome: "Circuito de Crescimento", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: circuitoDeCrescimento.uuid, prerequisitos: []
-    },
-    {
-      id: "vinhas-sagradas", x: 42.33, y: 69.04, largura: 5.07, altura: 6.66, nome: "Vinhas Sagradas", tipo: "Habilidade Passiva",
-      rankMax: 1, apenasUpgrade: true, itemUuid: uuidRaizes,
-      modificadores: [{ itemAlvoUuid: uuidRaizes, campo: "acoes.0.condicoesAplicadas.0.custoParaRemoverQuantidade", modo: "substituir", valorPorRank: [{ rank: 1, valor: "1+@crescimento+min(3,max(0,@rodadaCombate-1))" }] }],
-      prerequisitos: [{ id: "circuito-de-crescimento", linhaVisivel: false }]
-    },
-    {
-      id: "lotus-astral", x: 64.37, y: 69.28, largura: 4.93, altura: 6.48, nome: "Lótus Astral", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: lotusAstral.uuid, prerequisitos: [{ id: "vinhas-sagradas", linhaVisivel: false }]
-    },
-    {
-      id: "santuario-selvagem", x: 82.85, y: 69.22, largura: 4.85, altura: 6.36, nome: "Santuário Selvagem", tipo: "Habilidade Ativa",
-      rankMax: 1, itemUuid: santuarioSelvagem.uuid, prerequisitos: [{ id: "lotus-astral", linhaVisivel: false }]
-    },
-    {
-      id: "raizes-afiadas", x: 17.54, y: 80.63, largura: 4.93, altura: 6.48, nome: "Raízes Afiadas", tipo: "Habilidade Passiva",
-      rankMax: 1, apenasUpgrade: true, itemUuid: uuidFlorescerDeEspinhos,
-      modificadores: [{ itemAlvoUuid: uuidFlorescerDeEspinhos, campo: "acoes.0.danos.0.formula", modo: "substituir", valorPorRank: [{ rank: 1, valor: "2d8+@poderMagia+(@crescimento)d8+(@alvoTemCondicao*2)+2*max(0,@rodadaCombate-1)" }] }],
-      prerequisitos: []
-    },
-    {
-      id: "cristal-genesis", x: 42.46, y: 80.51, largura: 4.8, altura: 6.36, nome: "Cristal Genesis", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: cristalGenesis.uuid, prerequisitos: [{ id: "raizes-afiadas", linhaVisivel: false }, { id: "vinhas-sagradas", linhaVisivel: false }]
-    },
-    {
-      id: "cultivar-a-utopia", x: 64.33, y: 80.69, largura: 4.98, altura: 6.48, nome: "Cultivar a Utopia", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: cultivarAUtopia.uuid, prerequisitos: [{ id: "cristal-genesis", linhaVisivel: false }, { id: "lotus-astral", linhaVisivel: false }]
-    },
-    {
-      id: "temporada-de-crescimento", x: 17.36, y: 91.25, largura: 4.93, altura: 6.6, nome: "Temporada de Crescimento", tipo: "Habilidade Ativa",
-      rankMax: 1, itemUuid: temporadaDeCrescimento.uuid, prerequisitos: []
-    },
-    {
-      id: "solo-fertil", x: 42.28, y: 91.79, largura: 4.89, altura: 6.66, nome: "Solo Fértil", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: soloFertil.uuid, prerequisitos: [{ id: "temporada-de-crescimento", linhaVisivel: false }, { id: "cristal-genesis", linhaVisivel: false }]
-    }
-  ];
-}
-
-/**
- * Junta as 3 Subclasses do Druida (Restauradores, Andarilhos das Peles,
- * Crescimento) NUM ÚNICO item de Subclasse, já que a arte de referência
- * (druida_1.png) mostra as 3 juntas numa imagem só - um item por
- * subclasse duplicaria a mesma imagem de fundo e só mostraria 1/3 dos
- * nós clicáveis em cada. As posições Y de cada função já foram
- * desenhadas pra caber juntas na MESMA imagem, sem sobrepor.
- */
-async function naurenSemearSubclasseDruida(pack, packHabilidades, packCondicoes) {
-  const nosRestauradores = await naurenSemearSubclasseDruidaRestauradores(pack, packHabilidades, packCondicoes);
-  const nosAndarilhos = await naurenSemearSubclasseDruidaAndarilhosDasPeles(pack, packHabilidades, packCondicoes);
-  const nosCrescimento = await naurenSemearSubclasseDruidaCrescimento(pack, packHabilidades, packCondicoes);
-
-  // Ajuste tardio do Oásis Verdejante (Restauradores): Santuário Selvagem
-  // só existe a partir daqui (é semeado por naurenSemearSubclasseDruidaCrescimento,
-  // ACIMA - Restauradores roda primeiro e não tinha esse UUID disponível
-  // quando montou seus próprios gatilhos). Busca de novo agora que os 3
-  // já foram semeados, e completa a lista se ainda não tiver essa entrada
-  // (checa por "itemAlvoUuid" pra nunca duplicar em reprocessamentos).
-  await packHabilidades.getIndex({ fields: ["flags.nauren.seedId"] });
-  const entradaSantuario = packHabilidades.index.find(i => i.flags?.nauren?.seedId === "habilidade-druida-santuario-selvagem");
-  const entradaOasis = packHabilidades.index.find(i => i.flags?.nauren?.seedId === "habilidade-druida-oasis-verdejante");
-  if (entradaSantuario && entradaOasis) {
-    const uuidSantuarioSelvagem = (await packHabilidades.getDocument(entradaSantuario._id)).uuid;
-    const docOasis = await packHabilidades.getDocument(entradaOasis._id);
-    const jaTem = (docOasis.system.gatilhosTemplatePersistente ?? []).some(g => g.itemAlvoUuid === uuidSantuarioSelvagem);
-    if (!jaTem) {
-      const gatilhosCompletos = [
-        ...docOasis.system.gatilhosTemplatePersistente,
-        { itemAlvoUuid: uuidSantuarioSelvagem, evento: "aoEntrar", disposicao: "inimigos", efeito: "", quantidade: "1", condicaoUuid: docOasis.system.gatilhosTemplatePersistente[0]?.condicaoUuid ?? "", condicaoAcumulos: "1" }
-      ];
-      await docOasis.update({
-        "system.gatilhosTemplatePersistente": gatilhosCompletos
-      });
-    }
-  }
-
-  await naurenGarantirItemNoPack(pack, "subclasse-druida", {
-    name: "Druida — Subclasses", type: "subclasse", img: "icons/magic/nature/leaf-armor-scale-green.webp",
-    system: {
-      identifier: "druida-subclasses", classeIdentifier: "druida",
-      descricao: "<p>As 3 vias do Druida, sobre a mesma árvore: <b>Restauradores</b> (topo) - guardiões de vida que curam aliados aos poucos. <b>Andarilhos das Peles</b> (meio) - metamorfose em formas de besta. <b>Crescimento</b> (base) - poder que se acumula rodada a rodada em combate.</p>",
-      imagemFundo: naurenCaminhoImagemSubclasse("druida"), zoomFundo: 100,
-      nos: [...nosRestauradores, ...nosAndarilhos, ...nosCrescimento]
-    }
-  });
-}
 
 /**
  * Semeia a Subclasse "Guardião" (Guerreiro) - 9 nós, sem capstone. Protetor
@@ -5967,473 +5363,6 @@ async function naurenSemearSubclasseEmpireoSombras(pack, packHabilidades, packCo
   ];
 }
 /**
- * Semeia a Subclasse "Ardiloso" (Ladino) - 12 nós (fileiras de 4/3/2/3,
- * estrutura irregular - a árvore original não é uma grade 3x3 limpa como
- * as outras classes). Mestre da manipulação: sangramento, mentiras e
- * fuga furtiva.
- */
-async function naurenSemearSubclasseLadinoArdiloso(pack, packHabilidades, packCondicoes, armasModelo = {}) {
-  await naurenGarantirItemNoPack(packCondicoes, "condicao-atordoado-pela-verdade", {
-    name: "[Fora de uso] Atordoado pela Verdade", type: "condicao", img: "icons/magic/perception/eye-ringed-glow-angry-red.webp",
-    system: { acumulativel: true, acumulosMax: 99, duracaoRodadas: 1, modificadores: [{ campo: "ataque", valor: "-1" }],
-      descricao: naurenMontarDescricao({ regra: "<p><b>Fora de uso.</b> A Verdade Atordoante agora reduz o ataque do inimigo direto na hora em que ele ataca você, sem Condição.</p>", manual: "pode apagar esta Condição das fichas." }) }
-  });
-  const uuidEsquivaGalante = (await naurenGarantirItemNoPack(packCondicoes, "condicao-esquiva-galante", {
-    name: "Esquiva Galante: ataque rápido", type: "condicao", img: "icons/magic/control/debuff-chains-shackles-movement-purple.webp",
-    system: { acumulativel: true, acumulosMax: 3, duracaoRodadas: 1, negativa: "nao", usaProximaAcao: true, proximaAcaoApenasAtaque: true, proximaAcaoTipoItem: "arma", proximaAcaoSemCusto: true, proximaAcaoConsumir: 1,
-      descricao: naurenMontarDescricao({ regra: "Origem: Esquiva Galante (Ladino). Depois de esquivar, você pode atacar com sua arma como parte da mesma ação.", automatico: "o próximo ataque com a arma sai sem custo (1 acúmulo por ataque; acúmulos = rank); some em 1 rodada.", manual: "" }) }
-  })).uuid;
-  const uuidConspiradoMagico = await naurenUuidPorSeed(packCondicoes, "condicao-conspirado-magico");
-  const uuidInvisivelNoCaos = await naurenUuidPorSeed(packHabilidades, "habilidade-ladino-invisivel-no-caos");
-  async function buscarCondicaoUuid(seedId) {
-    await packCondicoes.getIndex({ fields: ["flags.nauren.seedId"] });
-    const entrada = packCondicoes.index.find(i => i.flags?.nauren?.seedId === seedId);
-    if (!entrada) return "";
-    const doc = await packCondicoes.getDocument(entrada._id);
-    return doc.uuid;
-  }
-  const uuidSangramento = await buscarCondicaoUuid("condicao-sangramento");
-  const conspiradoItem = await naurenGarantirItemNoPack(packCondicoes, "condicao-conspirado", {
-    name: "Conspirado", type: "condicao", img: "icons/magic/control/fear-fright-shadow-monster-purple.webp",
-    system: {
-      duracaoRodadas: 1, negativa: "nao",
-      modificadores: [{ campo: "defesa", valor: "-2" }, { campo: "poderAtaque", valor: "2" }],
-      descricao: naurenMontarDescricao({ regra: "Origem: Conspirar (Ladino, Ardiloso). −2 de Defesa e +2 de Poder de Ataque por 1 rodada.", automatico: "os dois valores entram na ficha; some em 1 rodada.", manual: "" })
-    }
-  });
-  await naurenGarantirItemNoPack(packCondicoes, "condicao-conspirado-magico", {
-    name: "Conspirado (Mágico)", type: "condicao", img: "icons/magic/light/orb-shadow-blue.webp",
-    system: {
-      duracaoRodadas: 1, negativa: "nao",
-      modificadores: [{ campo: "defesa", valor: "-2" }, { campo: "poderMagia", valor: "2" }],
-      descricao: naurenMontarDescricao({ regra: "Origem: Conspirar (Ladino, Ardiloso). −2 de Defesa e +2 de Poder de Magia por 1 rodada.", automatico: "os dois valores entram na ficha; some em 1 rodada.", manual: "" })
-    }
-  });
-
-  const preparacao = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-preparacao", {
-    name: "Preparação", type: "habilidade", img: "icons/weapons/daggers/dagger-ritual-simple-green.webp",
-    system: {
-      acoesGratisPrimeiraRodada: "1",
-      rankMax: 3,
-      descricao: naurenMontarDescricao({ regra: "Passiva. Na 1ª rodada do combate, sua 1ª ação não custa Estamina (rank 1). Para cada ponto, mais uma ação gratuita na 1ª rodada (até 3).", automatico: "na 1ª rodada, as suas primeiras (rank) Ações saem sem Estamina; o card mostra \"Custo reduzido (Preparação 1/2)\".", manual: "" })
-    }
-  });
-  const tecnicaSuja = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-tecnica-suja", {
-    name: "Técnica Suja", type: "habilidade", img: "icons/skills/melee/strike-dagger-poison-green.webp",
-    system: {
-      bonusDanoPeriodico: [
-        { condicaoNome: "Sangramento", valor: "1", multiplicarPeloRank: true },
-        { condicaoNome: "Hemorragia", valor: "1", multiplicarPeloRank: true }
-      ],
-      efeitosEmAtaques: [{ ativo: true, tipoAtaque: "qualquer", tipoArma: "Leve", condicaoUuid: uuidSangramento, acumulos: "1", multiplicarPeloRank: false, danoExtraDado: "" }],
-      rankMax: 3,
-      descricao: naurenMontarDescricao({ regra: "Seus ataques com armas leves causam a condição Sangramento em acertos. Aumenta o dano de Sangramento e Hemorragia em 1 (rank 1), +1 por rank (até 3).", automatico: "qualquer ataque com arma de categoria Leve aplica Sangramento no acerto; o Sangramento e a Hemorragia que VOCÊ aplicou causam +rank de dano por acúmulo em cada tique (o card mostra “Técnica Suja +N por acúmulo”).", manual: "" })
-    }
-  });
-  const laminaCorrupta = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-lamina-corrupta", {
-    name: "Lâmina Corrupta", type: "habilidade", img: "icons/magic/unholy/hands-circle-light-green.webp",
-    system: {
-      efeitosEmAtaques: [{ ativo: true, tipoAtaque: "qualquer", tipoArma: "Leve", condicaoUuid: "", acumulos: "1", multiplicarPeloRank: false, danoExtraDado: "", danoMaximo: true }],
-      descricao: naurenMontarDescricao({ regra: "Suas armas leves causam dano máximo.", automatico: "qualquer ataque com arma de categoria Leve sai com o dano no máximo (sem arma especial); o card mostra a linha \"Lâmina Corrupta\".", manual: "" })
-    }
-  });
-  const estocadaProfunda = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-estocada-profunda", {
-    name: "Estocada Profunda", type: "habilidade", img: "icons/weapons/polearms/spear-hooked-blue.webp",
-    system: {
-      acoes: [{
-        nome: "Estocada Profunda", categoria: "Subclasse", custoEstamina: 2, alcance: "1m", ehAtaque: true, atributoAtaque: "poderAtaque",
-        modoAlvo: "selecionado", modoAlvoTravado: true, usaCondicaoAlvo: true, condicaoAlvoUuid: uuidSangramento,
-        usaArmaEscolhida: true, armaEscolhidaTipos: ["Leve"], usaArmaEscolhidaHerdarAlcance: true, armaEscolhidaDadoExtraFormula: "@alvoAcumulos",
-        danos: []
-      }],
-      descricao: naurenMontarDescricao({ regra: "Ataque Especial com arma leve. Custo: 2 Estamina. Causa 1 dado de dano extra em um acerto para cada acúmulo de Sangramento no alvo.", automatico: "ao usar, escolha a arma Leve equipada (só elas aparecem); o dano é o da arma + 1 dado DA ARMA por acúmulo de Sangramento no alvo.", manual: "" })
-    }
-  });
-
-  const conspirar = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-conspirar", {
-    name: "Conspirar", type: "habilidade", img: "icons/weapons/daggers/dagger-double-brown.webp",
-    system: {
-      acoes: [
-        { nome: "Conspirar (Ataque)", categoria: "Subclasse", custoEstamina: 1, alcance: "1m", modoAlvo: "selecionado", modoAlvoTravado: true, alvoSoAliadosMenosEu: true, condicoesAplicadas: [{ uuid: conspiradoItem.uuid, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false }] },
-        { nome: "Conspirar (Magia)", categoria: "Subclasse", custoEstamina: 1, alcance: "1m", modoAlvo: "selecionado", modoAlvoTravado: true, alvoSoAliadosMenosEu: true, condicoesAplicadas: [{ uuid: uuidConspiradoMagico, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false }] }
-      ],
-      descricao: naurenMontarDescricao({ regra: "Ativa. Custo: 1 Estamina. Duração: 1 rodada. Conspire com um aliado a até 1m: ele recebe −2 de Defesa e +2 de Poder de Ataque ou +2 de Poder de Magia.", automatico: "duas Ações: \"Conspirar (Ataque)\" (+2 Poder de Ataque) e \"Conspirar (Magia)\" (+2 Poder de Magia); o aliado marcado recebe a Condição, que sai em 1 rodada. Não vale em você nem em inimigos.", manual: "" })
-    }
-  });
-  const verdadeAtordoante = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-verdade-atordoante", {
-    name: "Verdade Atordoante", type: "habilidade", img: "icons/magic/perception/eye-winged-pink.webp",
-    system: {
-      acoes: [],
-      prioridadeIndicador: "NP",
-      usaUsosPassiva: true, usosPassivaAtual: 1, usosPassivaMax: 1, usosPassivaReset: "cena",
-      descricao: naurenMontarDescricao({ regra: "Ação Especial (não gera Prioridade). Uma vez por combate, reduza o teste de ataque de um inimigo em um valor igual ao número de informações que você possui sobre ele.", automatico: "quando um inimigo que você estudou ataca VOCÊ, antes de decidir se acertou aparece \"Usar Verdade Atordoante e reduzir o ataque em N?\"; aceitando, o ataque dele cai N (suas informações) e o uso do combate é gasto.", manual: "" })
-    }
-  });
-  const manipularAVerdade = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-manipular-a-verdade", {
-    name: "Manipular a Verdade", type: "habilidade", img: "icons/magic/perception/hand-eye-pink.webp",
-    system: {
-      descricao: naurenMontarDescricao({ regra: "Passiva. Sua Invisível no Caos obriga cada inimigo a até 9m de você, sobre o qual você tenha 1+ informação, a gastar 1 de Estamina e usar todo o movimento em direção ao aliado alvo da Invisível no Caos, a menos que sofra 1 de Estresse. A Invisível no Caos deixa de gerar Prioridade.", automatico: "ao usar Invisível no Caos, o Mestre recebe, para cada inimigo estudado a até 9m, a escolha \"Ir até o aliado (−1 Estamina)\" ou \"Resistir (+1 Estresse)\"; indo, o token anda até ficar ao lado do aliado. O card mostra o que cada um escolheu e \"Não gera Prioridade\".", manual: "" })
-    }
-  });
-
-  const passoGatuno = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-passo-gatuno", {
-    name: "Passo Gatuno", type: "habilidade", img: "icons/magic/fire/dagger-rune-enchant-flame-teal.webp",
-    system: {
-      efeitosVinculados: [{ ativo: true, modificadores: [{ campo: "movimento", valor: "-2" }] }],
-      descricao: naurenMontarDescricao({ regra: "Passiva. Seu movimento em direção a inimigos não gera Prioridade, mas é reduzido em 2m.", automatico: "−2m de movimento; ao terminar um movimento ao lado de um inimigo, o card registra \\u201cPasso Gatuno: não gera Prioridade\\u201d e não sugere ninguém.", manual: "" })
-    }
-  });
-  const olharDoInquisidor = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-olhar-do-inquisidor", {
-    name: "Olhar do Inquisidor", type: "habilidade", img: "icons/equipment/neck/amulet-carved-stone-eye.webp",
-    system: {
-      bonusTesteEstudo: "1",
-      rankMax: 3,
-      descricao: naurenMontarDescricao({ regra: "Passiva. +1 de bônus nos testes de Análise Paciente (rank 1), +1 por rank (até 3).", automatico: "o teste de Inteligência do \"Analisar\" soma +rank; a janela de rerolar e o card mostram a linha \"Olhar do Inquisidor\".", manual: "" })
-    }
-  });
-
-  const esquivaGalante = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-esquiva-galante", {
-    name: "Esquiva Galante", type: "habilidade", img: "icons/skills/movement/arrows-up-trio-red.webp",
-    system: {
-      usaGatilhos: true, gatilhos: [
-        { evento: "euEsquivei", recurso: "condicaoEmMim", efeitoUuid: uuidEsquivaGalante, quantidade: "@rank" },
-        { evento: "euEsquivei", recurso: "atacarComArmaNoAtacante", quantidade: "1", condicaoContadoraNome: "Esquiva Galante" }
-      ],
-      rankMax: 3,
-      descricao: naurenMontarDescricao({ regra: "Passiva. Quando você esquiva de um ataque, pode realizar um ataque com arma como parte da mesma ação (rank 1), +1 ataque adicional por rank (até 3).", automatico: "ao esquivar com sucesso, aparece \"Atacar agora com a sua arma, sem custo?\" já mirando quem atacou; dá para atacar 1 vez por rank. Os ataques que você não usar na hora ficam como \"Esquiva Galante: ataque rápido\" até o fim da rodada (ataque com arma sem custo).", manual: "" })
-    }
-  });
-  const esquivaElegante = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-esquiva-elegante", {
-    name: "Esquiva Elegante", type: "habilidade", img: "icons/skills/movement/feet-bladed-boots-fire.webp",
-    system: {
-      usaGatilhos: true, gatilhos: [{ evento: "euEsquivei", recurso: "moverEscolhendo", quantidade: "@rank" }],
-      rankMax: 3,
-      efeitosVinculados: [{ ativo: true, modificadores: [{ campo: "esquiva", valor: "1d6" }] }],
-      descricao: naurenMontarDescricao({ regra: "Passiva. Ganha 1d6 extra para desviar. Quando esquiva, pode se mover 1m (rank 1), +1m por rank (até 3).", automatico: "+1d6 nas esquivas; ao esquivar com sucesso, aparece a prévia no mapa para você se mover até rank metros (Esc = ficar).", manual: "" })
-    }
-  });
-  const florCintilante = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-flor-cintilante", {
-    name: "Flor Cintilante", type: "habilidade", img: "icons/magic/fire/dagger-rune-enchant-red.webp",
-    system: {
-      descricao: naurenMontarDescricao({ regra: "Passiva. Pode usar a ação de Esquivar contra ataques que tenham você como alvo, mesmo que feitos durante uma Prioridade. Caso a Esquiva falhe, perde o uso desta Habilidade até o início da próxima rodada.", automatico: "o sistema não bloqueia a esquiva contra ataques feitos em Prioridade (para ninguém), então você sempre vê a opção de Esquivar.", manual: "sem esta habilidade, a mesa não deve esquivar ataques feitos em Prioridade; e se a sua Esquiva falhar, não a use de novo nessa situação até a próxima rodada." })
-    }
-  });
-
-  return [
-    {
-      id: "preparacao", x: 17.25, y: 1.35, largura: 4.84, altura: 6.7, nome: "Preparação", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: preparacao.uuid, prerequisitos: []
-    },
-    {
-      id: "tecnica-suja", x: 40.69, y: 0.89, largura: 4.7, altura: 6.61, nome: "Técnica Suja", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: tecnicaSuja.uuid,
-      prerequisitos: [{ id: "preparacao", linhaVisivel: false }]
-    },
-    {
-      id: "lamina-corrupta", x: 64.86, y: 0.75, largura: 4.84, altura: 6.97, nome: "Lâmina Corrupta", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: laminaCorrupta.uuid,
-      prerequisitos: [{ id: "tecnica-suja", linhaVisivel: false }]
-    },
-    {
-      id: "estocada-profunda", x: 83.54, y: 0.85, largura: 5.01, altura: 6.56, nome: "Estocada Profunda", tipo: "Ataque Especial",
-      rankMax: 1, itemUuid: estocadaProfunda.uuid, prerequisitos: [{ id: "lamina-corrupta", linhaVisivel: false }]
-    },
-    {
-      id: "conspirar", x: 17.41, y: 12.8, largura: 4.84, altura: 6.7, nome: "Conspirar", tipo: "Habilidade Ativa",
-      rankMax: 1, itemUuid: conspirar.uuid, prerequisitos: []
-    },
-    {
-      id: "verdade-atordoante", x: 40.63, y: 12.89, largura: 4.84, altura: 6.79, nome: "Verdade Atordoante", tipo: "Ação Especial",
-      rankMax: 1, itemUuid: verdadeAtordoante.uuid, prerequisitos: [{ id: "conspirar", linhaVisivel: false }, { id: "tecnica-suja", linhaVisivel: false }]
-    },
-    {
-      id: "manipular-a-verdade", x: 64.97, y: 12.85, largura: 4.84, altura: 6.61, nome: "Manipular a Verdade", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: manipularAVerdade.uuid,
-      modificadores: uuidInvisivelNoCaos ? [
-        { itemAlvoUuid: uuidInvisivelNoCaos, campo: "acoes.0.puxarInimigosEstudados", modo: "substituir", valorPorRank: [{ rank: 1, valor: "true" }] },
-        { itemAlvoUuid: uuidInvisivelNoCaos, campo: "acoes.0.naoGeraPrioridade", modo: "substituir", valorPorRank: [{ rank: 1, valor: "true" }] }
-      ] : [], prerequisitos: [{ id: "verdade-atordoante", linhaVisivel: false }]
-    },
-    {
-      id: "passo-gatuno", x: 17.37, y: 23.48, largura: 4.88, altura: 6.56, nome: "Passo Gatuno", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: passoGatuno.uuid, prerequisitos: []
-    },
-    {
-      id: "olhar-do-inquisidor", x: 40.73, y: 23.98, largura: 4.77, altura: 6.47, nome: "Olhar do Inquisidor", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: olharDoInquisidor.uuid, prerequisitos: [{ id: "passo-gatuno", linhaVisivel: false }, { id: "verdade-atordoante", linhaVisivel: false }]
-    },
-    {
-      id: "esquiva-galante", x: 17.14, y: 32.24, largura: 4.91, altura: 6.65, nome: "Esquiva Galante", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: esquivaGalante.uuid, prerequisitos: []
-    },
-    {
-      id: "esquiva-elegante", x: 40.87, y: 32.24, largura: 4.84, altura: 6.65, nome: "Esquiva Elegante", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: esquivaElegante.uuid, prerequisitos: [{ id: "esquiva-galante", linhaVisivel: false }]
-    },
-    {
-      id: "flor-cintilante", x: 82.82, y: 31.78, largura: 4.91, altura: 6.65, nome: "Flor Cintilante", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: florCintilante.uuid, prerequisitos: [{ id: "esquiva-elegante", linhaVisivel: false }]
-    }
-  ];
-}
-/**
- * Semeia a Subclasse "Oportunista" (Ladino) - 6 nós (2 fileiras de 3, a
- * única via do Ladino com estrutura regular). Predador paciente: quase
- * tudo aqui escala com "informações sobre o alvo" (acúmulos de
- * Estudado, aplicada por Análise Paciente).
- */
-async function naurenSemearSubclasseLadinoOportunista(pack, packHabilidades, packCondicoes, uuidAnalisePaciente, armasModelo = {}) {
-  const uuidTecnicaSinistra = (await naurenGarantirItemNoPack(packCondicoes, "condicao-tecnica-sinistra", {
-    name: "Técnica Sinistra", type: "condicao", img: "icons/magic/unholy/strike-beam-blood-small-red-purple.webp",
-    system: { acumulativel: true, acumulosMax: 3, duracaoRodadas: 1, usaProximaAcao: true, proximaAcaoApenasAtaque: true, proximaAcaoBonusDano: "1", proximaAcaoConsumir: 99,
-      descricao: naurenMontarDescricao({ regra: "Origem: Técnica Sinistra (Ladino). O próximo ataque causa +1 de dano por acúmulo (acúmulos = rank do Ladino).", automatico: "+dano no próximo ataque; gasta tudo; some em 1 rodada.", manual: "" }) }
-  })).uuid;
-  const uuidImpiedoso = (await naurenGarantirItemNoPack(packCondicoes, "condicao-impiedoso", {
-    name: "Impiedoso", type: "condicao", img: "icons/magic/nature/plant-venus-flytrap-blood.webp",
-    system: { duracaoRodadas: 1, usaProximaAcao: true, proximaAcaoApenasAtaque: true, proximaAcaoInformacoesDoConjurador: true, proximaAcaoConsumir: 1,
-      descricao: naurenMontarDescricao({ regra: "Origem: Impiedoso (Ladino). O próximo ataque recebe bônus no acerto igual ao número de informações que o Ladino possui sobre o alvo desse ataque.", automatico: "no próximo ataque, soma as informações do Ladino que aplicou sobre o alvo marcado; some em 1 rodada.", manual: "" }) }
-  })).uuid;
-
-  const avaliar = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-avaliar", {
-    name: "Avaliar", type: "habilidade", img: "icons/weapons/thrown/dagger-simple-wood.webp",
-    system: {
-      bonusCondicionalAoAlvo: [],
-      efeitosEmAtaques: [{ ativo: true, tipoAtaque: "qualquer", tipoArma: "", condicaoUuid: "", acumulos: "1", multiplicarPeloRank: false, danoExtraDado: "", criticoPorInformacao: true, soPrimeiroAtaque: false }],
-      descricao: naurenMontarDescricao({ regra: "Quando você adquire informação do inimigo com Análise Paciente, sua chance de crítico aumenta em 1 contra ele para cada informação, no seu primeiro ataque contra ele.", automatico: "no primeiro ataque contra o alvo DEPOIS dos estudos, o crítico fica 1 mais fácil por informação nova (estudada desde o seu último ataque contra ele); esse ataque gasta as informações novas, e para valer de novo é preciso estudar de novo. O total de informações (usado por Marcar o Alvo etc.) não diminui.", manual: "" })
-    }
-  });
-  const marcarOAlvo = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-marcar-o-alvo", {
-    name: "Marcar o Alvo", type: "habilidade", img: "icons/skills/targeting/target-glowing-yellow.webp",
-    system: {
-      // Livro 0.8: virou +1 uso de Análise Paciente por ponto (até 3). O dado extra agora é o "Conheço onde dói".
-      rankMax: 3,
-      efeitosEmAtaques: [],
-      usosExtrasEm: [{ itemNome: "Análise Paciente", valor: "@rank" }],
-      descricao: naurenMontarDescricao({ regra: "Você aumenta em 1 o número de usos da sua habilidade Análise Paciente. Para cada ponto nessa habilidade a partir do 1º, aumente em 1 o número de usos.", automatico: "+1 uso por cena na Ação \"Analisar\" por ponto investido (o máximo aparece no HUD e na ficha; os usos novos já entram na hora, inclusive no meio da cena).", manual: "" })
-    }
-  });
-  const fazerEmSilencio = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-fazer-em-silencio", {
-    name: "Fazer em Silêncio", type: "habilidade", img: "icons/weapons/daggers/dagger-straight-blue.webp",
-    system: {
-      efeitosEmAtaques: [{ ativo: true, tipoAtaque: "qualquer", tipoArma: "", condicaoUuid: "", acumulos: "1", multiplicarPeloRank: true, danoExtraDado: "", danoExtraFixoPor: "prioridadesGeradas", danoExtraFixoValor: "1", soNoCritico: true }],
-      rankMax: 3,
-      descricao: naurenMontarDescricao({ regra: "Passiva. Aumenta seu dano em acertos críticos em 1 para cada Prioridade que você gerou para aliados durante o combate (rank 1), +1 por rank (até 3).", automatico: "em acertos críticos, soma rank × (Prioridades que você deu a aliados neste combate) de dano; fora do crítico, nada.", manual: "" })
-    }
-  });
-
-
-  const tecnicaSinistra = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-tecnica-sinistra", {
-    name: "Técnica Sinistra", type: "habilidade", img: "icons/skills/melee/strike-dagger-arcane-pink.webp",
-    system: {
-      usaGatilhos: true, gatilhos: [{ evento: "euConcediPrioridade", recurso: "condicaoEmQuemRecebeu", efeitoUuid: uuidTecnicaSinistra, quantidade: "@rank", itemNomeContem: "Análise Paciente" }],
-      rankMax: 3,
-      descricao: naurenMontarDescricao({ regra: "Passiva. Quando você gera Prioridade para um aliado através de Análise Paciente, o próximo ataque dele causará 1 de dano a mais (rank 1), +1 por rank (até 3).", automatico: "ao conceder a Prioridade da Análise Paciente pelo card, o aliado escolhido recebe \"Técnica Sinistra\" (+rank de dano no próximo ataque dele).", manual: "" })
-    }
-  });
-  const impiedoso = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-impiedoso", {
-    name: "Impiedoso", type: "habilidade", img: "icons/skills/melee/strike-dagger-blood-red.webp",
-    system: {
-      usaGatilhos: true, gatilhos: [{ evento: "euConcediPrioridade", recurso: "condicaoEmQuemRecebeu", efeitoUuid: uuidImpiedoso, quantidade: "1", itemNomeContem: "Análise Paciente" }],
-      descricao: naurenMontarDescricao({ regra: "Passiva. Quando você gera Prioridade para um aliado através de Análise Paciente, o próximo ataque dele terá bônus no teste de acerto igual ao número de informações que você possui sobre o alvo do ataque.", automatico: "ao conceder a Prioridade da Análise Paciente, o aliado recebe \"Impiedoso\"; no próximo ataque dele, o acerto soma as SUAS informações sobre o alvo que ele marcar.", manual: "" })
-    }
-  });
-
-  return [
-    {
-      id: "avaliar", x: 17.28, y: 43.09, largura: 4.91, altura: 6.56, nome: "Avaliar", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: avaliar.uuid, prerequisitos: []
-    },
-    {
-      id: "marcar-o-alvo", x: 40.77, y: 43.32, largura: 4.81, altura: 6.61, nome: "Marcar o Alvo", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: marcarOAlvo.uuid,
-      prerequisitos: [{ id: "avaliar", linhaVisivel: false }]
-    },
-    {
-      id: "fazer-em-silencio", x: 64.91, y: 43.46, largura: 4.91, altura: 6.61, nome: "Fazer em Silêncio", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: fazerEmSilencio.uuid, prerequisitos: [{ id: "marcar-o-alvo", linhaVisivel: false }]
-    },
-    {
-      id: "olhar-da-morte", x: 17.34, y: 55.83, largura: 4.91, altura: 6.65, nome: "Olhar da Morte", tipo: "Habilidade Passiva",
-      rankMax: 1, apenasUpgrade: true, itemUuid: uuidAnalisePaciente,
-      modificadores: [{ itemAlvoUuid: uuidAnalisePaciente, campo: "acoes.0.estudosPorSucesso", modo: "substituir", valorPorRank: [{ rank: 1, valor: "2" }] }],
-      prerequisitos: []
-    },
-    {
-      id: "tecnica-sinistra", x: 40.8, y: 56.15, largura: 4.84, altura: 6.33, nome: "Técnica Sinistra", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: tecnicaSinistra.uuid, prerequisitos: [{ id: "olhar-da-morte", linhaVisivel: false }, { id: "marcar-o-alvo", linhaVisivel: false }]
-    },
-    {
-      id: "impiedoso", x: 64.97, y: 55.92, largura: 4.91, altura: 6.65, nome: "Impiedoso", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: impiedoso.uuid, prerequisitos: [{ id: "tecnica-sinistra", linhaVisivel: false }]
-    }
-  ];
-}
-/**
- * Semeia a Subclasse "Egoísta" (Ladino) - 10 nós (fileiras de 4/3/3). O
- * traidor silencioso: rouba recursos, prioridade e sorte dos outros. É a
- * via mais narrativa/situacional das 3 - a maioria depende de contexto
- * social (quem errou, quem foi ridicularizado) sem gancho de sistema.
- */
-async function naurenSemearSubclasseLadinoEgoista(pack, packHabilidades, packCondicoes, uuidInvisivelNoCaos) {
-  const uuidRidicularizado = (await naurenGarantirItemNoPack(packCondicoes, "condicao-ridicularizado", {
-    name: "Ridicularizado", type: "condicao", img: "icons/magic/fire/dagger-rune-enchant-teal.webp",
-    system: { duracaoRodadas: 1, modificadores: [{ campo: "vantagemAtaqueRecebido", valor: "1" }],
-      descricao: naurenMontarDescricao({ regra: "Origem: Acovardar (Ladino). Ataques contra este personagem têm Facilidade.", automatico: "quem o ataca rola com Facilidade; some em 1 rodada.", manual: "" }) }
-  })).uuid;
-  const uuidAmedrontado = await naurenUuidPorSeed(packCondicoes, "condicao-amedrontado");
-  const uuidVantagemProximo = await naurenUuidPorSeed(packCondicoes, "condicao-vantagem-proximo-ataque");
-  // Livro 0.8: Baderna também GERA 1 de Estamina ao usar a Invisível no Caos (o custo 0 continua no nó).
-  const baderna = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-baderna", {
-    name: "Baderna", type: "habilidade", img: "icons/magic/fire/flame-burning-fence.webp",
-    system: {
-      usaGatilhos: true,
-      gatilhos: [{ evento: "useiHabilidade", itemUsadoUuid: uuidInvisivelNoCaos, recurso: "estaminaCombate", quantidade: "1" }],
-      descricao: naurenMontarDescricao({ regra: "Passiva. Invisível no Caos não custará estamina para você. Além disso, gera 1 de estamina para você.", automatico: "a Invisível no Caos sai com custo 0 (camada do nó) e, ao usá-la, você ganha 1 de Estamina (card de gatilho).", manual: "" })
-    }
-  });
-  const roubarDestino = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-roubar-destino", {
-    name: "Roubar Destino", type: "habilidade", img: "icons/skills/melee/hand-grip-axe-strike-orange.webp",
-    system: {
-      usaGatilhos: true,
-      gatilhos: [
-        { evento: "euAcerteiAtaque", recurso: "roubarDestino", quantidade: "1" },
-        { evento: "euRoubeiPrioridade", recurso: "roubarDestino", quantidade: "1" }
-      ],
-      acoes: [],
-      descricao: naurenMontarDescricao({ regra: "Passiva. Você rouba 1 Dado de Destino do alvo que acertar com um ataque, ou de quem teve a Prioridade roubada por você.", automatico: "ao acertar um ataque, o alvo perde 1 Dado de Destino e você ganha 1 (até o seu máximo); ao tomar uma Prioridade (Oportunismo), o mesmo com quem a perdeu. Sem Dados de Destino no alvo: o card avisa.", manual: "" })
-    }
-  });
-  const oportunistaAoExtremo = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-oportunista-ao-extremo", {
-    name: "Oportunista ao Extremo", type: "habilidade", img: "icons/weapons/daggers/dagger-black.webp",
-    system: {
-      rankMax: 3,
-      descricao: naurenMontarDescricao({ regra: "Passiva. Agora você pode roubar Prioridade de um INIMIGO (não só aliados), a menos que ele gaste 1 Estamina para resistir (rank 1), +1 de Estamina para resistir por rank (até 3), usando sua Habilidade Oportunismo.", automatico: "o Oportunismo passa a oferecer \"tomar\" também nas Prioridades de inimigos; ao tentar, o Mestre recebe \"Impedir (−rank Estamina)\" ou \"Deixar roubar\".", manual: "" })
-    }
-  });
-  const roubarVontade = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-roubar-vontade", {
-    name: "Roubar Vontade", type: "habilidade", img: "icons/equipment/hand/glove-ringed-cloth-brown.webp",
-    system: {
-      usaGatilhos: true, gatilhos: [{ evento: "euRoubeiPrioridade", recurso: "roubarEstamina", quantidade: "@rank" }],
-      rankMax: 3,
-      descricao: naurenMontarDescricao({ regra: "Passiva. Após roubar a Prioridade de alguém (via Oportunismo), você também rouba 1 de Estamina dele (rank 1), +1 por rank (até 3).", automatico: "ao tomar uma Prioridade, rank de Estamina sai de quem a perdeu e vem para você (até o seu máximo).", manual: "" })
-    }
-  });
-  const tudoEMeu = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-tudo-e-meu", {
-    name: "Tudo é Meu!", type: "habilidade", img: "icons/weapons/daggers/dagger-curved-blue.webp",
-    system: {
-      usaUsosPassiva: true, usosPassivaAtual: 1, usosPassivaMax: 1, usosPassivaReset: "cena",
-      descricao: naurenMontarDescricao({ regra: "Passiva. 1x por combate, pode roubar o resultado de uma jogada de d20 de um aliado; o dado fica guardado até você usá-lo em outra jogada de d20 sua durante este combate.", automatico: "em combate, o card de rolagem de um aliado mostra o botão \"Tudo é Meu!: roubar este d20\" (só para você, enquanto o uso estiver livre); também dá pelo painel Análises (aba Características) → \"Roubar d20 de um aliado\". Nas suas rolagens, a janela oferece \"Usar d20 guardado\". 1 uso por combate.", manual: "" })
-    }
-  });
-
-
-  const tesouroNaBatalha = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-tesouro-na-batalha", {
-    name: "Tesouro na Batalha", type: "habilidade", img: "icons/equipment/chest/vest-improvised-plated-heavy.webp",
-    system: {
-      rankMax: 3, usaGatilhos: true, usaUsosPassiva: true, usosPassivaAtual: 1, usosPassivaMax: 1, usosPassivaReset: "cena",
-      gatilhos: [{ evento: "aliadoSofreuDano", recurso: "estaminaCombate", quantidade: "@rank" }],
-      descricao: naurenMontarDescricao({ regra: "Passiva. Após um aliado sofrer dano, você ganha 1 de Estamina (2 no rank 2, 3 no rank 3). Uma vez por combate.", automatico: "quando um aliado (não você) sofre dano, você recebe Estamina igual ao rank; 1 vez por combate.", manual: "" })
-    }
-  });
-  const tesouroDoLadino = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-tesouro-do-ladino", {
-    name: "Tesouro do Ladino", type: "habilidade", img: "icons/weapons/daggers/dagger-straight-stone.webp",
-    system: {
-      
-      descricao: naurenMontarDescricao({ regra: "Passiva. Após um aliado sofrer dano de um ataque SEM usar Prioridade, você recupera 1 uso de uma das suas Habilidades de Ladino.", automatico: "", manual: "quando isso acontecer, recupere 1 uso de uma habilidade sua na ficha (clique no contador de usos). Fica com a mesa porque o sistema não sabe se o aliado quis ou não usar a Prioridade." })
-    }
-  });
-
-  const aterrorizarProvocador = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-aterrorizar-provocador", {
-    name: "Aterrorizar Provocador", type: "habilidade", img: "icons/weapons/daggers/dagger-ritual-black.webp",
-    system: {
-      efeitosEmAtaques: [{ ativo: true, tipoAtaque: "qualquer", tipoArma: "", condicaoUuid: uuidAmedrontado, acumulos: "1", multiplicarPeloRank: false, danoExtraDado: "", soEmPrioridadeRoubada: true }],
-      descricao: naurenMontarDescricao({ regra: "Passiva. Atingir um inimigo numa Prioridade roubada (via Oportunismo) causa a condição Amedrontado.", automatico: "ataques feitos numa Prioridade que você roubou aplicam Amedrontado no acerto; o card mostra a linha \"Aterrorizar Provocador\".", manual: "" })
-    }
-  });
-  const acovardar = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-acovardar", {
-    name: "Acovardar", type: "habilidade", img: "icons/weapons/daggers/dagger-simple-blue.webp",
-    system: {
-      acoes: [{ nome: "Acovardar", categoria: "Subclasse", custoEstamina: 1, alcance: "campo de visão", modoAlvo: "selecionado", modoAlvoTravado: true,
-        condicoesAplicadas: [{ uuid: uuidRidicularizado, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false }],
-        condicaoEmMimUuid: uuidVantagemProximo, condicaoEmMimAcumulos: "1" }],
-      descricao: naurenMontarDescricao({ regra: "Ativa. Custo: 1 Estamina. Quando um personagem (não necessariamente você) erra um ataque, você pode ridicularizá-lo: ele fica mais fácil de acertar e você ganha Facilidade no seu próximo ataque.", automatico: "em combate, quando qualquer outro personagem erra um ataque (e você tem a Estamina), aparece \"Acovardar?\"; aceitando, a Ação é usada nele: ele recebe \"Ridicularizado\" (ataques contra ele com Facilidade, 1 rodada) e você recebe Facilidade no próximo ataque. Também dá para usar a Ação à mão, marcando quem errou.", manual: "" })
-    }
-  });
-  const aIscaPerfeita = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-ladino-a-isca-perfeita", {
-    name: "A Isca Perfeita", type: "habilidade", img: "icons/weapons/daggers/dagger-simple-hooked.webp",
-    system: {
-      efeitosEmAtaques: [{ ativo: true, tipoAtaque: "qualquer", tipoArma: "", condicaoUuid: "", acumulos: "1", multiplicarPeloRank: false, danoExtraDado: "", danoExtraFixoPor: "estresseAliados", danoExtraFixoValor: "2" }],
-      descricao: naurenMontarDescricao({ regra: "Passiva. Você causa 2 de dano a mais para cada ponto de Estresse que TODOS os seus aliados (somados) possuam.", automatico: "em todo ataque seu, +2 × (Estresse somado dos seus aliados na cena) de dano; o card mostra a conta.", manual: "" })
-    }
-  });
-
-  return [
-    {
-      id: "roubar-destino", x: 17.52, y: 67.07, largura: 4.97, altura: 6.65, nome: "Roubar Destino", tipo: "Habilidade Ativa",
-      rankMax: 1, itemUuid: roubarDestino.uuid, prerequisitos: []
-    },
-    {
-      id: "oportunista-ao-extremo", x: 41.24, y: 66.93, largura: 4.8, altura: 6.61, nome: "Oportunista ao Extremo", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: oportunistaAoExtremo.uuid, prerequisitos: [{ id: "roubar-destino", linhaVisivel: false }]
-    },
-    {
-      id: "roubar-vontade", x: 65.07, y: 67.3, largura: 4.84, altura: 6.75, nome: "Roubar Vontade", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: roubarVontade.uuid, prerequisitos: [{ id: "oportunista-ao-extremo", linhaVisivel: false }]
-    },
-    {
-      id: "tudo-e-meu", x: 82.87, y: 66.79, largura: 4.87, altura: 6.56, nome: "Tudo é Meu!", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: tudoEMeu.uuid, prerequisitos: [{ id: "roubar-vontade", linhaVisivel: false }]
-    },
-    {
-      id: "baderna", x: 17.62, y: 78.15, largura: 4.88, altura: 6.79, nome: "Baderna", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: baderna.uuid,
-      modificadores: [{ itemAlvoUuid: uuidInvisivelNoCaos, campo: "acoes.0.custoEstamina", modo: "substituir", valorPorRank: [{ rank: 1, valor: "0" }] }],
-      prerequisitos: []
-    },
-    {
-      id: "tesouro-na-batalha", x: 41.01, y: 78.33, largura: 4.95, altura: 6.56, nome: "Tesouro na Batalha", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: tesouroNaBatalha.uuid, prerequisitos: [{ id: "baderna", linhaVisivel: false }, { id: "oportunista-ao-extremo", linhaVisivel: false }]
-    },
-    {
-      id: "tesouro-do-ladino", x: 65.08, y: 78.19, largura: 4.95, altura: 7.02, nome: "Tesouro do Ladino", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: tesouroDoLadino.uuid, prerequisitos: [{ id: "tesouro-na-batalha", linhaVisivel: false }, { id: "roubar-vontade", linhaVisivel: false }]
-    },
-    {
-      id: "aterrorizar-provocador", x: 17.52, y: 89.6, largura: 4.84, altura: 6.65, nome: "Aterrorizar Provocador", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: aterrorizarProvocador.uuid, prerequisitos: []
-    },
-    {
-      id: "acovardar", x: 40.9, y: 89.95, largura: 4.77, altura: 6.42, nome: "Acovardar", tipo: "Habilidade Ativa",
-      rankMax: 1, itemUuid: acovardar.uuid, prerequisitos: [{ id: "aterrorizar-provocador", linhaVisivel: false }, { id: "tesouro-na-batalha", linhaVisivel: false }]
-    },
-    {
-      id: "a-isca-perfeita", x: 65.21, y: 90.46, largura: 4.84, altura: 6.47, nome: "A Isca Perfeita", tipo: "Habilidade Passiva",
-      rankMax: 1, itemUuid: aIscaPerfeita.uuid, prerequisitos: [{ id: "acovardar", linhaVisivel: false }, { id: "tesouro-do-ladino", linhaVisivel: false }]
-    }
-  ];
-}
-/**
- * Junta as 3 Subclasses do Ladino (Ardiloso, Oportunista, Egoísta) NUM
- * ÚNICO item, mesmo padrão das outras classes - a árvore tem estrutura
- * IRREGULAR (12+6+10=28 nós, fileiras de tamanho variável), diferente da
- * grade 3x3 limpa de Druida/Guerreiro/Empíreo.
- */
-async function naurenSemearSubclasseLadino(pack, packHabilidades, packCondicoes, h, armasModelo = {}) {
-  const nosArdiloso = await naurenSemearSubclasseLadinoArdiloso(pack, packHabilidades, packCondicoes, armasModelo);
-  const nosOportunista = await naurenSemearSubclasseLadinoOportunista(pack, packHabilidades, packCondicoes, h.analisePaciente, armasModelo);
-  const nosEgoista = await naurenSemearSubclasseLadinoEgoista(pack, packHabilidades, packCondicoes, h.invisivelNoCaos);
-
-  await naurenGarantirItemNoPack(pack, "subclasse-ladino", {
-    name: "Ladino — Subclasses", type: "subclasse", img: "icons/skills/melee/strike-dagger-skull-white.webp",
-    system: {
-      identifier: "ladino-subclasses", classeIdentifier: "ladino",
-      descricao: "<p>As 3 vias do Ladino, sobre a mesma árvore: <b>Ardiloso</b> (topo) - manipulação, sangramento e mentiras. <b>Oportunista</b> (meio) - precisão cirúrgica baseada em informação (Análise Paciente/Estudado). <b>Egoísta</b> (base) - rouba recursos, prioridade e sorte de aliados e inimigos.</p>",
-      imagemFundo: naurenCaminhoImagemSubclasse("ladino"), zoomFundo: 100,
-      nos: [...nosArdiloso, ...nosOportunista, ...nosEgoista]
-    }
-  });
-}
-/**
  * Semeia a Subclasse "Poesia" (Místico) - 9 nós, sem capstone. Versos que
  * ressoam com aliados: buffs de Prioridade, ataque à distância baseado em
  * pontos acumulados, e um mini-jogo de risco com dados (Brinde ao Destino).
@@ -6655,60 +5584,30 @@ async function naurenSemearSubclasseMisticoCaligrafia(pack, packHabilidades, pac
 
   const tracoCelestial = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-mistico-traco-celestial", {
     name: "Traço Celestial", type: "habilidade", img: "icons/magic/symbols/runes-star-pentagon-magenta.webp",
-    system: {
-      // Livro 0.8: 1 uso por turno (a janela automática e as 3 Ações gastam o mesmo uso).
-      usaUsosPassiva: true, usosPassivaAtual: 1, usosPassivaMax: 1, usosPassivaReset: "turno",
-      acoes: [
-        {
-          nome: "Traço Celestial — Lerdeza", categoria: "Subclasse", custoEstamina: 0, alcance: "4m", modoAlvo: "selecionado", modoAlvoTravado: true,
-          condicoesAplicadas: [
-            { uuid: uuidPalavra, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false },
-            { uuid: uuidLerdeza, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false }
-          ]
-        },
-        {
-          nome: "Traço Celestial — Loucura", categoria: "Subclasse", custoEstamina: 0, alcance: "4m", modoAlvo: "selecionado", modoAlvoTravado: true,
-          condicoesAplicadas: [
-            { uuid: uuidPalavra, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false },
-            { uuid: uuidLoucura, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false }
-          ]
-        },
-        {
-          nome: "Traço Celestial — Fragmentado", categoria: "Subclasse", custoEstamina: 0, alcance: "4m", modoAlvo: "selecionado", modoAlvoTravado: true,
-          condicoesAplicadas: [
-            { uuid: uuidPalavra, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false },
-            { uuid: uuidFragmentado, acumulos: 1, ativo: true, soSeAcertar: false, perguntarParaEvitar: false }
-          ]
-        }
-      ],
-      descricao: naurenMontarDescricao({ regra: "Passiva, use a Ação certa (escolha uma das 3) quando a situação surgir. Alcance: 4m. Duração: 1 cena. Usos: 1 por turno. Quando realiza uma ação durante uma Prioridade gerada por um aliado, pode escrever uma Palavra num alvo dentro do alcance - o alvo sofre 1 acúmulo de Lerdeza, Loucura ou Fragmentado, à sua escolha.", automatico: "quando você age numa Prioridade que um ALIADO te deu e há um alvo marcado (T) a até 4m, aparece \"Escrever uma Palavra?\" com Lerdeza, Loucura ou Fragmentado; o alvo recebe a Palavra e a Condição escolhida. As 3 Ações continuam na ficha para uso manual. Janela e Ações gastam o mesmo uso (1 por turno; volta no início de cada turno).", manual: "" })
+    system: { usaUsosPassiva: false, acoes: [],
+      usaGatilhos: true, gatilhos: [{ evento: "euUseiAcao", apenasAtaque: true, momentoAcao: "emPrioridade", recurso: `condicaoEmMim:${uuidPalavra}`, quantidade: "1", limiteUsos: "1", limiteEscopo: "turno" }],
+      descricao: naurenMontarDescricao({ regra: "Passiva. Duração: 1 cena. 1 vez por turno, quando você realiza uma ação de ataque durante uma Prioridade, recebe 1 Palavra. Você causa 1 de dano extra em seus Ataques Especiais e Habilidades Ativas para cada Palavra que possua.", automatico: "ao atacar numa Prioridade, a Palavra entra em você (1 por turno) e o dano extra soma sozinho.", manual: "" })
     }
   });
   const espalharAPalavra = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-mistico-espalhar-a-palavra", {
     name: "Espalhar a Palavra", type: "habilidade", img: "icons/magic/symbols/rune-sigil-red-orange.webp",
     system: {
-      descricao: naurenMontarDescricao({ regra: "Passiva. Quando um aliado atinge um ataque em um alvo durante uma Prioridade gerada por você, ele também marcará o alvo com uma Palavra. Alvos marcados com Palavras sofrem 1 acúmulo da condição Lerdeza, Loucura ou Fragmentado.", automatico: "quando um aliado acerta usando uma Prioridade que VOCÊ deu, você escolhe Lerdeza, Loucura ou Fragmentado e o alvo recebe a Palavra e a Condição (linha \"Espalhar a Palavra\" no card do aliado).", manual: "" })
+      descricao: naurenMontarDescricao({ regra: "Passiva. Quando um aliado atinge um ataque em um alvo durante uma Prioridade gerada por você, você recebe 1 Palavra.", automatico: "a Palavra entra em você quando o aliado acerta (linha no card dele).", manual: "" })
     }
   });
-  // Livro 0.8: exige 5 Palavras no alvo e vale 1 vez por cena POR ALVO; o dragão dá +3 PdM a você (Condição de cena).
-  const uuidDragaoShirintou = (await naurenGarantirItemNoPack(packCondicoes, "condicao-dragao-de-tinta-shirintou", {
-    name: "Dragão de Tinta (Shirintou)", type: "condicao", img: "icons/sundries/books/book-backed-silver-gold.webp",
-    system: { duracaoModo: "cena", negativa: "nao", acumulativel: false, modificadores: [{ campo: "poderMagia", valor: "3" }],
-      descricao: naurenMontarDescricao({ regra: "Origem: Conto Antigo, Shirintou (Místico). O dragão te circunda: +3 de Poder de Magia.", automatico: "+3 Poder de Magia; sai no fim do combate.", manual: "" }) }
-  })).uuid;
+  await naurenAposentarSeeds(packCondicoes, ["condicao-dragao-de-tinta-shirintou"]); // livro 1.0: saiu o +3 PdM
   const contoAntigoShirintou = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-mistico-conto-antigo-shirintou", {
     name: "Conto Antigo, Shirintou", type: "habilidade", img: "icons/sundries/books/book-backed-silver-gold.webp",
     system: {
-      prioridadeIndicador: "PI",
-      usaUsosPassiva: false,
+      prioridadeIndicador: "PI", usaUsosPassiva: false,
       acoes: [{
         nome: "Conto Antigo, Shirintou", categoria: "Subclasse", custoEstamina: 2, alcance: "9m", modoAlvo: "selecionado", modoAlvoTravado: true,
-        usaCondicaoAlvo: true, condicaoAlvoUuid: uuidPalavra, exigirCondicaoAlvo: true, exigirCondicaoAlvoMinimo: 5, umaVezPorCenaPorAlvo: true,
+        exigeCondicaoEmMimNome: "Palavra", exigeCondicaoEmMimMinimo: 5, umaVezPorCenaPorAlvo: true,
         custosRecursoProprio: [{ recurso: "recursoCustom:energia", quantidade: "8", ativo: true }],
         danos: [{ formula: "10d10+@espirito", aplicarNoAlvo: true }],
-        condicaoEmMimUuid: uuidDragaoShirintou, condicaoEmMimAcumulos: "1"
+        usaCondicaoEscolhida: true, condicoesEscolhidasOpcoes: [uuidLoucura, uuidFragmentado, uuidLerdeza], condicoesEscolhidasAcumulosFormula: "5"
       }],
-      descricao: naurenMontarDescricao({ regra: "Ativa (P/I). Custo: 2 Est + 8 Energias. Duração: 1 Cena. Requisito: alvo com 5 Palavras. Uso: 1 vez por cena por alvo. Invoca um dragão de tinta sombria sobre o alvo, causando 10d10 + Espírito de dano. O dragão te circunda, aumentando seu PdM em 3.", automatico: "o botão fica apagado se o alvo marcado tiver menos de 5 Palavras, e o uso é recusado se ele já recebeu o Shirintou nesta cena; ao usar, você recebe a Condição \"Dragão de Tinta (Shirintou)\" (+3 Poder de Magia até o fim do combate).", manual: "" })
+      descricao: naurenMontarDescricao({ regra: "Ativa (P/I). Custo: 2 PdE + 8 Energia. Requisito: ter 5 ou mais Palavras (não gasta). 1 vez por cena por alvo. Invoca um dragão de tinta sombria sobre o alvo, causando 10d10 + Espírito de dano. O alvo sofre 5 acúmulos de uma destas Condições, à sua escolha: Loucura, Fragmentado ou Lerdeza.", automatico: "sem 5 Palavras em você, avisa e não gasta nada; escolha a Condição ao usar; é recusado se o alvo já recebeu o Shirintou nesta cena.", manual: "" })
     }
   });
 
@@ -6716,29 +5615,30 @@ async function naurenSemearSubclasseMisticoCaligrafia(pack, packHabilidades, pac
     name: "Eco do Ideograma", type: "habilidade", img: "icons/magic/nature/leaf-rune-glow-green.webp",
     system: {
       rankMax: 3,
-      descricao: naurenMontarDescricao({ regra: "Passiva. Ao atingir um alvo com seu 1º Golpe Espiritual numa cena de combate, ele sofre o mesmo dano novamente no início da próxima rodada (rank 1); esse dano dobra por rank (até 3).", automatico: "o 1º Golpe Espiritual que acerta no combate deixa \"Eco do Ideograma\" no alvo: ele sofre o dano de novo (× rank) no início da próxima rodada.", manual: "" })
+      efeitosEmAtaques: [{ ativo: true, tipoAtaque: "qualquer", tipoArma: "", condicaoUuid: "", acumulos: "1", multiplicarPeloRank: false, danoExtraDado: "(@rank-1)d6", soAcaoNomeContem: "Golpe Espiritual" }],
+      descricao: naurenMontarDescricao({ regra: "Passiva. Ao atingir um alvo com seu 1º Golpe Espiritual numa cena de combate, ele sofre o mesmo dano novamente no início da próxima rodada. Para cada ponto além do 1º, +1d6 de dano no seu Golpe Espiritual.", automatico: "o 1º Golpe Espiritual que acerta no combate deixa \"Eco do Ideograma\" no alvo (o mesmo dano, no início da próxima rodada); os dados a mais entram em todo Golpe Espiritual.", manual: "" })
     }
   });
   const sequenciaCaligrafica = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-mistico-sequencia-caligrafica", {
     name: "Sequência Caligráfica", type: "habilidade", img: "icons/sundries/scrolls/scroll-bound-blue-red.webp",
     system: {
+      efeitosVinculados: [{ ativo: true, modificadores: [{ campo: "critMin", valor: "-1" }] }],
       acoes: [{
-        nome: "Golpe Espiritual (Sequência)", danoComoGolpeEspiritual: true, categoria: "Subclasse", custoEstamina: 0, alcance: "1m", ehAtaque: true, atributoAtaque: "poderMagia",
-        modoAlvo: "selecionado", modoAlvoTravado: true, naoGeraPrioridade: true,
-        custosRecursoProprio: [{ recurso: "recursoCustom:energia", quantidade: "1", ativo: true }],
-        danos: [{ formula: "1d6+@espirito", aplicarNoAlvo: true }],
-        // A Palavra vem pela regra geral (todo Golpe Espiritual que acerta, com a escolha da Condição).
-        condicoesAplicadas: []
+        nome: "Golpe Espiritual (Sequência)", danoComoGolpeEspiritual: true, categoria: "Subclasse", custoEstamina: 0, alcance: "1m", ehAtaque: true, atributoAtaque: "maiorPoder",
+        modoAlvo: "selecionado", modoAlvoTravado: true, naoGeraPrioridade: true, custosRecursoProprio: [],
+        danos: [{ formula: "1d6+@espirito", aplicarNoAlvo: true }], condicoesAplicadas: []
       }],
-      descricao: naurenMontarDescricao({ regra: "Passiva. Ao acertar um Golpe Espiritual, você pode gastar 1 de Energia para realizar outro Golpe Espiritual sem PdE. Este segundo Golpe Espiritual não gera Prioridade. Golpe Espiritual marca o alvo com uma Palavra.", automatico: "Ação \"Golpe Espiritual (Sequência)\": 1 Energia, sem Estamina, não gera Prioridade; o dado acompanha o rank do seu Golpe Espiritual (1d6/1d8/1d10). Com esta habilidade, TODO Golpe Espiritual que acerta marca uma Palavra e você escolhe Lerdeza, Loucura ou Fragmentado.", manual: "usar logo depois de acertar um Golpe Espiritual." })
+      usaGatilhos: true, gatilhos: [{ evento: "euAcerteiCritico", nomeAcaoContem: "Golpe Espiritual", recurso: "oferecerAcaoDesteItem", quantidade: "1", limiteUsos: "1", limiteEscopo: "turno" }],
+      descricao: naurenMontarDescricao({ regra: "Passiva. Seu limiar de acerto crítico aumenta em 1. Em um Acerto Crítico com um Golpe Espiritual, você pode realizar um novo Golpe Espiritual contra o mesmo alvo, sem custos e sem gerar Prioridade. 1 vez por turno.", automatico: "o crítico fica 1 mais fácil; no crítico com o Golpe aparece \"Usar Golpe Espiritual (Sequência) agora?\", já mirando o alvo, com o dado do seu Golpe.", manual: "" })
     }
   });
   const surgirDaPalavra = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-mistico-surgir-da-palavra", {
     name: "Surgir da Palavra", type: "habilidade", img: "icons/magic/fire/dagger-rune-enchant-blue.webp",
     system: {
       prioridadeIndicador: "PA",
-      acoes: [{ nome: "Surgir da Palavra", usaCondicaoAlvo: true, condicaoAlvoUuid: uuidPalavra, exigirCondicaoAlvo: true, trocarLugarSeAtacou: true, categoria: "Subclasse", custoEstamina: 0, alcance: "campo de visão", modoAlvo: "selecionado", modoAlvoTravado: true, usaMoverEscolhendo: true, moverQuem: "eu", moverMetros: "1", moverTeleporte: true, moverPertoDoAlvo: true, moverMomento: "depois", custosRecursoProprio: [{ recurso: "recursoCustom:energia", quantidade: "2", ativo: true }] }],
-      descricao: naurenMontarDescricao({ regra: "Ativa (P/A). Custo: 2 de Energia. Teleporte-se para um espaço desocupado a até 1m de um alvo marcado por uma Palavra. Se já atacou neste turno, pode em vez disso trocar de lugar com o alvo.", automatico: "exige Palavra no alvo (sem ela, avisa e não gasta nada); aparece \"Trocar de lugar (já ataquei)\" ou \"Teleportar para perto\"; teleportando, clique numa casa livre a até 1m do alvo.", manual: "" })
+      acoes: [{ nome: "Surgir da Palavra", categoria: "Subclasse", custoEstamina: 1, alcance: "6m", modoAlvo: "selecionado", modoAlvoTravado: true, alvoSoAliadosMenosEu: true, trocarLugarComAlvo: true, soNoMeuTurno: true,
+        custosRecursoProprio: [{ recurso: "recursoCustom:energia", quantidade: "2", ativo: true }] }],
+      descricao: naurenMontarDescricao({ regra: "Ativa (P/A). Alcance: 6 m. Custo: 1 PdE + 2 Energia. Você e um aliado voluntário dentro do alcance trocam de posição. Não pode ser usada durante uma Prioridade.", automatico: "marque o aliado: os dois tokens trocam de lugar; fora do seu turno, é recusada.", manual: "o aliado precisa concordar." })
     }
   });
 
@@ -6789,13 +5689,13 @@ async function naurenSemearSubclasseMisticoCaligrafia(pack, packHabilidades, pac
     },
     {
       id: "surgir-da-palavra", x: 70.04, y: 45.46, largura: 7.06, altura: 5.18, nome: "Surgir da Palavra", tipo: "Habilidade Ativa",
-      rankMax: 1, itemUuid: surgirDaPalavra.uuid, prerequisitos: [{ id: "sequencia-caligrafica", linhaVisivel: false }, { id: "conto-antigo-shirintou", linhaVisivel: false }]
+      rankMax: 1, itemUuid: surgirDaPalavra.uuid, prerequisitos: [{ id: "sequencia-caligrafica", linhaVisivel: false }]
     },
     {
       id: "apoteose", x: 5.19, y: 56.79, largura: 7.34, altura: 5.15, nome: "Apoteose", tipo: "Habilidade Passiva",
-      // Livro 0.8: /3 - Caligrafia Etérea custa 1 PdE (rank 1), −1 por ponto além do 1º (0 no rank 2 e 3). Vale para as 4 Ações.
-      rankMax: 3, apenasUpgrade: true, itemUuid: uuidCaligrafiaEterea,
-      modificadores: [0, 1, 2, 3].map(k => ({ itemAlvoUuid: uuidCaligrafiaEterea, campo: `acoes.${k}.custoEstamina`, modo: "substituir", valorPorRank: [{ rank: 1, valor: "1" }, { rank: 2, valor: "0" }, { rank: 3, valor: "0" }] })),
+      // Livro 1.0: /2 - Caligrafia Etérea custa 1 PdE (rank 1), 0 no rank 2. Vale para as 4 Ações.
+      rankMax: 2, apenasUpgrade: true, itemUuid: uuidCaligrafiaEterea,
+      modificadores: [0, 1, 2, 3].map(k => ({ itemAlvoUuid: uuidCaligrafiaEterea, campo: `acoes.${k}.custoEstamina`, modo: "substituir", valorPorRank: [{ rank: 1, valor: "1" }, { rank: 2, valor: "0" }] })),
       prerequisitos: []
     },
     {
@@ -6804,7 +5704,7 @@ async function naurenSemearSubclasseMisticoCaligrafia(pack, packHabilidades, pac
     },
     {
       id: "movimento-do-escritor", x: 70.04, y: 56.82, largura: 7.1, altura: 5.02, nome: "Movimento do Escritor", tipo: "Habilidade Ativa",
-      rankMax: 1, itemUuid: movimentoDoEscritor.uuid, prerequisitos: [{ id: "epigrafia-da-morte", linhaVisivel: false }, { id: "surgir-da-palavra", linhaVisivel: false }]
+      rankMax: 1, itemUuid: movimentoDoEscritor.uuid, prerequisitos: [{ id: "epigrafia-da-morte", linhaVisivel: false }]
     }
   ];
 }
@@ -6830,8 +5730,8 @@ async function naurenSemearSubclasseMisticoPintura(pack, packHabilidades, packCo
     if (!cor.seed) continue;
     await naurenGarantirItemNoPack(packCondicoes, cor.seed, {
       name: cor.nomeCondicao, type: "condicao", img: cor.img,
-      system: { acumulativel: true, acumulosMax: 99, duracaoModo: "cena", negativa: "nao", modificadores: cor.modificadores,
-        descricao: naurenMontarDescricao({ regra: `Origem: Pintura (Místico). ${cor.texto} por Ponto de Pintura desta cor. Dura a cena.`, automatico: "o bônus soma por acúmulo; cada cor tem a sua própria Condição.", manual: "" }) }
+      system: { acumulativel: !cor.naoAcumula, acumulosMax: 99, duracaoModo: "cena", negativa: "nao", modificadores: cor.modificadores,
+        descricao: naurenMontarDescricao({ regra: `Origem: Pintura (Místico). ${cor.texto} por Ponto de Pintura desta cor. Dura a cena.`, automatico: cor.naoAcumula ? "o Canalizar o Espírito devolve 1 de Energia a mais." : "o bônus soma por acúmulo; cada cor tem a sua própria Condição.", manual: "" }) }
     });
   }
   // Arte Divina: a próxima habilidade ativa ou ataque especial do Místico causa dano máximo.
@@ -6846,25 +5746,32 @@ async function naurenSemearSubclasseMisticoPintura(pack, packHabilidades, packCo
     system: {
       usaGatilhos: true,
       gatilhos: [{ evento: "useiHabilidade", itemUsadoUuid: uuidCanalizarEspirito, recurso: `condicaoEmMim:${uuidPontoDePintura}`, quantidade: "1" }],
-      descricao: naurenMontarDescricao({ regra: "Passiva. Duração: 1 cena. Ao usar Canalizar o Espírito, você ganha 1 Ponto de Pintura. O efeito de acordo com a cor (Vermelho: +1 PdA/PdM - Azul: +2 Espírito).", automatico: "ao usar Canalizar, você ganha 1 Ponto de Pintura e escolhe a cor: Vermelho (+1 Poder de Ataque), Vermelho (+1 Poder de Magia) ou Azul (+2 Espírito). Cada cor é uma Condição própria que soma os seus acúmulos (ex.: 2 Vermelho + 1 Azul = +2 PdA e +2 Espírito). Dura a cena.", manual: "" })
+      descricao: naurenMontarDescricao({ regra: "Passiva. Duração: 1 cena. Ao usar Canalizar o Espírito, você ganha 1 Ponto de Pintura, com o efeito da cor: Vermelho, +1 PdA ou PdM; Azul, +1 de Energia restaurada pelo Canalizar o Espírito (não acumula).", automatico: "ao usar Canalizar, você ganha o ponto e escolhe a cor. O Vermelho soma os seus acúmulos; o Azul vale uma vez só (depois dele, a opção some).", manual: "" })
     }
   });
+  const uuidOtakiCura = (await naurenGarantirItemNoPack(packCondicoes, "condicao-otaki-restauracao", {
+    name: "Otaki: Restauração fortalecida", type: "condicao", img: "icons/magic/air/weather-clouds-rainbow.webp",
+    system: { duracaoModo: "viradaRodada", duracaoRodadas: 1, negativa: "nao", usaProximaAcao: true, proximaAcaoNomeContem: "Restauração Interior", proximaAcaoConsumir: 1, modificadores: [{ campo: "curaBonus", valor: "5" }],
+      descricao: naurenMontarDescricao({ regra: "Origem: Estrela do Arco Íris, Otaki (Místico). Sua próxima Restauração Interior nesta rodada restaura 5 pontos de Vida extras.", automatico: "+5 na cura da próxima Restauração Interior; sai nela ou na virada da rodada.", manual: "" }) }
+  })).uuid;
   const estrelaDoArcoIris = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-mistico-estrela-do-arco-iris", {
     name: "Estrela do Arco Íris, Otaki", type: "habilidade", img: "icons/magic/air/weather-clouds-rainbow.webp",
     system: {
-      acoes: [{
-        nome: "Dragão de Tinta", categoria: "Subclasse", custoEstamina: 0, alcance: "2m",
-        usaTemplate: true, templateTipo: "ray", templateTamanho: 2, modoAlvo: "area", areaDisposicao: "inimigos", areaExcluirEu: true, modoAlvoTravado: true,
-        danos: [{ formula: "(@poderMagia)d6", aplicarNoAlvo: true }]
-      }],
-      descricao: naurenMontarDescricao({ regra: "Passiva, use a Ação quando alguém chegar a 5 Pontos de Pintura. Duração: 1 rodada. Quando você ou um aliado chega a 5 Pontos de Pintura, um dragão de tinta percorre uma linha de 2m até o alvo, causando PdM em d6s de dano em inimigos na área. ", automatico: "quando você ou um aliado chega a 5 Pontos de Pintura, sai um card e aparece \"Usar o Dragão de Tinta agora?\"; aceitando, coloque a linha de 2m até o alvo: o dano é PdM d6, só nos inimigos da linha.", manual: "\"passa a acompanhá-lo\" é narrativo." })
+      prioridadeIndicador: "PI",
+      acoes: [["Poder de Magia", "poderMagia"], ["Poder de Ataque", "poderAtaque"]].map(([rot, atr]) => ({
+        nome: `Otaki (${rot})`, categoria: "Subclasse", custoEstamina: 2, alcance: "4m", ehAtaque: true, atributoAtaque: atr, modoAlvo: "selecionado", modoAlvoTravado: true,
+        exigeCondicaoEmMimNome: "Ponto de Pintura", exigeCondicaoEmMimMinimo: 5,
+        custosRecursoProprio: [{ recurso: "recursoCustom:energia", quantidade: "2", ativo: true }],
+        danos: [{ formula: "5d6+@espirito", aplicarNoAlvo: true }], condicaoEmMimUuid: uuidOtakiCura, condicaoEmMimAcumulos: "1"
+      })),
+      descricao: naurenMontarDescricao({ regra: "Ataque Especial (P/I). Alcance: 4 m. Custo: 2 PdE + 2 Energia. Requisito: 5 ou mais Pontos de Pintura. Dispara um dragão colorido em um alvo: ataque com 1d20 + PdA ou PdM; em um acerto, 5d6 + Espírito de dano. Além disso, sua próxima Restauração Interior nesta rodada restaura 5 pontos de Vida extras.", automatico: "duas Ações (PdM ou PdA); sem 5 Pontos de Pintura em você, avisa e não gasta nada; ao chegar a 5, um card avisa que já dá para usar.", manual: "" })
     }
   });
 
   const tracoDaAquarela = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-mistico-traco-da-aquarela", {
     name: "Traço da Aquarela", type: "habilidade", img: "icons/magic/water/barrier-ice-crystal-wall-faceted-blue.webp",
     system: {
-      descricao: naurenMontarDescricao({ regra: "Passiva. Duração: 1 cena. Ao se mover, desenhe uma linha de 1m de largura e comprimento igual ao seu movimento. Você e aliados que terminarem 1 turno sobre ela recebem 1 Ponto de Pintura, com efeito conforme a cor (Verde: +1 Vida Máxima por Nível - Laranja: +1 Limiar de Acerto Crítico).", automatico: "em combate, cada movimento seu deixa uma linha de 1m no mapa pelo caminho; quem é do seu lado e termina o turno sobre uma linha recebe 1 Ponto de Pintura (card no chat); as linhas somem no fim do combate. Na hora, quem ganhou o ponto escolhe a cor: Verde (+1 Vida Máxima por Nível) ou Laranja (crítico 1 mais fácil); cada cor soma os seus acúmulos.", manual: "" })
+      descricao: naurenMontarDescricao({ regra: "Passiva. Duração: 1 cena. Ao se mover, desenhe uma linha de 1 m de largura e comprimento igual ao seu movimento. Você e aliados que terminarem 1 turno sobre ela recebem 1 Ponto de Pintura, com efeito conforme a cor: Verde, +1 de redutor de dano; Laranja, +1 de limiar de acerto crítico.", automatico: "em combate, cada movimento seu deixa a linha no mapa; quem é do seu lado e termina o turno sobre ela recebe o ponto e escolhe a cor; cada cor soma os seus acúmulos; as linhas somem no fim do combate.", manual: "" })
     }
   });
   const pinturaDaAlegria = await naurenGarantirHabilidadeDeSubclasse(packHabilidades, "habilidade-mistico-pintura-da-alegria", {
@@ -6930,7 +5837,7 @@ async function naurenSemearSubclasseMisticoPintura(pack, packHabilidades, packCo
       prerequisitos: [{ id: "pintura-da-harmonia", linhaVisivel: false }]
     },
     {
-      id: "estrela-do-arco-iris", x: 69.94, y: 68.06, largura: 7.06, altura: 5.05, nome: "Estrela do Arco Íris, Otaki", tipo: "Habilidade Passiva",
+      id: "estrela-do-arco-iris", x: 69.94, y: 68.06, largura: 7.06, altura: 5.05, nome: "Estrela do Arco Íris, Otaki", tipo: "Ataque Especial",
       rankMax: 1, itemUuid: estrelaDoArcoIris.uuid, prerequisitos: [{ id: "epifania-colorida", linhaVisivel: false }]
     },
     {
@@ -6951,11 +5858,11 @@ async function naurenSemearSubclasseMisticoPintura(pack, packHabilidades, packCo
     },
     {
       id: "conexao-com-a-arte", x: 37.69, y: 91.07, largura: 7.1, altura: 5.12, nome: "Conexão com a Arte", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: conexaoComAArte.uuid, prerequisitos: [{ id: "tinta-energetica", linhaVisivel: false }, { id: "pintura-da-alegria", linhaVisivel: false }]
+      rankMax: 3, itemUuid: conexaoComAArte.uuid, prerequisitos: [{ id: "tinta-energetica", linhaVisivel: false }]
     },
     {
       id: "colorir", x: 69.94, y: 90.97, largura: 7.15, altura: 5.08, nome: "Colorir!", tipo: "Habilidade Passiva",
-      rankMax: 3, itemUuid: colorir.uuid, prerequisitos: [{ id: "conexao-com-a-arte", linhaVisivel: false }, { id: "arte-divina", linhaVisivel: false }]
+      rankMax: 3, itemUuid: colorir.uuid, prerequisitos: [{ id: "conexao-com-a-arte", linhaVisivel: false }]
     }
   ];
 }
@@ -9921,7 +8828,7 @@ async function naurenSemearBestiario(packMonstros, packCondicoes, packPigmentos)
  * Diário de consulta rápida das regras do livro (Nauren v0.7.1), uma página por capítulo/classe.
  * Recriado só quando NAUREN_REGRAS_VERSAO muda - edite o texto aqui, não no compêndio.
  */
-const NAUREN_REGRAS_VERSAO = 5; // 5 (0.122.2): "Regras do Livro" com o texto inteiro do livro 0.9.1; +1 na 0.94.32: Análise Paciente no texto do livro (Conheço onde dói = +1 dado da arma)
+const NAUREN_REGRAS_VERSAO = 6; // 6 (0.127): livro 1.1; 5 (0.122.2): "Regras do Livro" com o texto inteiro do livro 0.9.1; +1 na 0.94.32: Análise Paciente no texto do livro (Conheço onde dói = +1 dado da arma)
 // 0.122.2: as páginas do "Regras do Livro" vêm do livro inteiro (data/livro-regras.mjs, gerado por tools/livro/gerar_diario.py).
 const NAUREN_DIARIOS = NAUREN_DIARIOS_BASE.map(d => d.nome === "Nauren — Regras do Livro" ? { ...d, paginas: NAUREN_LIVRO_PAGINAS } : d); // textos: data/diarios.mjs
 
@@ -10160,7 +9067,7 @@ async function naurenPerguntarEscolhaAoReceber(item) {
   let escolhido = null;
   await foundry.applications.api.DialogV2.wait({ ...NAUREN_KIT_JANELA,
     window: { title: `${item.name} · escolha o bônus` }, classes: ["nauren-janela-movimento", "nauren-kit"], position: { width: 380 },
-    content: `<div class="nauren-mov"><p class="nauren-mov-aviso" style="margin:0;">Este item dá um bônus à sua escolha. Ele fica valendo enquanto o item estiver equipado.</p>
+    content: `<div class="nauren-mov"><p class="nauren-mov-aviso" style="margin:0;">${item.type === "habilidade" ? "Escolha uma opção. Ela fica valendo daqui em diante." : "Este item dá um bônus à sua escolha. Ele fica valendo enquanto o item estiver equipado."}</p>
       <div class="nauren-mov-opcoes">${esc.rotulos.map((r, k) => `<button type="button" class="nauren-mov-opcao" data-escolha="${k}"><i class="fas fa-star"></i><span class="nauren-mov-titulo">${escH(r)}</span><span class="nauren-mov-custo"></span></button>`).join("")}</div></div>`,
     buttons: [{ action: "depois", label: "Escolher depois" }], rejectClose: false,
     render: (ev, dialog) => dialog.element.querySelectorAll(".nauren-mov-opcao").forEach(b => b.addEventListener("click", () => { escolhido = Number(b.dataset.escolha); dialog.close(); }))
@@ -10302,4 +9209,13 @@ function naurenAliadosDoGrupo(actor) {
 }
 
 
-export { NAUREN_TORRE_RETIRADOS, NAUREN_ALVEJADO_NO_ACERTO, NAUREN_ARMAS_COM_ALVEJADO, NAUREN_DIARIOS, NAUREN_ICONES_AUTOMATICOS, NAUREN_ICONES_INEXISTENTES, NAUREN_ICONES_SEMEADOS, NAUREN_ICONE_FRASCO, NAUREN_ICONE_MAGIA, NAUREN_MASCOTES_INICIAIS, NAUREN_OWNERSHIP_APENAS_MESTRE, NAUREN_PACKS_DEFINICAO, NAUREN_REGRAS_VERSAO, NAUREN_SEED_IDS_EQUIPAMENTO_INICIAL, NAUREN_SEED_IDS_INICIAIS_PADRAO, NAUREN_TORRE, NAUREN_TORRE_LOJAS, NAUREN_TORRE_NOTAS, NAUREN_TORRE_PIGMENTOS, NAUREN_TORRE_RARIDADES, NAUREN_TORRE_TIERS, NAUREN_TORRE_VERSAO, NAUREN_VERSAO_SEED_MASCOTES, NAUREN_VIDA_MASCOTE, naurenAliadosDoGrupo, naurenCaminhoImagemSubclasse, naurenConsumiveisSaindo, naurenCorrigirIconesSemeados, naurenDisponivelNoInicio, naurenDuasArmasPendente, naurenExpirarEscudo, naurenExtraEstaminaCondicoes, naurenFundoPersonalizado, naurenGarantirAtorNoPack, naurenGarantirEfeitoDeClasse, naurenGarantirEfeitoDeSubclasse, naurenGarantirHabilidadeDeClasse, naurenGarantirHabilidadeDeSubclasse, naurenGarantirItemNoPack, naurenGatilhoDanoDeArea, naurenItensDoMascote, naurenMigrarAlvejadoArcos, naurenMigrarCanalizarPorNivel, naurenMigrarLoucuraManual, naurenObterOuCriarPacks, naurenPerguntarEscolhaAoReceber, naurenPreverDuasArmasGratis, naurenReconciliarMascote, naurenRolarAjustePopup, naurenSemearArmaduras, naurenSemearArmas, naurenSemearArmasDisparoCarregado, naurenSemearArmasModeloSubclasse, naurenSemearBestiario, naurenSemearClasseCacador, naurenSemearClasseDruida, naurenSemearClasseEmpireo, naurenSemearClasseGuerreiro, naurenSemearClasseLadino, naurenSemearClasseMago, naurenSemearClasseMistico, naurenSemearClasseSacerdote, naurenSemearCondicoes, naurenSemearEfeitosGuardas, naurenSemearHabilidadeCondensarMagia, naurenSemearHabilidadeDarPrioridade, naurenSemearHabilidadeGrimorio, naurenSemearHabilidadeSendoUmMago, naurenSemearHabilidadesCacador, naurenSemearHabilidadesDruida, naurenSemearHabilidadesEmpireo, naurenSemearHabilidadesGuerreiro, naurenSemearHabilidadesLadino, naurenSemearHabilidadesMistico, naurenSemearHabilidadesSacerdote, naurenSemearMagias, naurenSemearMascotes, naurenSemearMunicoes, naurenSemearPeculiaridades, naurenSemearEquipamentos, naurenSemearEscritos, naurenSemearPigmentos, naurenSemearRegras, naurenSemearRemedioEFrascos, naurenSemearSubclasseCacador, naurenSemearSubclasseCacadorBatedor, naurenSemearSubclasseCacadorMestreDasBestas, naurenSemearSubclasseCacadorSobrevivente, naurenSemearSubclasseDruida, naurenSemearSubclasseDruidaAndarilhosDasPeles, naurenSemearSubclasseDruidaCrescimento, naurenSemearSubclasseDruidaRestauradores, naurenSemearSubclasseEmpireo, naurenSemearSubclasseEmpireoPaixao, naurenSemearSubclasseEmpireoSombras, naurenSemearSubclasseEmpireoVirtude, naurenSemearSubclasseGuerreiro, naurenSemearSubclasseGuerreiroBerserker, naurenSemearSubclasseGuerreiroGuardiao, naurenSemearSubclasseGuerreiroJuramentado, naurenSemearSubclasseLadino, naurenSemearSubclasseLadinoArdiloso, naurenSemearSubclasseLadinoEgoista, naurenSemearSubclasseLadinoOportunista, naurenSemearSubclasseMago, naurenSemearSubclasseMagoNova, naurenSemearSubclasseMistico, naurenSemearSubclasseMisticoCaligrafia, naurenSemearSubclasseMisticoPintura, naurenSemearSubclasseMisticoPoesia, naurenSemearSubclasseSacerdote, naurenSemearSubclasseSacerdoteAgraciado, naurenSemearSubclasseSacerdoteHerege, naurenSemearSubclasseSacerdotePenitente, naurenSemearTorre, naurenTierTorre, naurenTorreTransformarAcao, naurenUuidsMascotes };
+/** Itens de compêndio que saíram do livro: ganham "[Fora de uso]" no nome (as cópias nas fichas não mudam). */
+async function naurenAposentarSeeds(pack, seeds) {
+  await pack.getIndex({ fields: ["flags.nauren.seedId"] });
+  for (const e of pack.index.filter(i => seeds.includes(i.flags?.nauren?.seedId) && !/^\[(Removida|Fora de uso)/.test(i.name))) {
+    const doc = await pack.getDocument(e._id);
+    await doc.update({ name: `[Fora de uso] ${doc.name}` }).catch(() => {});
+  }
+}
+
+export { naurenAposentarSeeds, NAUREN_TORRE_RETIRADOS, NAUREN_ALVEJADO_NO_ACERTO, NAUREN_ARMAS_COM_ALVEJADO, NAUREN_DIARIOS, NAUREN_ICONES_AUTOMATICOS, NAUREN_ICONES_INEXISTENTES, NAUREN_ICONES_SEMEADOS, NAUREN_ICONE_FRASCO, NAUREN_ICONE_MAGIA, NAUREN_MASCOTES_INICIAIS, NAUREN_OWNERSHIP_APENAS_MESTRE, NAUREN_PACKS_DEFINICAO, NAUREN_REGRAS_VERSAO, NAUREN_SEED_IDS_EQUIPAMENTO_INICIAL, NAUREN_SEED_IDS_INICIAIS_PADRAO, NAUREN_TORRE, NAUREN_TORRE_LOJAS, NAUREN_TORRE_NOTAS, NAUREN_TORRE_PIGMENTOS, NAUREN_TORRE_RARIDADES, NAUREN_TORRE_TIERS, NAUREN_TORRE_VERSAO, NAUREN_VERSAO_SEED_MASCOTES, NAUREN_VIDA_MASCOTE, naurenAliadosDoGrupo, naurenCaminhoImagemSubclasse, naurenConsumiveisSaindo, naurenCorrigirIconesSemeados, naurenDisponivelNoInicio, naurenDuasArmasPendente, naurenExpirarEscudo, naurenExtraEstaminaCondicoes, naurenFundoPersonalizado, naurenGarantirAtorNoPack, naurenGarantirEfeitoDeClasse, naurenGarantirEfeitoDeSubclasse, naurenGarantirHabilidadeDeClasse, naurenGarantirHabilidadeDeSubclasse, naurenGarantirItemNoPack, naurenGatilhoDanoDeArea, naurenItensDoMascote, naurenMigrarAlvejadoArcos, naurenMigrarCanalizarPorNivel, naurenMigrarLoucuraManual, naurenObterOuCriarPacks, naurenPerguntarEscolhaAoReceber, naurenPreverDuasArmasGratis, naurenReconciliarMascote, naurenRolarAjustePopup, naurenSemearArmaduras, naurenSemearArmas, naurenSemearArmasDisparoCarregado, naurenSemearArmasModeloSubclasse, naurenSemearBestiario, naurenSemearClasseCacador, naurenSemearClasseDruida, naurenSemearClasseEmpireo, naurenSemearClasseGuerreiro, naurenSemearClasseLadino, naurenSemearClasseMago, naurenSemearClasseMistico, naurenSemearClasseSacerdote, naurenSemearCondicoes, naurenSemearEfeitosGuardas, naurenSemearHabilidadeCondensarMagia, naurenSemearHabilidadeDarPrioridade, naurenSemearHabilidadeGrimorio, naurenSemearHabilidadeSendoUmMago, naurenSemearHabilidadesCacador, naurenSemearHabilidadesDruida, naurenSemearHabilidadesEmpireo, naurenSemearHabilidadesGuerreiro, naurenSemearHabilidadesLadino, naurenSemearHabilidadesMistico, naurenSemearHabilidadesSacerdote, naurenSemearMagias, naurenSemearMascotes, naurenSemearMunicoes, naurenSemearPeculiaridades, naurenSemearEquipamentos, naurenSemearEscritos, naurenSemearPigmentos, naurenSemearRegras, naurenSemearRemedioEFrascos, naurenSemearSubclasseCacador, naurenSemearSubclasseCacadorBatedor, naurenSemearSubclasseCacadorMestreDasBestas, naurenSemearSubclasseCacadorSobrevivente, naurenSemearSubclasseEmpireo, naurenSemearSubclasseEmpireoPaixao, naurenSemearSubclasseEmpireoSombras, naurenSemearSubclasseEmpireoVirtude, naurenSemearSubclasseGuerreiro, naurenSemearSubclasseGuerreiroBerserker, naurenSemearSubclasseGuerreiroGuardiao, naurenSemearSubclasseGuerreiroJuramentado, naurenSemearSubclasseMago, naurenSemearSubclasseMagoNova, naurenSemearSubclasseMistico, naurenSemearSubclasseMisticoCaligrafia, naurenSemearSubclasseMisticoPintura, naurenSemearSubclasseMisticoPoesia, naurenSemearSubclasseSacerdote, naurenSemearSubclasseSacerdoteAgraciado, naurenSemearSubclasseSacerdoteHerege, naurenSemearSubclasseSacerdotePenitente, naurenSemearTorre, naurenTierTorre, naurenTorreTransformarAcao, naurenUuidsMascotes };
